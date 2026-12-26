@@ -44,3 +44,6 @@
  .cx.vf .cx-l{display:block}
  .fxb{display:none}
 }
+/* Orden (A–Z · Más compran · Reciente · Con deuda): pequeños y en una sola línea (pedido del dueño) */
+.cx-ch{flex-wrap:nowrap;gap:5px}
+.cx-ch button{flex:1 1 auto;min-width:0;padding:5px 6px;min-height:32px;font-size:12px;white-space:nowrap}

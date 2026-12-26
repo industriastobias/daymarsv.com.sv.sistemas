@@ -1,6 +1,7 @@
 /* DAYMAR-SHOP · Historial de ventas (todas las ventas hechas) · Supabase */
 (async()=>{
 "use strict";
+const pagoTxt=v=>v&&v.metodo_pago==="Mixto"&&v.pagos?Object.keys(v.pagos).map(k=>k+" "+$$(v.pagos[k])).join(" + "):(v&&v.metodo_pago)||"";/* pago dividido */
 const numPed=c=>String(c||"").replace(/^DY-?(\d{6})$/i,"$1");/* número de pedido solo con números */
 const {db,esc,$$,ymd,toast,mountSide,requireSession}=DAY;
 const {$,r2,fdate,ftime,deb,fetchAll,espera,modal,norm,rango}=UI;
@@ -24,10 +25,10 @@ async function cargar(){
  $("vU").innerHTML='<option value="">Todos</option>'+us.map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join("");$("vU").value=us.some(x=>x[0]===cur)?cur:""}
 function filtradas(){
  const t=norm($("vQ").value),e=$("vE").value,p=$("vP").value,ty=$("vT").value,u=$("vU").value;
- return V.filter(v=>(!e||v.estado===e)&&(!p||v.metodo_pago===p)&&(!ty||v.tipo===ty)&&(!u||v.usuario_id===u)&&(!t||norm([v.numero,v.codigo,v.cliente_nombre,...its(v).map(i=>i.nombre)].join(" ")).includes(t)))}
+ return V.filter(v=>(!e||v.estado===e)&&(!p||v.metodo_pago===p||(v.metodo_pago==="Mixto"&&v.pagos&&v.pagos[p]))&&(!ty||v.tipo===ty)&&(!u||v.usuario_id===u)&&(!t||norm([v.numero,v.codigo,v.cliente_nombre,...its(v).map(i=>i.nombre)].join(" ")).includes(t)))}
 function pintar(){
  const L=filtradas(),ok=L.filter(v=>v.estado==="completada"),tot=ok.reduce((s,v)=>s+ +v.total,0);
- const pg=m=>ok.filter(v=>v.metodo_pago===m).reduce((s,v)=>s+ +v.total,0);
+ const pg=m=>ok.reduce((s,v)=>s+(v.metodo_pago==="Mixto"&&v.pagos?+(v.pagos[m]||0):v.metodo_pago===m?+v.total:0),0);/* el pago dividido reparte su total */
  $("vK").innerHTML=`<div><span>Ventas</span><b>${L.length}</b></div><div><span>Total vendido</span><b>${$$(tot)}</b><small>${ok.length} completadas</small></div><div><span>Venta promedio</span><b>${$$(ok.length?tot/ok.length:0)}</b></div><div><span>Productos vendidos</span><b>${ok.reduce((s,v)=>s+uds(v),0)}</b></div><div><span>Efectivo</span><b>${$$(pg("Efectivo"))}</b></div><div><span>Transferencia</span><b>${$$(pg("Transferencia"))}</b>${pg("Tarjeta")?`<small>Tarjeta ${$$(pg("Tarjeta"))}</small>`:""}</div>`;
  $("vSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.q===q));
  document.querySelectorAll(".vfd").forEach(x=>x.classList.toggle("off",q!=="custom"));
@@ -39,13 +40,13 @@ function fila(v){
  return `<div class="vr2 ${v.estado==="anulada"?"an":""}" data-id="${v.id}"><div class="vth">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:`<div class="ph0">${esc(ini((its(v)[0]||{}).nombre))}</div>`}</div>
  <div class="vtx"><b>${esc(resumen(v))}</b><small>#${v.numero}${v.codigo?" · "+esc(numPed(v.codigo)):""} · ${fdate(v.created_at)} ${ftime(v.created_at)}</small>${v.cliente_nombre?`<small>${esc(v.cliente_nombre)}</small>`:""}</div>
  <div class="vmt"><b>${$$(v.total)}</b></div>
- <div class="vbd"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(v.metodo_pago||"")}</span>${v.tipo&&v.tipo!=="inmediata"?`<span class="bd wa">${esc(TIPO[v.tipo]||v.tipo)}</span>`:""}${v.profiles?`<span class="bd mu">${esc(v.profiles.nombre)}</span>`:""}</div></div>`}
+ <div class="vbd"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span>${v.tipo&&v.tipo!=="inmediata"?`<span class="bd wa">${esc(TIPO[v.tipo]||v.tipo)}</span>`:""}${v.profiles?`<span class="bd mu">${esc(v.profiles.nombre)}</span>`:""}</div></div>`}
 function detalle(v){
  const E=ESTBD[v.estado]||[v.estado,"mu"],L=its(v);
  const lin=L.map(i=>`<div class="rw">${i.productos&&i.productos.foto_url?`<img class="im" src="${esc(i.productos.foto_url)}" alt="">`:""}<div class="ti"><b>${esc(i.nombre||"Producto")}</b><small>${i.cantidad} × ${$$(i.precio_unit)}</small></div><div class="am2"><b>${$$(r2(i.cantidad*i.precio_unit))}</b></div></div>`).join("");
  const extra=r2(+v.total-+v.subtotal);
  const m=modal("Venta #"+v.numero,`<div class="vdt"><p class="hint" style="margin-top:0">${v.codigo?"<b>"+esc(numPed(v.codigo))+"</b> · ":""}${fdate(v.created_at)} ${ftime(v.created_at)}${v.profiles?" · Vendió "+esc(v.profiles.nombre):""}${v.cliente_nombre?" · "+esc(v.cliente_nombre):""}</p>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(v.metodo_pago||"")}</span><span class="bd wa">${esc(TIPO[v.tipo]||"Venta normal")}</span></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span><span class="bd wa">${esc(TIPO[v.tipo]||"Venta normal")}</span></div>
   ${lin||'<div class="empty">Sin productos.</div>'}
   <div style="margin-top:8px"><div class="vtt"><span>Subtotal</span><span>${$$(v.subtotal)}</span></div>${+v.descuento_pct?`<div class="vtt"><span>Descuento</span><span>${+v.descuento_pct}%</span></div>`:""}${Math.abs(extra)>0.004&&!+v.descuento_pct?`<div class="vtt"><span>Envío, comisión u otros</span><span>${extra>0?"+":"−"}${$$(Math.abs(extra))}</span></div>`:""}<div class="vtt g"><span>Total</span><span>${$$(v.total)}</span></div></div></div>`,
   {foot:`<button class="btn g" data-x>Cerrar</button>${ADM&&v.estado==="completada"?`<a class="btn g" href="devoluciones.html#v=${v.id}">Devolver o cambiar</a>`:""}`})}
