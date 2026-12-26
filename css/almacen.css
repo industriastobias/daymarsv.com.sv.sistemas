@@ -395,3 +395,24 @@ input.cja-amt{font:700 22px "Bricolage Grotesque",sans-serif;padding:10px 12px}
 
 /* Clientes varios */
 .eco.gen{border-color:color-mix(in srgb,var(--gold) 55%,transparent);background:color-mix(in srgb,var(--gold) 10%,var(--card))}
+
+/* Vender · opción B (menús desplegables) */
+.sp2{gap:12px;margin-bottom:12px}.sp2 .sim,.sp2 .ph{width:62px;height:62px;border-radius:14px}.sp2 .ph{font-size:24px}
+.sp2 .spn{flex:1;min-width:0}.sp2 .spn b{font-size:16.5px;overflow-wrap:anywhere}.sp2 .spn small{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:2px}.sp2 .spn small b{display:inline;font-size:12.5px;color:var(--ink)}
+.bcb{border:0;background:none;color:var(--mute);padding:2px;margin:0;cursor:pointer;display:inline-grid;place-items:center;min-height:0;width:auto}.bcb svg{width:16px;height:16px}
+.sp2 .spz{text-align:right;flex:none}.sp2 .spz b{display:block;font:800 22px "Bricolage Grotesque",sans-serif;line-height:1.1}.sp2 .spz s{color:var(--mute);font-size:12px}
+.dtag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--gold) 22%,transparent);color:var(--gold)}
+.vsel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.vdd{position:relative;min-width:0}
+.vdt{width:100%;display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:8px 12px;min-height:54px;text-align:left;cursor:pointer;font:inherit}
+.vdd.op .vdt{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset}
+.vdi{display:grid;place-items:center;flex:none;color:var(--wine)}.vdi svg{width:19px;height:19px}
+.vdx{flex:1;min-width:0;display:flex;flex-direction:column}.vdx small{color:var(--mute);font-size:11.5px;line-height:1.2}.vdx b{font-size:14.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vdt em{font-style:normal;color:var(--mute);font-size:12px;flex:none}
+.vpop{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:30;min-width:100%;width:max-content;max-width:min(300px,86vw);background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,.28);padding:6px}
+.vdd[data-dd="pm"] .vpop{left:auto;right:0}
+.vdd.op .vpop{display:block}
+.vpop button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);padding:9px 10px;border-radius:10px;text-align:left;cursor:pointer;font:inherit;min-height:44px}
+.vpop button:hover{background:var(--chip)}.vpop button.on{background:color-mix(in srgb,var(--wine) 14%,transparent)}.vpop button.on .vdx b{color:var(--wine)}
+.vpop .vdx b{white-space:normal}.vpop .vdx small{font-size:11.5px;margin-top:1px}
+.vdt .vdx b{white-space:normal;line-height:1.15}.vdt{gap:8px;padding:8px 10px}

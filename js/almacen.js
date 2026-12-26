@@ -225,9 +225,22 @@ async function ajustarStock(p,nuevo,nota){const d=nuevo-p.stock;if(!d)return;
  if(data&&data.length){const d=document.createElement("datalist");d.id="dlCli";d.innerHTML=data.map(c=>`<option value="${esc(c.nombre)}">`).join("");document.body.appendChild(d)}}catch(e){}})();
 /* ---------- formulario de tipo de venta (compartido por venta, rápida y múltiple) ---------- */
 const INP=(n,ph,extra)=>`<div class="ig"><span>$</span><input name="${n}" type="number" min="0" step="0.01" placeholder="${ph||"0.00"}" ${extra||""}></div>`;
+/* íconos de los menús desplegables de la venta */
+const VI={inmediata:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+ cod:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6h13v10H1zM14 10h4l3 3v3h-7"/><circle cx="5" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+ entrega_pendiente:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+ cobro_pendiente:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ Efectivo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>',
+ Transferencia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6M5 10v8M19 10v8M9 10v8M15 10v8M3 20h18"/></svg>',
+ Tarjeta:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+ bar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5v14M8 5v14M11 5v14M15 5v14M18 5v14M20 5v14"/></svg>'};
 function optHTML(){return `
- <div class="tp" data-g="ty"><button type="button" data-ty="inmediata" class="on">Inmediata</button><button type="button" data-ty="cod">Contra entrega</button><button type="button" data-ty="entrega_pendiente">Pend. entrega</button><button type="button" data-ty="cobro_pendiente">Pend. cobro</button></div>
- <div class="tp pm"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div>
+ <div class="vsel">
+  <div class="vdd" data-dd="ty"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.inmediata}</span><span class="vdx"><small>Tipo de venta</small><b data-ddv>Inmediata</b></span><em aria-hidden="true">▾</em></button>
+   <div class="vpop" role="listbox">${[["inmediata","Inmediata","Se lo lleva ya"],["cod","Contra entrega","Paga al recibir"],["entrega_pendiente","Pend. entrega","Pagó, falta entregar"],["cobro_pendiente","Pend. cobro","Se lo lleva y debe"]].map(([k,t,d],i)=>`<button type="button" data-ty="${k}"${i?"":' class="on"'}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t}</b><small>${d}</small></span></button>`).join("")}</div></div>
+  <div class="vdd" data-dd="pm"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.Efectivo}</span><span class="vdx"><small>Pago</small><b data-ddv>Efectivo</b></span><em aria-hidden="true">▾</em></button>
+   <div class="vpop" role="listbox">${["Efectivo","Transferencia","Tarjeta"].map((k,i)=>`<button type="button" data-pm="${k}"${i?"":' class="on"'}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${k}</b></span></button>`).join("")}</div></div>
+ </div>
  <div class="cfg" data-cfg="cash"><div class="fg"><div class="full"><label>Efectivo recibido (opcional)</label>${INP("recibe")}<div class="qc"><button type="button" data-qc="x">Exacto</button><button type="button" data-qc="5">$5</button><button type="button" data-qc="10">$10</button><button type="button" data-qc="20">$20</button><button type="button" data-qc="50">$50</button><button type="button" data-qc="100">$100</button></div></div><div class="full cambio" data-cambio></div></div></div>
  <div class="cfg hidden" data-cfg="cod"><div class="fg">
   <div class="full"><label>¿Quién paga la comisión?</label><div class="tp"><button type="button" data-who="client" class="on">El cliente</button><button type="button" data-who="we">Nosotros</button></div></div>
@@ -297,11 +310,21 @@ function optForm(root,getSub,onChange){
    cfgVis();calc()}
   if(pm){st.pm=pm.dataset.pm;root.querySelectorAll("[data-pm]").forEach(b=>b.classList.toggle("on",b===pm));cfgVis();calc()}
   if(wh){st.who=wh.dataset.who;wh.parentNode.querySelectorAll("[data-who]").forEach(b=>b.classList.toggle("on",b===wh));calc()}});
+ /* menús desplegables «Tipo de venta» y «Pago» */
+ const ddCerrar=x=>root.querySelectorAll(".vdd.op").forEach(d=>{if(d!==x){d.classList.remove("op");d.querySelector("[data-ddt]").setAttribute("aria-expanded","false")}});
+ const ddPintar=()=>root.querySelectorAll(".vdd").forEach(d=>{const on=d.querySelector(".vpop .on");if(!on)return;d.querySelector("[data-ddv]").textContent=on.querySelector(".vdx b").textContent;d.querySelector("[data-ddi]").innerHTML=on.querySelector(".vdi").innerHTML});
+ root.addEventListener("click",e=>{const t=e.target.closest("[data-ddt]");
+  if(t){const d=t.closest(".vdd"),abre=!d.classList.contains("op");ddCerrar(d);d.classList.toggle("op",abre);t.setAttribute("aria-expanded",String(abre));return}
+  if(e.target.closest(".vpop [data-ty],.vpop [data-pm]")){ddPintar();ddCerrar(null);return}
+  if(!e.target.closest(".vdd"))ddCerrar(null)});
+ root.addEventListener("keydown",e=>{if(e.key==="Escape"&&root.querySelector(".vdd.op")){e.stopPropagation();ddCerrar(null)}});
  const chip=()=>{const c=q("[data-clichip]"),B=q("[data-addcli]"),BV=q("[data-varios]");if(!c)return;B.classList.toggle("hidden",!!st.cli);if(BV)BV.classList.toggle("hidden",!!st.cli||st.ty==="cobro_pendiente");c.innerHTML=st.cli?`<span class="cchip">👤 ${esc(st.cli.nombre)}<button type="button" data-delcli aria-label="Quitar cliente">×</button></span>`+(st.cli.correo?`<label class="autof" style="display:block;font-size:13px;margin-top:6px"><input type="checkbox" data-autofac checked> Emitir factura y enviarla a <b>${esc(st.cli.correo)}</b></label>`:`<small style="display:block;margin-top:4px;color:var(--mut,#777)">Este cliente no tiene correo guardado: no se enviará factura.</small>`):"";cfgVis()};
  root.addEventListener("click",async e=>{if(e.target.closest("[data-delcli]")){st.cli=null;chip();calc();return}
   if(e.target.closest("[data-addcli]")){const c=await elegirCliente();if(c){st.cli=c;chip();calc()}}
   if(e.target.closest("[data-varios]")){const c=await clienteVarios();if(c){st.cli=c;chip();calc()}else toast("No se encontró «Clientes varios»")}});
  root.addEventListener("input",calc);root.addEventListener("change",calc);
+ /* cliente elegido desde su ficha en Clientes («Vender») */
+ try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}
  cfgVis();calc();return {read,check,calc,st,setCli:c=>{st.cli=c;chip();calc()},setTy:t=>{const b=root.querySelector(`[data-ty="${t}"]`);if(b)b.click()},autoFac:()=>{const k=q("[data-autofac]");return !!(st.cli&&st.cli.correo&&k&&k.checked&&st.ty==="inmediata")?st.cli:null}}}
 const MSG=(o,t,extra)=>o.tipo==="cod"?"Pedido contra entrega guardado. Total a cobrar: "+$$(t.total/100):
  o.tipo==="entrega_pendiente"?"Venta pendiente de entrega registrada. Total: "+$$(t.total/100):
@@ -431,9 +454,9 @@ function abrirVenta(p){if(!S.multi&&cajaBloqueada()){pedirCaja();return}if(p.var
  if(S.multi){addSel(p.id);return}
  snd("beep");let unl=false;
  const m=modal("Vender producto",`
-  <div class="sp">${p.foto_url?`<img class="sim" ${imgG(p.foto_url)} alt="" data-img="${esc(p.foto_url)}">`:`<div class="ph">${inicial(p.nombre)}</div>`}
-   <div><b>${esc(p.nombre)}</b><small>${esc(p.codigo||"")}</small>${p.codigo_barras?`<img class="bcs" src="${bcUrl(p.codigo_barras)}" alt="" data-bar="${esc(p.codigo_barras)}">`:""}</div></div>
-  <div class="kv"><div><span>Precio ${p.descuento_pct>0?`<span class="dsc">${p.descuento_pct}% desc.</span>`:""}</span><b id="sPr">${$$(p.fin)}</b></div><div><span>Stock disponible</span><b id="sSt">${p.stock}</b></div></div>
+  <div class="sp sp2">${p.foto_url?`<img class="sim" ${imgG(p.foto_url)} alt="" data-img="${esc(p.foto_url)}">`:`<div class="ph">${inicial(p.nombre)}</div>`}
+   <div class="spn"><b>${esc(p.nombre)}</b><small>${esc(p.codigo||"")}${p.codigo_barras?` <button type="button" class="bcb" data-bar="${esc(p.codigo_barras)}" title="Ver código de barras" aria-label="Ver código de barras">${VI.bar}</button>`:""}</small><small>Stock: <b id="sSt">${p.stock}</b></small></div>
+   <div class="spz">${p.descuento_pct>0?`<span class="dtag">−${p.descuento_pct}%</span>`:""}<b id="sPr">${$$(p.fin)}</b>${p.descuento_pct>0?`<s>${$$(p.precio_venta)}</s>`:""}</div></div>
   <div class="fg"><div><label>Cantidad</label><div class="stp"><button type="button" data-d="-1" aria-label="Menos">−</button><input id="sQty" class="lk" type="number" min="1" step="1" value="1" readonly><button type="button" data-d="1" aria-label="Más">+</button></div></div>
    <div><label>Precio de venta</label><div class="ig"><span>$</span><input id="sPrice" class="lk" type="number" min="0" step="0.01" value="${p.fin.toFixed(2)}" readonly></div></div>
    <div class="full hidden" id="sStockRow"><label>Stock en inventario (editable)</label><input id="sStock" type="number" min="0" step="1" value="${p.stock}"></div></div>
@@ -1634,6 +1657,7 @@ await db.rpc("aplicar_programados");
 await espera(async()=>{await Promise.all([cargarProductos(),cargarPend()])},"Cargando inventario…");
 try{const c=JSON.parse(sessionStorage.getItem("dms_cart")||"[]"),ok=c.filter(([id,q])=>S.byId.has(id)&&q>0&&q<=S.byId.get(id).stock);if(ok.length){S.sel=new Map(ok);S.multi=true;$("bMulti").classList.add("on");$("bMulti").setAttribute("aria-pressed","true");toast("Recuperé tu venta múltiple en curso")}}catch(e){}
 {const h0=(location.hash||"").slice(1);if(!SOLO&&h0==="pend")location.replace("pendientes.html");else tab(SOLO?"pend":["hoy","ven","fac"].includes(h0)?h0:"inv")}filtrar();cargarCaja();
+try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.nombre&&!SOLO)setTimeout(()=>toast("Vendiendo a "+c.nombre+": toca «Vender» en el producto"),600)}catch(e){}
 await (async()=>{let pv=null;try{pv=JSON.parse(sessionStorage.getItem("dms_pedido_pv")||"null");sessionStorage.removeItem("dms_pedido_pv")}catch(e){}
  if(!pv||SOLO||!pv.items||!pv.items.length)return;
  const sel=new Map(),aviso=[];
