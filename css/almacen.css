@@ -424,3 +424,5 @@ input.cja-amt{font:700 22px "Bricolage Grotesque",sans-serif;padding:10px 12px}
 .pgx{width:34px;height:34px;min-height:0;border-radius:50%;border:0;background:var(--chip);color:var(--mute);cursor:pointer;padding:0}.pgx:disabled{opacity:.35;cursor:default}
 .pga{display:block;width:100%;margin-top:8px;border:1px dashed var(--line);background:none;color:var(--wine);border-radius:12px;padding:9px;font:700 13.5px "DM Sans",sans-serif;cursor:pointer}
 .pgs{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:13.5px}.pgs b.ok{color:var(--ok)}.pgs b.no{color:var(--bad)}
+/* Pendientes en computadora/tablet: «Confirmar cobro», «Opciones ⋯», «Abonar» de su tamaño, a la derecha (en celular siguen a lo ancho) */
+@media(min-width:700px){.po .bt.pbt{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.po .bt.pbt .btn{width:auto;min-width:140px;padding:8px 20px}}
