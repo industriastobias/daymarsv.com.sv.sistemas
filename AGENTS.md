@@ -47,7 +47,7 @@ Léelo completo antes de cambiar algo. Última actualización: 26 de diciembre d
 ## 6. Funciones recientes importantes
 - **Sesión**: no se cierra sola. Si falla la red al abrir, reintenta y muestra "Sin conexión · tu sesión sigue abierta" en vez de pedir contraseña. Las peticiones de inicio de sesión no se cortan a los 30 s.
 - **¿Olvidaste tu contraseña?**: si el correo no es de un usuario autorizado, dice "Ese correo no tiene cuenta en el sistema…" (función `correo_tiene_cuenta`, migración 095).
-- **Pendientes**: estado "Se lo llevó · debe" (entregado con saldo pendiente) para cobros pendientes.
+- **Pendientes**: estado "Se lo llevó · debe" (entregado con saldo pendiente) para cobros pendientes. Diseño compacto (pedido del dueño, 26 dic 2026): pestañas, los 4 totales en una fila, fotos de 38 px, código de barras pequeño, recuadros de montos de 4 en fila y botones de 38 px (reglas `#segPend`, `#pendStats`, `#pendList` al final de almacen.css). En computadora/tablet los botones de cada pedido van de su tamaño a la derecha.
 - **Facturas**: formato Carta/A4 parecido al de Hacienda, botón Eliminar (solo principal), aviso de anulación por correo (también cuando se anula sin devolver stock).
 - **Equipo y tareas** con número en el menú; centro de avisos (campana) y búsqueda global (lupa); notificaciones push.
 - **Búsqueda por foto** (`js/fotobusq.js`, MobileNet en el navegador): funciona pero no es muy precisa.
