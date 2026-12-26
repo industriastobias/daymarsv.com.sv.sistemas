@@ -110,3 +110,8 @@ dialog.pl-m{width:min(1180px,calc(100vw - 48px))}
 .pvban>b{color:#6B2D3E;font-size:14px}.pvban small{color:var(--mute);font-size:12px}
 html[data-theme=dark] .pvban{background:rgba(201,151,63,.1);border-color:rgba(201,151,63,.4)}html[data-theme=dark] .pvban>b{color:#e2b45a}html[data-theme=dark] .pvc{background:rgba(201,151,63,.18);color:#e2b45a}
 @media(prefers-color-scheme:dark){html:not([data-theme=light]) .pvban{background:rgba(201,151,63,.1);border-color:rgba(201,151,63,.4)}html:not([data-theme=light]) .pvban>b{color:#e2b45a}html:not([data-theme=light]) .pvc{background:rgba(201,151,63,.18);color:#e2b45a}}
+
+/* Cambiar producto del pedido */
+.pl-res .pl-pc.on{outline:2px solid var(--wine);outline-offset:-2px}
+.pl-res .pl-pc.ago{opacity:.55}
+.pl-cbx{margin-top:12px;display:grid;grid-template-columns:1fr 110px;gap:6px 12px;align-items:end}.pl-cbx .pl-cbn{grid-column:1/-1;font-size:13.5px}.pl-cbx label{grid-column:2;margin:0;font-size:12.5px}.pl-cbx input{grid-column:2}

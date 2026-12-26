@@ -534,15 +534,6 @@ function fotosDelZip(zip){
   if(!M.has(cod))M.set(cod,[]);M.get(cod).push({n,entry,rel})});
  M.forEach(l=>l.sort((a,b)=>a.n-b.n));
  return {por:c=>M.get(String(c||"").toLowerCase())||M.get(nomSeguro(c))||[],total:[...M.values()].reduce((s,l)=>s+l.length,0)}}
-/* pendientes de cobro del sistema anterior (pendientes.json dentro del ZIP) */
-function pendientesDeZip(txt){
- let d=JSON.parse(txt);if(d&&!Array.isArray(d))d=d.pendingPaymentInventory||[];if(!Array.isArray(d))return [];
- const G=new Map();
- d.forEach(r=>{if(!r||r.paymentStatus==="paid")return;if(r.paymentStatus!=="partial"&&!(+r.pendingAmount>0))return;
-  const cli=String(r.clientName||"").trim()||"Cliente sin nombre",f=r.date?new Date(r.date).toISOString():"",k=cli+"|"+f;
-  if(!G.has(k))G.set(k,{cliente:cli,fecha:f,metodo:r.paymentMethod,abonado:0,items:[]});const g=G.get(k);g.abonado+=+r.paidAmount||0;
-  g.items.push({codigo:r.code,nombre:r.name,barcode:r.barcode,cantidad:+r.quantity||1,precio:+r.finalPrice||+r.price||0,precio_original:+r.originalPrice||+r.price||0,descuento:+r.discount||0})});
- return [...G.values()]}
 $("bImpZip").onclick=()=>$("importFile").click();
 $("importFile").onchange=async evt=>{const file=evt.target.files[0];evt.target.value="";if(!file||!/\.zip$/i.test(file.name))return toast("Selecciona un archivo ZIP");
  busy(true,"Leyendo ZIP…");
@@ -562,12 +553,7 @@ $("importFile").onchange=async evt=>{const file=evt.target.files[0];evt.target.v
    try{if(bl.length)await subirImagenes(r.id,bl,true);else fallos++}catch(e){fallos++;console.warn("No se subió la foto de",r.codigo,e)}
    $("ovText").textContent=`Subiendo imágenes… ${++n}/${conImg.length}`});
   await refresh();$("dgBulk").close();
-  let extra="";const pj=zip.file("pendientes.json");
-  if(pj){try{const pr=pendientesDeZip(await pj.async("string"));
-    if(pr.length){if(!DAY.principal)extra=" · Los pendientes de cobro solo los puede importar el administrador principal";
-     else{const r=await ok(db.rpc("importar_pendientes_cobro",{p_ventas:pr}));extra=` · ${r.importadas} pendientes de cobro importados`+(r.omitidas?` (${r.omitidas} ya estaban)`:"")}}}
-   catch(e){console.error(e);extra=" · No se pudieron importar los pendientes de cobro: "+(e.message||"")}}
-  toast(`Importación completada (${ids.length} productos)${fallos?` · ${fallos} sin foto: usa «Completar fotos desde ZIP»`:""}${extra}`)
+  toast(`Importación completada (${ids.length} productos)${fallos?` · ${fallos} sin foto: usa «Completar fotos desde ZIP»`:""}`)
  }catch(e){console.error(e);toast("Error importando: "+(e.message||""))}busy(false)};
 
 /* completar fotos: sube las fotos del ZIP a los productos que ya existen y no tienen foto */

@@ -194,37 +194,14 @@ function historial(){
  const T=F.reduce((a,x)=>({inv:a.inv+x.inv,net:a.net+x.net,gR:a.gR+x.gR}),{inv:0,net:0,gR:0});
  const d=modal("Historial de lotes",F.length?`<div class="tw"><table class="ctb"><thead><tr><th>Lote</th><th>Fecha</th><th class="r">Uds</th><th class="r">Compra</th><th class="r">Gastos</th><th class="r">Ganancia proy.</th><th class="r">Ganancia real</th><th class="r">Recup.</th></tr></thead><tbody>${F.map(x=>`<tr data-l="${x.l.id}" class="clk"><td><b>${esc(x.l.nombre)}</b>${x.l.estado==="cerrado"?' <span class="bd mu">cerrado</span>':""}</td><td>${fdate(x.l.fecha)}</td><td class="r">${x.units}</td><td class="r">${M(x.inv)}</td><td class="r">${M(x.extras)}</td><td class="r ${x.net<0?"neg":"pos"}">${M(x.net)}</td><td class="r ${x.gR<0?"neg":""}">${M(x.gR)}</td><td class="r">${priv?"—":x.recup.toFixed(0)+"%"}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="3">Todos los lotes</td><td class="r">${M(T.inv)}</td><td></td><td class="r">${M(T.net)}</td><td class="r">${M(T.gR)}</td><td></td></tr></tfoot></table></div><small style="color:var(--mute)">Toca un lote para abrirlo.</small>`:'<div class="empty">Aún no hay lotes.</div>',{foot:'<button class="btn g" data-x>Cerrar</button>',big:true});
  d.el.addEventListener("click",e=>{const r=e.target.closest("[data-l]");if(!r)return;sel=r.dataset.l;LS("dms_cot_sel",sel);d.close();pintar()})}
-async function importar(){
- const inp=document.createElement("input");inp.type="file";inp.accept=".zip,.json";
- inp.onchange=async()=>{const f=inp.files[0];if(!f)return;
-  const res=await espera(async()=>{
-   let txt;if(/\.zip$/i.test(f.name)){await UI.lib("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");const z=await JSZip.loadAsync(f),j=z.file("lotes.json");if(!j)throw new Error("El ZIP no trae lotes.json de la cotización anterior.");txt=await j.async("string")}else txt=await f.text();
-   const data=JSON.parse(txt);if(!data||!Array.isArray(data.lotes))throw new Error("El archivo no tiene el formato de la cotización anterior.");
-   let nl=0,ni=0,om=0;
-   for(const o of data.lotes){
-    if(!o||!o.id||!Array.isArray(o.products)){om++;continue}
-    let nombre=String(o.id).slice(0,60),k=1;while(LT.some(x=>norm(x.nombre)===norm(nombre)))nombre=String(o.id).slice(0,52)+" ("+(++k)+")";
-    let fecha=ymd(new Date());const dt=new Date(o.date);if(!isNaN(dt)&&dt.getFullYear()>2000)fecha=ymd(dt);else{const m=String(o.date||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)fecha=`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`}
-    const {data:nuevo,error}=await db.from("cot_lotes").insert({nombre,fecha,envio_proveedor:Math.max(0,+o.vendorShipping||0),envio_traslado:Math.max(0,+o.shipping||0),impuestos:Math.max(0,+o.taxes||0),reparto:"producto",estado:"cerrado",notas:"Importado de la cotización anterior"}).select("id").single();
-    if(error)throw falta(error);nl++;LT.push({nombre,id:nuevo.id});
-    const filas=[];let ord=0;
-    for(const p of o.products){const u=Math.max(1,parseInt(p.units,10)||1),c=+p.unitCost||0;if(!(c>0))continue;
-     let url=null,path=null;if(typeof p.image==="string"&&p.image.startsWith("data:image")){try{const b=await (await fetch(p.image)).blob();const s=await subirFoto(await comprimir(new File([b],"f.jpg",{type:b.type})));url=s.url;path=s.path}catch(e){}}
-     const vend=Math.max(0,Math.min(u,parseInt(p.unitsSold,10)||0)),dev=Math.max(0,Math.min(vend,parseInt(p.unitsReturned,10)||0)),pr=+p.actualUnitPrice;
-     filas.push({lote_id:nuevo.id,nombre:String(p.name||"Producto").slice(0,200),imagen_url:url,imagen_path:path,unidades:u,costo:r2(c),precio:Math.max(0,r2(+p.unitPrice||0)),vendidas:vend,devueltas:dev,precio_real:Number.isFinite(pr)&&p.actualUnitPrice!=null&&Math.abs(pr-(+p.unitPrice||0))>.001?Math.max(0,r2(pr)):null,orden:ord++})}
-    if(filas.length){const e2=await db.from("cot_items").insert(filas);if(e2.error)throw new Error(e2.error.message);ni+=filas.length}}
-   return {nl,ni,om}},"Importando…");
-  if(res){toast(`Importado: ${res.nl} lote${res.nl===1?"":"s"} y ${res.ni} productos`);await recargar()}};
- inp.click()}
 function mas(){
  const d=modal("Más opciones",`<div class="cmn">
   <button class="btn g" data-o="his">Historial y comparación de lotes</button>
   <button class="btn g" data-o="pdf" ${sel?"":"disabled"}>Exportar este lote a PDF / imprimir</button>
   <button class="btn g" data-o="xls" ${sel?"":"disabled"}>Exportar este lote a Excel</button>
-  <button class="btn g" data-o="dup" ${sel?"":"disabled"}>Duplicar este lote (con sus productos)</button>
-  <button class="btn g" data-o="imp">Importar lotes de la cotización anterior (.zip)</button></div>`,{foot:'<button class="btn g" data-x>Cerrar</button>'});
+  <button class="btn g" data-o="dup" ${sel?"":"disabled"}>Duplicar este lote (con sus productos)</button></div>`,{foot:'<button class="btn g" data-x>Cerrar</button>'});
  d.el.addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;d.close();const o=b.dataset.o;
-  if(o==="his")historial();else if(o==="pdf")pdf();else if(o==="xls")excel();else if(o==="dup")formLote(lote(),true);else if(o==="imp")importar()})}
+  if(o==="his")historial();else if(o==="pdf")pdf();else if(o==="xls")excel();else if(o==="dup")formLote(lote(),true)})}
 /* ---------- eventos ---------- */
 $("cNew").onclick=()=>formLote();$("cMas").onclick=mas;
 $("cEye").onclick=()=>{priv=!priv;LS("dms_cot_priv",priv?"1":"0");pintar()};

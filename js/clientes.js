@@ -35,7 +35,7 @@ function filtrados(){
  const q=norm($("cQ").value);let L=S.C.filter(c=>!q||norm([c.nombre,c.codigo,c.telefono,c.correo,c.documento].join(" ")).includes(q));
  const st=c=>S.stats[c.id];
  if(S.orden==="gasto")L=L.slice().sort((a,b)=>st(b).t-st(a).t);else if(S.orden==="deuda")L=L.filter(c=>st(c).deuda>0).sort((a,b)=>st(b).deuda-st(a).deuda);else if(S.orden==="reciente")L=L.slice().sort((a,b)=>(st(b).u||"").localeCompare(st(a).u||""));
- return L}
+ return L.filter(c=>c.generico).concat(L.filter(c=>!c.generico))}/* «Clientes varios» siempre primero */
 const waUrl=(c,s)=>{let t=String(c.telefono||"").replace(/\D/g,"");if(t.length===8)t="503"+t;if(t.length<8)return "";
  const m=`Hola ${c.nombre}, te escribimos de DAYMARSV.`+(s&&s.deuda>0?` Tienes un saldo pendiente de ${$$(s.deuda)}.`:"");return "https://wa.me/"+t+"?text="+encodeURIComponent(m)};
 function pintar(){
@@ -44,13 +44,13 @@ function pintar(){
  $("cSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.o===S.orden));
  const L=filtrados();
  $("cL").innerHTML=L.length?L.slice(0,400).map(c=>{const s=S.stats[c.id];
-  return `<div class="rw" data-c="${c.id}" style="cursor:pointer"><div class="th ph" style="padding:0;overflow:hidden;border-radius:50%">${avatar(c.nombre)}</div><div class="ti"><b>${esc(c.nombre)}</b><small>${esc([c.codigo,c.telefono,c.correo].filter(Boolean).join(" · ")||"Sin contacto")}${c.acepta_promos?" · ✉ promos":""}</small></div>
+  return `<div class="rw" data-c="${c.id}" style="cursor:pointer"><div class="th ph" style="padding:0;overflow:hidden;border-radius:50%">${avatar(c.nombre)}</div><div class="ti"><b>${c.generico?"👥 ":""}${esc(c.nombre)}${c.generico?' <span class="bd bl2">General</span>':""}</b><small>${c.generico?"Para ventas a personas que no están registradas":esc([c.codigo,c.telefono,c.correo].filter(Boolean).join(" · ")||"Sin contacto")}${c.acepta_promos?" · ✉ promos":""}</small></div>
   ${waUrl(c,s)?`<a class="cwa" href="${waUrl(c,s)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(c.nombre)}" title="Escribir por WhatsApp" style="flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#25d366;color:#fff;margin-right:8px"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.6.1a6.7 6.7 0 01-3.3-2.9c-.2-.4.2-.4.6-1.2a.5.5 0 000-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.8 11.9 11.9 0 004.6 4c1.7.7 2.4.8 3.2.7a2.7 2.7 0 001.8-1.3 2.2 2.2 0 00.2-1.3c-.1-.1-.3-.2-.6-.3z"/></svg></a>`:""}<div class="am2"><b>${$$(s.t)}</b><br><small>${s.n} compra${s.n===1?"":"s"}${s.u?" · "+fdate(s.u):""}</small>${s.deuda>0?`<br><span class="bd or">Debe ${$$(s.deuda)}</span>`:""}</div></div>`}).join("")
   :`<div class="empty card">${S.C.length?"Ningún cliente coincide con la búsqueda.":"Aún no hay clientes. Toca “Nuevo cliente” para crear el primero."}</div>`}
 /* ---------- formulario ---------- */
 function form(c){
  c=c||{};const nuevo=!c.id;
- const d=modal(nuevo?"Nuevo cliente":"Editar cliente",`<div class="fg"><div class="full"><label>Nombre</label><input name="n" maxlength="100" value="${esc(c.nombre||"")}" autocomplete="off"></div>
+ const d=modal(nuevo?"Nuevo cliente":"Editar cliente",`<div class="fg"><div class="full"><label>Nombre</label><input name="n" maxlength="100" value="${esc(c.nombre||"")}" autocomplete="off"${c.generico?" readonly":""}></div>
   <div><label>Teléfono</label><input name="t" type="tel" maxlength="30" inputmode="tel" value="${esc(c.telefono||"")}"></div><div><label>Correo</label><input name="c" type="email" maxlength="100" value="${esc(c.correo||"")}"></div>
   <div><label>DUI / NIT <small>(para factura)</small></label><input name="d" maxlength="30" value="${esc(c.documento||"")}"></div><div><label>Dirección <small>(opcional)</small></label><input name="a" maxlength="200" value="${esc(c.direccion||"")}"></div>
   <div class="full"><label>Notas <small>(opcional)</small></label><input name="o" maxlength="300" value="${esc(c.notas||"")}"></div><div class="full"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="ap" ${c.acepta_promos?"checked":""} style="width:auto;flex:none"> Acepta recibir promociones por correo</label>${c.baja_promos_en&&!c.acepta_promos?`<small style="color:var(--mute)">Se dio de baja el ${fdate(c.baja_promos_en)}.</small>`:""}</div></div><div class="err2" id="fE" role="alert"></div>`,
@@ -135,7 +135,7 @@ function ficha(id){
   <h3 class="sect">Últimas compras</h3>${s.ventas.length?s.ventas.slice(0,8).map(v=>`<div class="rw"><div class="ti"><b>Venta #${v.numero}</b><small>${fdate(v.created_at)}</small></div><div class="am2"><b>${$$(v.total)}</b></div></div>`).join(""):'<p class="hint">Todavía no tiene compras registradas. Para que aparezcan aquí, toca “Agregar cliente” al hacer una venta.</p>'}
   ${s.devs.length?`<h3 class="sect">Devoluciones y cambios</h3>${s.devs.slice(0,5).map(x=>`<div class="rw"><div class="ti"><b>${x.tipo==="cambio"?"Cambio":"Devolución"} #${x.numero}</b><small>${fdate(x.fecha)}</small></div><div class="am2"><b>${$$(x.monto_devuelto)}</b></div></div>`).join("")}`:""}
   ${s.facs.length?`<h3 class="sect">Facturas</h3>${s.facs.slice(0,5).map(f=>`<div class="rw"><div class="ti"><b>Factura ${String(f.numero).padStart(6,"0")}</b><small>${fdate(f.fecha)}</small></div><div class="am2"><b>${$$(f.total)}</b></div></div>`).join("")}`:""}`,
-  {foot:`${ADM?'<button class="btn g" id="fDel" style="color:var(--bad);margin-right:auto">Eliminar</button>':""}<button class="btn g" data-x>Cerrar</button><button class="btn" id="fEd">Editar</button>`});
+  {foot:`${ADM&&!c.generico?'<button class="btn g" id="fDel" style="color:var(--bad);margin-right:auto">Eliminar</button>':""}<button class="btn g" data-x>Cerrar</button><button class="btn" id="fEd">Editar</button>`});
  d.q("#fEd").onclick=()=>{d.close();form(c)};
  const rec=d.q("#cRec");if(rec)rec.onclick=async()=>{
   let st=null;try{st=await rpc("config_correo_estado")}catch(e){}

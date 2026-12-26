@@ -38,8 +38,8 @@ $("kQ").addEventListener("input",UI.deb(()=>pintar(),150));
 /* catálogo del sistema para saber qué líneas ya están registradas y poder emparejar las demás */
 let CAT=null,VAR=[],EQ={};
 async function catalogo(){if(CAT)return;
- CAT=await UI.fetchAll(()=>db.from("productos").select("id,nombre,codigo,codigo_barras,stock,foto_url").eq("activo",true).order("nombre")).catch(()=>[]);
- VAR=await UI.fetchAll(()=>db.from("producto_variantes").select("producto_id,nombre,codigo_barras,stock")).catch(()=>[]);
+ CAT=await UI.fetchAll(()=>db.from("productos").select("id,nombre,codigo,codigo_barras,stock,foto_url,precio_venta,descuento_pct").eq("activo",true).order("nombre")).catch(()=>[]);
+ VAR=await UI.fetchAll(()=>db.from("producto_variantes").select("producto_id,nombre,codigo_barras,stock,foto_url")).catch(()=>[]);
  const {data}=await db.from("tienda_equivalencias").select("codigo_tienda,codigo_sistema");EQ={};(data||[]).forEach(e=>EQ[e.codigo_tienda]=e.codigo_sistema)}
 const buscar=i=>{const c=String(EQ[i.codigo]||i.sys||i.codigo).toLowerCase();
  const p=CAT.find(x=>String(x.codigo_barras||"").toLowerCase()===c||String(x.codigo||"").toLowerCase()===c);if(p)return {nombre:p.nombre,stock:p.stock,foto:p.foto_url};
@@ -54,7 +54,7 @@ const lineasEst=p=>`<div class="pl-items">`+(p.items||[]).map(i=>{const x=buscar
  const est=x?(falta?`<span class="pl-st warn">⚠ Stock insuficiente</span>`:`<span class="pl-st ok">✓ En el sistema</span>`):`<span class="pl-st bad">✗ No registrado</span>`;
  return `<div class="pl-it${x?"":" bad"}">${imgH(foto)}<div class="pl-b"><div class="pl-n">${esc(i.nombre||i.codigo)}</div>
   <div class="pl-m1"><span class="pl-c">Cant. ${esc(i.cantidad)}</span><span class="pl-c">${$$(+i.precio)}</span><span class="pl-c">Cód. ${esc(i.codigo)}</span></div>
-  ${est}${x?`<span class="pl-sn">${esc(x.nombre)} · quedan ${x.stock}</span><div class="pl-acts"><label class="chk"><input type="checkbox" data-omit="${esc(i.codigo)}"> No hay en físico · omitir</label></div>`:`<div class="pl-acts"><button type="button" class="btn g sm" data-emp="${esc(i.codigo)}">Emparejar con el sistema</button><label class="chk"><input type="checkbox" data-omit="${esc(i.codigo)}"> Omitir esta línea</label></div>`}</div></div>`}).join("")+`</div>`;
+  ${est}${x?`<span class="pl-sn">${esc(x.nombre)} · quedan ${x.stock}</span><div class="pl-acts"><label class="chk"><input type="checkbox" data-omit="${esc(i.codigo)}"> No hay en físico · omitir</label><button type="button" class="btn g sm" data-camb="${esc(i.codigo)}">Cambiar producto</button></div>`:`<div class="pl-acts"><button type="button" class="btn g sm" data-emp="${esc(i.codigo)}">Emparejar con el sistema</button><button type="button" class="btn g sm" data-camb="${esc(i.codigo)}">Cambiar producto</button><label class="chk"><input type="checkbox" data-omit="${esc(i.codigo)}"> Omitir esta línea</label></div>`}</div></div>`}).join("")+`</div>`;
 function elegirProducto(i,hecho){
  const m=modal("Emparejar con un producto del sistema",`<div class="pl-cmp">${imgH(fotosT(i))}<div><b>${esc(i.nombre||i.codigo)}</b><small>En la tienda · código ${esc(i.codigo)} · ${$$(+i.precio)}</small><small>Busca abajo el mismo producto en el sistema y compara las fotos. Quedará guardado para los próximos pedidos.</small></div></div>
   <div class="pl-q"><input id="epQ" type="search" placeholder="Buscar por nombre o código" autocomplete="off"></div><div class="pl-res" id="epL"></div>`,{foot:'<button class="btn g" data-x>Cancelar</button>'});
@@ -67,6 +67,33 @@ function elegirProducto(i,hecho){
 const waLink=p=>{let t=String(p.cliente_telefono||"").replace(/\D/g,"");if(!t)return"";if(t.length===8)t="503"+t;
  const n=(p.items||[]).length,msg="Hola"+(p.cliente_nombre?" "+String(p.cliente_nombre).trim().split(/\s+/)[0]:"")+", recibimos tu pedido en DAYMAR ("+n+" producto"+(n===1?"":"s")+", total $"+(+p.total).toFixed(2)+"). Te confirmamos en breve. ¡Gracias!";
  return "https://wa.me/"+t+"?text="+encodeURIComponent(msg)};
+/* ---------- Cambiar un producto del pedido por otro (cuando no hay y el cliente elige otro) · migración 105 ---------- */
+const precioFin=p=>Math.round((+p.precio_venta||0)*(1-(+p.descuento_pct||0)/100)*100)/100;
+function opcionesCambio(){const O=[];CAT.forEach(p=>{const vs=VAR.filter(v=>v.producto_id===p.id);
+  if(vs.length)vs.forEach(v=>O.push({codigo:v.codigo_barras,nombre:p.nombre+" – "+v.nombre,stock:+v.stock||0,precio:precioFin(p),foto:v.foto_url||p.foto_url,busca:p.nombre+" "+v.nombre+" "+(v.codigo_barras||"")+" "+(p.codigo||"")}));
+  else O.push({codigo:p.codigo_barras||p.codigo,nombre:p.nombre,stock:+p.stock||0,precio:precioFin(p),foto:p.foto_url,busca:p.nombre+" "+(p.codigo_barras||"")+" "+(p.codigo||"")})});
+ return O.filter(o=>o.codigo).sort((a,b)=>(b.stock>0)-(a.stock>0)||a.nombre.localeCompare(b.nombre,"es"))}
+function cambiarProducto(p,i,hecho){
+ const O=opcionesCambio();let elegido=null;
+ const m=modal("Cambiar producto",`<div class="pl-cmp">${imgH(fotosT(i))}<div><b>${esc(i.nombre||i.codigo)}</b><small>Pidió ${esc(i.cantidad)} · ${$$(+i.precio)} c/u</small><small>Elige el producto que el cliente quiere en su lugar. El precio se toma del sistema y el total se recalcula.</small></div></div>
+  <div class="pl-q"><input id="cbQ" type="search" placeholder="Buscar por nombre o código" autocomplete="off"></div><div class="pl-res" id="cbL"></div>
+  <div class="pl-cbx hidden" id="cbX"><div class="pl-cbn" id="cbN"></div><label>Cantidad</label><input id="cbC" type="number" min="1" max="99" step="1" value="${Math.max(1,+i.cantidad||1)}" inputmode="numeric"></div>`,
+  {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="cbOk" disabled>Cambiar</button>'});
+ m.el.classList.add("pl-m");
+ const pint=()=>{const q=m.q("#cbQ").value.toLowerCase().trim();const F=O.filter(x=>!q||x.busca.toLowerCase().includes(q)).slice(0,40);
+  m.q("#cbL").innerHTML=F.length?F.map(x=>`<button type="button" class="pl-pc${elegido&&elegido.codigo===x.codigo?" on":""}${x.stock>0?"":" ago"}" data-cb="${esc(x.codigo)}">${imgH(x.foto)}<span><b>${esc(x.nombre)}</b><small>${$$(x.precio)} · ${x.stock>0?"quedan "+x.stock:"agotado"}</small></span></button>`).join(""):'<div class="pl-vacio">Sin resultados</div>'};
+ m.q("#cbQ").addEventListener("input",pint);pint();
+ m.q("#cbL").addEventListener("click",e=>{const b=e.target.closest("[data-cb]");if(!b)return;elegido=O.find(x=>x.codigo===b.dataset.cb);if(!elegido)return;
+  m.q("#cbX").classList.remove("hidden");m.q("#cbN").innerHTML=`Nuevo: <b>${esc(elegido.nombre)}</b> · ${$$(elegido.precio)} c/u${elegido.stock>0?"":` · <span style="color:var(--bad)">agotado</span>`}`;m.q("#cbOk").disabled=false;pint()});
+ m.q("#cbOk").onclick=async()=>{if(!elegido)return;const c=Math.trunc(+m.q("#cbC").value||0);if(c<1||c>99){toast("Cantidad inválida");return}
+  if(elegido.stock<c&&!await confirmar("Solo quedan "+elegido.stock+" de «"+esc(elegido.nombre)+"». ¿Cambiarlo de todas formas?",{titulo:"Poco stock",ok:"Cambiar"}))return;
+  const r=await con(async()=>rpc("cambiar_producto_pedido_linea",{p_id:p.id,p_codigo_ant:String(i.codigo),p_item:{codigo:elegido.codigo,nombre:elegido.nombre,precio:elegido.precio,cantidad:c}}),"Cambiando…");
+  if(r===undefined||r===null)return;m.close();toast("Producto cambiado · nuevo total "+$$(+r.total));
+  const {data}=await db.from("pedidos_linea").select("*").eq("id",p.id).single();const np=data||p;const k=L.findIndex(z=>z.id===p.id);if(k>-1)L[k]=np;pintar();
+  hecho(np,i,elegido,c)}}
+function avisoCambio(np,ant,nuevo,c){let t=String(np.cliente_telefono||"").replace(/\D/g,"");if(t.length===8)t="503"+t;if(!t)return;
+ const msg="Hola"+(np.cliente_nombre?" "+String(np.cliente_nombre).trim().split(/\s+/)[0]:"")+", sobre tu pedido DAYMAR "+vc(np.codigo)+": no tenemos «"+(ant.nombre||ant.codigo)+"», así que lo cambiamos por «"+nuevo.nombre+"» ("+c+" × $"+nuevo.precio.toFixed(2)+"). Nuevo total: $"+(+np.total).toFixed(2)+". ¿Te parece bien?";
+ DAY.ask("¿Quieres avisarle al cliente del cambio por WhatsApp?",{titulo:"Producto cambiado",ok:"Avisar por WhatsApp"}).then(ok=>{if(ok)window.open("https://wa.me/"+t+"?text="+encodeURIComponent(msg),"_blank","noopener")})}
 async function abrir(p){await catalogo();
  let reg=null;if(p.estado==="nuevo"){try{const sel="id,nombre,telefono,correo,direccion";
   if(p.cliente_correo){const r=await db.from("clientes").select(sel).ilike("correo",p.cliente_correo.replace(/[%_\\]/g,"\\$&")).limit(1);reg=r.data&&r.data[0]}
@@ -89,6 +116,7 @@ async function abrir(p){await catalogo();
  m.el.addEventListener("click",async e=>{const b=e.target.closest("[data-seg]");if(!b)return;const k=b.dataset.seg===p.seguimiento?"":b.dataset.seg;const v=await con(async()=>{await rpc("pedido_linea_seguimiento",{p_id:p.id,p_seg:k});return true},"Guardando…");if(v){m.close();toast(k?"Marcado: "+SEG[k]:"Seguimiento quitado");await cargar()}});
  if(!ADM)return;
  if(!nuevo){m.q("#pDel").onclick=async()=>{if(!await confirmar("Se borrará este pedido del historial. La venta (si se aceptó) no se toca.",{titulo:"Eliminar pedido",ok:"Eliminar",peligro:true}))return;const v=await con(()=>rpc("borrar_pedidos_linea",{p_ids:[p.id]}));if(v!==undefined&&v!==null){m.close();toast("Pedido eliminado");await cargar()}};return}
+ m.el.addEventListener("click",e=>{const b=e.target.closest("[data-camb]");if(!b)return;const it=(p.items||[]).find(x=>String(x.codigo)===b.dataset.camb);if(it)cambiarProducto(p,it,(np,ant,nuevo,c)=>{m.close();abrir(np).then(()=>avisoCambio(np,ant,nuevo,c))})});
  m.el.addEventListener("click",e=>{const b=e.target.closest("[data-emp]");if(!b)return;const it=(p.items||[]).find(x=>String(x.codigo)===b.dataset.emp);if(it)elegirProducto(it,()=>{m.close();abrir(p)})});
  const datos=()=>{const g=n=>m.q("[name="+n+"]").value;return {nombre:g("nombre"),telefono:g("telefono"),correo:g("correo"),direccion:g("direccion"),nota:g("nota"),metodo:g("metodo"),envio:g("envio")}};
  const guardar=()=>espera(async()=>{await rpc("editar_pedido_linea",{p_id:p.id,p_datos:datos()});return true},"Guardando…");
