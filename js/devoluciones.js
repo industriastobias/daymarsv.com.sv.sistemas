@@ -27,12 +27,21 @@ async function detalle(id){
  const d=S.D.find(x=>x.id===id);if(!d)return;
  const it=await espera(async()=>{const {data,error}=await db.from("devolucion_items").select("*").eq("devolucion_id",id);if(error)throw new Error(error.message);return data});if(!it)return;
  const fila=i=>`<div class="rw"><div class="ti"><b>${i.cantidad}× ${esc(i.nombre||"Producto")}</b><small>${i.direccion==="entra"?(i.regresa_stock?"Vuelve al stock":"No vuelve al stock (dañado o perdido)"):"Entregado a cambio"}</small></div><div class="am2"><b>${$$(i.cantidad*i.precio_unit)}</b></div></div>`;
- modal((d.tipo==="cambio"?"Cambio":"Devolución")+" #"+d.numero,`<p class="hint" style="margin-top:0">Venta #${d.venta_numero||"—"} · ${fdate(d.fecha)} ${ftime(d.created_at)}${d.cliente_nombre?" · "+esc(d.cliente_nombre):""}${d.profiles?" · Registró "+esc(d.profiles.nombre):""}</p>
+ const m=modal((d.tipo==="cambio"?"Cambio":"Devolución")+" #"+d.numero,`<p class="hint" style="margin-top:0">Venta #${d.venta_numero||"—"} · ${fdate(d.fecha)} ${ftime(d.created_at)}${d.cliente_nombre?" · "+esc(d.cliente_nombre):""}${d.profiles?" · Registró "+esc(d.profiles.nombre):""}</p>
   ${d.motivo?`<p><b>Motivo:</b> ${esc(d.motivo)}</p>`:""}<h3 class="sect">El cliente devolvió</h3>${it.filter(i=>i.direccion==="entra").map(fila).join("")}
   ${it.some(i=>i.direccion==="sale")?`<h3 class="sect">Se entregó a cambio</h3>${it.filter(i=>i.direccion==="sale").map(fila).join("")}`:""}
   <div class="pan" style="margin-top:12px"><div class="rw" style="border:0;padding:4px 0"><div class="ti">Valor devuelto</div><div class="am2">${$$(d.monto_devuelto)}</div></div>${+d.monto_nuevo?`<div class="rw" style="border:0;padding:4px 0"><div class="ti">Valor entregado</div><div class="am2">${$$(d.monto_nuevo)}</div></div>`:""}
   <div class="rw" style="border:0;padding:4px 0"><div class="ti"><b>${+d.diferencia<0?"Se le devolvió al cliente":+d.diferencia>0?"El cliente pagó la diferencia":"Sin diferencia"} (${esc(d.metodo)})</b></div><div class="am2"><b>${$$(Math.abs(d.diferencia))}</b></div></div></div>`,
-  {foot:`<button class="btn" data-x>Cerrar</button>`})}
+  {foot:`${DAY.principal?`<button class="btn g" type="button" id="dvDel" style="color:var(--bad);margin-right:auto">Eliminar</button>`:""}<button class="btn" data-x>Cerrar</button>`});
+ const del=m.q&&m.q("#dvDel");if(del)del.onclick=()=>{m.close();eliminar(d,it)}}
+/* Eliminar (solo administrador principal, pedido del dueño 27 dic 2026): quita el registro; si se marca, también deshace lo que movió en el inventario */
+function eliminar(d,it){
+ const n=(d.tipo==="cambio"?"el cambio":"la devolución")+" #"+d.numero,inv=it.some(i=>i.regresa_stock&&i.producto_id);
+ const m=modal("Eliminar "+n,`<p style="margin-top:0">Se quitará de Devoluciones, Finanzas y del cierre de caja. No se puede deshacer.</p>
+  ${inv?`<label class="cf-c" style="display:flex;gap:8px;align-items:flex-start;font-weight:500"><input type="checkbox" id="dlInv" style="width:auto;margin-top:3px"><span>Deshacer también el inventario<br><small class="hint">${d.tipo==="cambio"?"Se resta lo que el cliente devolvió y se regresa lo que se llevó a cambio.":"Se resta del stock lo que el cliente devolvió."} Márcalo solo si la devolución fue un error.</small></span></label>`:""}
+  <div class="err2" id="dlE" role="alert"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="dlOk" style="background:var(--bad);border-color:var(--bad)">Eliminar</button>`});
+ m.q("#dlOk").onclick=async()=>{const x=m.q("#dlInv"),ok=await espera(async()=>{await rpc("eliminar_devolucion",{p_id:d.id,p_inventario:!!(x&&x.checked)});return true},"Eliminando…");
+  if(ok){m.close();toast(d.tipo==="cambio"?"Cambio eliminado":"Devolución eliminada");await recargar()}}}
 $("dL").addEventListener("click",e=>{const r=e.target.closest("[data-d]");if(r)detalle(r.dataset.d)});
 $("dP").addEventListener("click",async e=>{const b=e.target.closest("[data-p]");if(!b)return;S.per=b.dataset.p;await recargar()});
 $("dQ").addEventListener("input",deb(pintar,150));
