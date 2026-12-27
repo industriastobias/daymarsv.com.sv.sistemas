@@ -2,13 +2,13 @@
 (async()=>{
 "use strict";
 const {db,esc,$$,ymd,toast,mountSide,requireSession}=DAY;
-const {$,r2,fdate,deb,fetchAll,espera,modal,confirmar,norm}=UI;
+const {$,r2,fdate,deb,fetchAll,espera,modal,confirmar,norm,lib}=UI;
 const me=await requireSession();if(!me)return;
 const ADM=me.rol==="admin",BUCKET="productos";
 mountSide($("side"),"cotizacion",me.rol);$("app").classList.remove("hidden");$("bnav").remove();
 document.querySelector("main").style.paddingBottom="30px";
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-let R=[],AB={},estado="activas",priv=LS("dms_res_priv")==="1",lim=30;
+let S_VIS=[],R=[],AB={},estado="activas",priv=LS("dms_res_priv")==="1",lim=30;
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase()||"?";
 const saldo=r=>r2(+r.precio_total-+r.monto_pagado),hoy=ymd(new Date());
 const dias=r=>Math.round((new Date(r.vence+"T00:00:00")-new Date(hoy+"T00:00:00"))/864e5);
@@ -34,7 +34,8 @@ function pintar(){
  $("rC").innerHTML='<option value="">Todas</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join("");$("rC").value=cats.includes(cur)?cur:"";
  $("rEye").textContent=priv?"Mostrar montos":"Ocultar montos";etiquetas();$("rEye").setAttribute("aria-pressed",priv);
  const L=filtradas(),V=L.slice(0,lim);
- $("rL").innerHTML=V.length?V.map(fila).join(""):`<div class="empty card">${R.length?"Ninguna reserva coincide con los filtros.":"Aún no hay reservas. Toca “Nueva reserva” para crear la primera."}</div>`;
+ S_VIS=L;
+ $("rL").innerHTML=V.length?(TABLA()?tabla(V):V.map(fila).join("")):`<div class="empty card">${R.length?"Ninguna reserva coincide con los filtros.":"Aún no hay reservas. Toca “Nueva reserva” para crear la primera."}</div>`;
  $("rMas").classList.toggle("hidden",L.length<=lim);$("rMas").textContent=`Ver más (${L.length-lim})`}
 function fila(r){
  const s=saldo(r),pct=Math.min(100,Math.round(+r.monto_pagado/+r.precio_total*100)),e=st(r),E=ETQ[e],can=e==="cancelada";
@@ -46,6 +47,31 @@ function fila(r){
   <div class="rpr"><div class="bar2"><i style="width:${pct}%"></i></div><div class="rpl"><span>Pagado <b>${M(r.monto_pagado)}</b> (${pct}%)</span><span>${can?(+r.monto_pagado>0?`A devolver <b>${M(r.monto_pagado)}</b>`:"Sin pagos"):s>0?`Resta <b>${M(s)}</b>`:"Sin saldo"}</span></div></div>
   ${can&&r.cancelada_motivo?`<div class="rnt">Cancelada: ${esc(r.cancelada_motivo)}</div>`:""}${r.notas?`<div class="rnt">${esc(r.notas)}</div>`:""}
   <div class="ac2">${!can&&r.estado==="pendiente"?`<button class="btn" data-a="abono">Abonar</button>`:""}${e==="porentregar"?`<button class="btn" data-a="ent">Marcar entregada</button>`:""}<button class="btn g" data-a="abonos">Abonos</button>${r.telefono&&!can?`<button class="btn g" data-a="wa">WhatsApp</button>`:""}${can?(ADM?`<button class="btn g" data-a="react">Reactivar</button>`:""):`<button class="btn g" data-a="edit">Editar</button>`}<button class="btn g" data-a="dup">Duplicar</button>${!can&&e!=="entregada"?`<button class="btn g" data-a="can">Cancelar</button>`:""}${ADM?`<button class="btn g" data-a="del" style="color:var(--bad)">Eliminar</button>`:""}</div></div>`}
+/* Reservas tipo Excel en computadora y tablet (≥800 px), mismo estilo que Historial/Pendientes (pedido del dueño, 28 dic 2026) */
+const TABLA=()=>matchMedia("(min-width:800px)").matches;
+let anchoT=TABLA();addEventListener("resize",deb(()=>{if(TABLA()!==anchoT){anchoT=TABLA();pintar()}},200));
+const CLS={pendiente:"t-wa",vencida:"t-bad",porentregar:"t-bl",entregada:"t-ok",cancelada:"m"};
+function tabla(V){
+ return `<div class="rtw"><table class="rtb"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Producto</th><th class="r">Total</th><th class="r">Pagado</th><th class="r">Resta</th><th>Vence</th><th>Estado</th><th class="r">Acciones</th></tr></thead><tbody>${V.map(r=>{
+  const s=saldo(r),e=st(r),E=ETQ[e],can=e==="cancelada",pct=Math.min(100,Math.round(+r.monto_pagado/(+r.precio_total||1)*100));
+  let vt="—";if(r.vence&&!can&&e!=="entregada"&&e!=="porentregar"){const d=dias(r);vt=d<0?`<span class="t-bad">Venció hace ${-d} día${d===-1?"":"s"}</span>`:d===0?'<span class="t-bad">Vence hoy</span>':d<=3?`<span class="t-wa">Vence en ${d} día${d===1?"":"s"}</span>`:fdate(r.vence)}
+  const pri=!can&&r.estado==="pendiente"?'<button class="btn s" data-a="abono">Abonar</button>':e==="porentregar"?'<button class="btn s" data-a="ent">Entregar</button>':"";
+  const mas=`<button class="btn g s" data-a="abonos">Abonos</button>${r.telefono&&!can?'<button class="btn g s" data-a="wa">WhatsApp</button>':""}${can?(ADM?'<button class="btn g s" data-a="react">Reactivar</button>':""):'<button class="btn g s" data-a="edit">Editar</button>'}<button class="btn g s" data-a="dup">Duplicar</button>${!can&&e!=="entregada"?'<button class="btn g s" data-a="can">Cancelar</button>':""}${ADM?'<button class="btn g s" data-a="del" style="color:var(--bad)">Eliminar</button>':""}`;
+  return `<tr class="rrow${can?" an":""}" data-id="${r.id}"><td class="m">#${r.numero}</td><td class="m">${fdate(r.fecha)}</td><td class="n">${esc(DAY.nom?DAY.nom(r.cliente_nombre):r.cliente_nombre)}${r.telefono?`<small>${esc(r.telefono)}</small>`:""}</td>
+  <td><div class="rtp2">${r.imagen_url?`<img src="${esc(r.imagen_url)}" alt="" loading="lazy" data-img>`:""}<span><span class="rtx">${esc(r.producto)}</span>${r.preventa?'<small class="t-wa">⏳ Preventa</small>':(r.categorias||[]).length?`<small>${esc(r.categorias.join(", "))}</small>`:""}</span></div></td>
+  <td class="r n">${M(r.precio_total)}</td><td class="r"><span class="t-ok">${M(r.monto_pagado)}</span><small>${pct}%</small></td><td class="r n ${s>0&&!can?"t-bad":"m"}">${can?(+r.monto_pagado>0?"Devolver "+M(r.monto_pagado):"—"):s>0?M(s):"—"}</td>
+  <td class="rvn">${vt}</td><td class="${CLS[e]||""}">${E[0]}</td><td class="r"><div class="rac">${pri}<span class="rmw2"><button class="btn g s" data-a="mas" aria-label="Más opciones">⋯</button><span class="rpop2 hidden">${mas}</span></span></div></td></tr>`}).join("")}</tbody></table></div>`}
+async function excelRes(){
+ const L=S_VIS||[];if(!L.length){toast("No hay reservas para exportar.");return}
+ await espera(async()=>{await lib("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet("Reservas");
+  ws.columns=[["N.º",8],["Fecha",12],["Cliente",24],["Teléfono",14],["Producto",36],["Categorías",18],["Total",12],["Pagado",12],["Resta",12],["Vence",12],["Estado",14],["Notas",30]].map(c=>({header:c[0],width:c[1]}));
+  const h=ws.getRow(1);h.font={bold:true,color:{argb:"FFFFFFFF"}};h.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF6B2D3E"}};h.height=22;h.alignment={vertical:"middle"};
+  L.forEach(r=>{const e=st(r);ws.addRow([r.numero,r.fecha,r.cliente_nombre||"",r.telefono||"",r.producto||"",(r.categorias||[]).join(", "),+r.precio_total||0,+r.monto_pagado||0,e==="cancelada"?0:Math.max(0,saldo(r)),r.vence||"",ETQ[e][0],r.notas||""])});
+  [7,8,9].forEach(i=>ws.getColumn(i).numFmt='"$"#,##0.00');ws.views=[{state:"frozen",ySplit:1}];
+  const A=L.filter(r=>st(r)!=="cancelada"),tr=ws.addRow(["Total","","","","","",r2(A.reduce((x,r)=>x+ +r.precio_total,0)),r2(A.reduce((x,r)=>x+ +r.monto_pagado,0)),r2(A.reduce((x,r)=>x+Math.max(0,saldo(r)),0))]);tr.font={bold:true};
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  a.download="reservas-"+ymd(new Date())+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Excel generado")},"Generando Excel…")}
 /* ---------- imagen ---------- */
 async function comprimir(file,max=1200,q=.8){
  let src,w,h;const bmp=await createImageBitmap(file).catch(()=>null);
@@ -160,9 +186,13 @@ async function reactivar(r){
 async function recargar(){await espera(async()=>{await cargar();pintar();return true},"Actualizando…")}
 /* ---------- eventos ---------- */
 $("rL").addEventListener("click",e=>{
- const im=e.target.closest("[data-img]");const row=e.target.closest(".rs");if(!row)return;const r=R.find(x=>x.id===row.dataset.id);if(!r)return;
+ const im=e.target.closest("[data-img]");const row=e.target.closest(".rs,.rrow");if(!row)return;const r=R.find(x=>x.id===row.dataset.id);if(!r)return;
  if(im){modal(esc(r.producto),`<img class="rimg" src="${esc(r.imagen_url)}" alt="">`,{big:true});return}
- const a=e.target.closest("[data-a]");if(!a)return;const k=a.dataset.a;
+ const a=e.target.closest("[data-a]");
+ if(!a){if(row.tagName==="TR"&&!e.target.closest(".rac"))verAbonos(r);return}
+ const k=a.dataset.a;
+ if(k==="mas"){const pp=a.nextElementSibling,ab=pp.classList.contains("hidden");document.querySelectorAll(".rpop2").forEach(x=>x.classList.add("hidden"));if(ab){window.__rpop=Date.now();pp.classList.remove("hidden");const b=a.getBoundingClientRect();pp.style.top=Math.min(b.bottom+4,innerHeight-pp.offsetHeight-8)+"px";pp.style.left=Math.max(8,b.right-pp.offsetWidth)+"px"}e.stopPropagation();return}
+ document.querySelectorAll(".rpop2").forEach(x=>x.classList.add("hidden"));
  if(k==="abono")abonar(r);else if(k==="wa")whatsapp(r);else if(k==="edit")form(r);else if(k==="dup")form({...r,id:null,monto_pagado:0,imagen_path:null},true);else if(k==="del")eliminar(r);else if(k==="abonos")verAbonos(r);else if(k==="ent")entregar(r);else if(k==="can")cancelar(r);else if(k==="react")reactivar(r)});
 $("rNew").onclick=()=>form();
 function etiquetas(){const c=$("rC"),o=$("rO"),d=$("rD").value,h=$("rH").value,f=x=>x?x.slice(8,10)+"/"+x.slice(5,7):"";
@@ -171,7 +201,9 @@ function etiquetas(){const c=$("rC"),o=$("rO"),d=$("rD").value,h=$("rH").value,f
 $("rFe").onclick=()=>$("rFd").classList.toggle("hidden");
 $("rFx").onclick=()=>{$("rD").value="";$("rH").value="";$("rFd").classList.add("hidden");lim=30;pintar()};
 $("rMore").onclick=e=>{e.stopPropagation();const p=$("rPop"),o=p.classList.toggle("hidden");$("rMore").setAttribute("aria-expanded",!o)};
-document.addEventListener("click",e=>{if(!e.target.closest(".rmw"))$("rPop").classList.add("hidden")});
+document.addEventListener("click",e=>{if(!e.target.closest(".rmw"))$("rPop").classList.add("hidden");if(!e.target.closest(".rmw2"))document.querySelectorAll(".rpop2").forEach(x=>x.classList.add("hidden"))});
+addEventListener("scroll",()=>{if(Date.now()-(window.__rpop||0)>400)document.querySelectorAll(".rpop2").forEach(x=>x.classList.add("hidden"))},true);
+$("rXls").onclick=()=>{$("rPop").classList.add("hidden");excelRes()};
 $("rEye").onclick=()=>{priv=!priv;LS("dms_res_priv",priv?"1":"0");pintar()};
 $("rSg").onclick=e=>{const b=e.target.closest("button");if(!b)return;estado=b.dataset.e;lim=30;pintar()};
 ["rC","rD","rH","rO"].forEach(i=>$(i).addEventListener("change",()=>{lim=30;pintar()}));
