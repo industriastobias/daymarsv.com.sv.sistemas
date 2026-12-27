@@ -241,7 +241,7 @@ async function imagenCuentas(L,K){
  const W=640,KK=2,P=24,fam='"DM Sans",Arial,sans-serif';
  const cargar=u=>new Promise(ok=>{if(!u)return ok(null);const im=new Image();const t=setTimeout(()=>ok(null),4000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);ok(null)};im.src=u});
  const [lg,...lgs]=await Promise.all([cargar("logo.png"),...L.map(c=>cargar(c.logo))]);
- const CH=196,GAP=14,HH=104,FH=(K.whatsapp||K.correo)?86:0,H=P+HH+L.length*(CH+GAP)+FH+40,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
+ const CH=196,GAP=14,HH=104,FH=(K.whatsapp||K.correo)?86:0,H=P+HH+L.length*(CH+GAP)+FH+58,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
  const cut=(t,mw)=>{t=String(t);if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+"…").width>mw)t=t.slice(0,-1);return t+"…"};
  const esp=v=>{try{x.letterSpacing=v}catch(e){}};
@@ -261,18 +261,18 @@ async function imagenCuentas(L,K){
   else if(im){const s=46;x.save();rr(ix,iy,s,s,11);x.fillStyle="#fff";x.fill();x.clip();x.drawImage(im,ix,iy,s,s);x.restore()}
   if(nombre){x.fillStyle="#fff";x.font="700 15px "+fam;esp("1.5px");x.fillText(cut(String(c.banco).toUpperCase(),cw*.6),im?ix+60:ix,iy+29);esp("0px")}
   const tp=c.tipo&&c.tipo!=="Otra"?c.tipo.toUpperCase():"";
-  if(tp){x.textAlign="right";x.fillStyle="rgba(255,255,255,.85)";x.font="700 12.5px "+fam;esp("1.5px");x.fillText(tp,P+cw-22,iy+28);esp("0px");x.textAlign="left"}
-  /* chip */
-  const chx=ix,chy=y+86,cg=x.createLinearGradient(chx,chy,chx+40,chy+30);cg.addColorStop(0,"#f6d98e");cg.addColorStop(1,"#b98a2e");rr(chx,chy,40,30,7);x.fillStyle=cg;x.fill();
-  x.strokeStyle="rgba(120,80,20,.35)";x.lineWidth=1;x.beginPath();x.moveTo(chx,chy+15);x.lineTo(chx+40,chy+15);x.moveTo(chx+14,chy);x.lineTo(chx+14,chy+30);x.moveTo(chx+26,chy);x.lineTo(chx+26,chy+30);x.stroke();
-  x.fillStyle="#fff";x.font="700 29px "+fam;esp("3px");x.fillText(cut(c.numero,cw-44),ix,y+152);esp("0px");
-  if(c.titular){x.fillStyle="rgba(255,255,255,.88)";x.font="500 13px "+fam;esp("1.2px");x.fillText(cut(String(c.titular).toUpperCase(),cw-44),ix,y+178);esp("0px")}
+  {x.textAlign="right";x.fillStyle="rgba(255,255,255,.85)";x.font="700 12px "+fam;esp("1.5px");x.fillText("CUENTA BANCARIA",P+cw-22,iy+28);esp("0px");x.textAlign="left"}
+  /* sin chip: letreros claros para que se vea que es un número de cuenta y no una tarjeta (pedido del dueño, 28 dic 2026) */
+  x.fillStyle="rgba(255,255,255,.72)";x.font="700 12px "+fam;esp("1.8px");x.fillText(tp?"NÚMERO DE CUENTA DE "+tp:"NÚMERO DE CUENTA",ix,y+108);esp("0px");
+  x.fillStyle="#fff";x.font="700 29px "+fam;esp("2px");x.fillText(cut(c.numero,cw-44),ix,y+142);esp("0px");
+  if(c.titular){x.fillStyle="rgba(255,255,255,.72)";x.font="700 12px "+fam;esp("1.5px");x.fillText("TITULAR",ix,y+174);const tw=x.measureText("TITULAR").width+10;
+   x.fillStyle="#fff";x.font="500 13.5px "+fam;esp("1px");x.fillText(cut(String(c.titular).toUpperCase(),cw-44-tw),ix+tw,y+174);esp("0px")}
   y+=CH+GAP});
  /* contacto */
  if(FH){const bw=(W-P*2-12)/2,cajita=(a,t,v)=>{rr(a,y,bw,66,14);x.fillStyle="#f6f1f2";x.fill();x.fillStyle="#7a6a70";x.font="400 13px "+fam;x.fillText(t,a+16,y+26);x.fillStyle="#2a1a20";x.font="700 16px "+fam;x.fillText(cut(v||"—",bw-32),a+16,y+50)};
   if(K.whatsapp&&K.correo){cajita(P,"WhatsApp",K.whatsapp);cajita(P+bw+12,"Correo",K.correo)}else{const w2=W-P*2;rr(P,y,w2,66,14);x.fillStyle="#f6f1f2";x.fill();x.fillStyle="#7a6a70";x.font="400 13px "+fam;x.fillText(K.whatsapp?"WhatsApp":"Correo",P+16,y+26);x.fillStyle="#2a1a20";x.font="700 16px "+fam;x.fillText(K.whatsapp||K.correo,P+16,y+50)}
   y+=FH}
- x.textAlign="center";x.fillStyle="#9a8a90";x.font="400 12.5px "+fam;x.fillText("Envíanos tu comprobante · Solo usamos estas cuentas oficiales",W/2,y+8);
+ x.textAlign="center";x.fillStyle="#9a8a90";x.font="400 12.5px "+fam;x.fillText("Para transferencias bancarias · Envíanos tu comprobante",W/2,y+8);x.fillText("Solo usamos estas cuentas oficiales",W/2,y+26);
  return new Promise(ok=>cv.toBlob(ok,"image/png"))}
 async function copiarImagen(gen){
  let copiado=false;
