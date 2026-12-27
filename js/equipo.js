@@ -16,15 +16,20 @@ async function cargar(){
 const vencida=t=>t.estado!=="hecha"&&t.vence&&t.vence<hoy();
 function tarjeta(t){
  const pr=PR[t.prioridad]||PR.media,sig=t.estado==="pendiente"?["en_curso","Empezar"]:t.estado==="en_curso"?["hecha","Marcar hecha"]:["pendiente","Reabrir"];
- return `<div class="tk${vencida(t)?" vc":""}"><b>${esc(t.titulo)}</b>${t.detalle?`<p>${esc(t.detalle)}</p>`:""}<div class="mt2"><span class="${pr[1]}">● ${pr[0]}</span>${t.vence?`<span>${vencida(t)?"Vencida: ":"Vence: "}${t.vence}</span>`:""}${ADM?`<span>→ ${esc(nom(t.asignado_a))}</span>`:""}</div>
+ return `<div class="tk${vencida(t)?" vc":""}"><b>${esc(t.titulo)}</b>${t.detalle?`<p>${esc(t.detalle)}</p>`:""}<div class="mt2"><span class="tst ${t.estado}">${ES[t.estado]||t.estado}</span><span class="${pr[1]}">● ${pr[0]}</span>${t.vence?`<span>${vencida(t)?"Vencida: ":"Vence: "}${t.vence}</span>`:""}${ADM?`<span>→ ${esc(nom(t.asignado_a))}</span>`:""}</div>
  <div class="ac"><button class="btn sm" data-st="${t.id}" data-to="${sig[0]}">${sig[1]}</button>${t.estado==="en_curso"?`<button class="btn g sm" data-st="${t.id}" data-to="pendiente">Volver a pendiente</button>`:""}${ADM?`<button class="btn g sm" data-ed="${t.id}">Editar</button><button class="btn g sm" data-del="${t.id}" style="color:var(--bad)">Eliminar</button>`:""}</div></div>`}
+/* Tareas «B · filtros con número» (elegido por el dueño, 28 dic 2026): los totales son botones que filtran una sola lista */
 function pintarTareas(){
- let L=T.filter(t=>(!F.p||t.asignado_a===F.p)&&(F.e==="todas"||(F.e==="abiertas"?t.estado!=="hecha":t.estado===F.e)));
- const k=e=>T.filter(t=>t.estado===e&&(!F.p||t.asignado_a===F.p)).length,vc=T.filter(t=>vencida(t)&&(!F.p||t.asignado_a===F.p)).length;
- const cols=["pendiente","en_curso","hecha"].map(e=>{const X=L.filter(t=>t.estado===e).sort((a,b)=>(a.vence||"9")<(b.vence||"9")?-1:1);return `<div class="cl"><h4><span>${ES[e]}</span><span>${X.length}</span></h4>${X.map(tarjeta).join("")||'<small style="color:var(--mute)">Nada aquí</small>'}</div>`}).join("");
- $("tc").innerHTML=`<div class="dbk"><div class="kc w"><span>Pendientes</span><b>${k("pendiente")}</b></div><div class="kc g"><span>En curso</span><b>${k("en_curso")}</b></div><div class="kc o"><span>Hechas</span><b>${k("hecha")}</b></div><div class="kc"><span>Vencidas</span><b style="color:${vc?"var(--bad)":"inherit"}">${vc}</b></div></div>
- <div class="tbc">${ADM?`<select id="fP"><option value="">Todo el equipo</option>${U.filter(u=>u.activo!==false).map(u=>`<option value="${u.id}"${F.p===u.id?" selected":""}>${esc(u.nombre)}</option>`).join("")}</select>`:""}<select id="fE"><option value="abiertas"${F.e==="abiertas"?" selected":""}>Abiertas</option><option value="todas"${F.e==="todas"?" selected":""}>Todas</option><option value="hecha"${F.e==="hecha"?" selected":""}>Solo hechas</option></select></div><div class="col">${cols}</div>`;
- if($("fP"))$("fP").onchange=e=>{F.p=e.target.value;pintarTareas()};$("fE").onchange=e=>{F.e=e.target.value;pintarTareas()}}
+ const mia=t=>!F.p||t.asignado_a===F.p,B=T.filter(mia);
+ const FL=[["abiertas","Abiertas",t=>t.estado!=="hecha"],["pendiente","Pendientes",t=>t.estado==="pendiente"],["en_curso","En curso",t=>t.estado==="en_curso"],["hecha","Hechas",t=>t.estado==="hecha"],["vencidas","Vencidas",vencida],["todas","Todas",()=>true]];
+ if(!FL.some(f=>f[0]===F.e))F.e="abiertas";
+ const fn=FL.find(f=>f[0]===F.e)[2];
+ const L=B.filter(fn).sort((a,b)=>(vencida(b)-vencida(a))||((a.estado==="hecha")-(b.estado==="hecha"))||((a.vence||"9")<(b.vence||"9")?-1:(a.vence||"9")>(b.vence||"9")?1:0));
+ $("tc").innerHTML=`<div class="tfl" id="fE">${FL.map(([k,t,f])=>{const n=B.filter(f).length;return `<button type="button" data-e="${k}" class="${F.e===k?"on":""}${k==="vencidas"&&n?" vc":""}">${t}<span>${n}</span></button>`}).join("")}</div>
+ ${ADM?`<div class="tbc"><select id="fP"><option value="">Todo el equipo</option>${U.filter(u=>u.activo!==false).map(u=>`<option value="${u.id}"${F.p===u.id?" selected":""}>${esc(u.nombre)}</option>`).join("")}</select></div>`:""}
+ <div class="tlst">${L.map(tarjeta).join("")||`<div class="tvac">${F.e==="abiertas"?"Sin tareas abiertas 🎉":"Nada aquí"}</div>`}</div>`;
+ if($("fP"))$("fP").onchange=e=>{F.p=e.target.value;pintarTareas()};
+ $("fE").onclick=e=>{const b=e.target.closest("[data-e]");if(b){F.e=b.dataset.e;pintarTareas()}}}
 function pintarPersonas(){
  const ab={};T.filter(t=>t.estado!=="hecha").forEach(t=>ab[t.asignado_a]=(ab[t.asignado_a]||0)+1);
  $("tc").innerHTML=`<div class="pn s12"><div class="mhd"><h3>Personas y roles</h3><a class="btn" href="usuarios.html">Gestionar roles y permisos</a></div><p class="hint">Aquí ves a tu equipo y cuántas tareas abiertas tiene cada quien. Para invitar personas, cambiar su rol o decidir qué módulos pueden ver, usa "Gestionar roles y permisos" (solo el administrador principal puede cambiarlos).</p>
