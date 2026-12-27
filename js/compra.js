@@ -301,6 +301,20 @@ $("bNewCat").onclick=async()=>{const n=(await DAY.input("Nombre de la nueva cate
  if(cats.some(c=>c.nombre.toLowerCase()===n.toLowerCase())){await DAY.say("Esa categoría ya existe");return}
  try{const c=await ok(db.from("categorias").insert({nombre:n}).select().single());cats.push(c);cats.sort((a,b)=>a.nombre.localeCompare(b.nombre));renderCats();$("category").value=c.id;toast(`Categoría “${n}” creada`)}catch(x){}};
 
+/* Administrar categorías: eliminar las que el dueño quiera (pedido del 28 dic 2026). Los productos quedan «Sin categoría» (la base pone categoria_id en null). */
+$("bCats").onclick=()=>{
+ const d=document.createElement("dialog");d.className="ctdlg";document.body.appendChild(d);
+ const usa=id=>inv.concat(trash).filter(x=>x.categoria_id===id).length;
+ const pintar=()=>{d.innerHTML=`<div class="cth"><b>Categorías</b><button type="button" class="ctx" data-c aria-label="Cerrar">✕</button></div><p class="cts">Toca 🗑 para eliminar. Sus productos no se borran: quedan «Sin categoría».</p><div class="ctl">${cats.map(c=>{const n=usa(c.id);return `<div class="ctr"><span><b>${esc(c.nombre)}</b><small>${n} producto${n===1?"":"s"}</small></span><button type="button" class="ctb" data-del="${c.id}" aria-label="Eliminar ${esc(c.nombre)}">🗑</button></div>`}).join("")||'<p class="cts">No hay categorías.</p>'}</div>`};
+ pintar();d.showModal();d.focus();
+ d.addEventListener("close",()=>d.remove());
+ d.addEventListener("click",async e=>{if(e.target===d||e.target.closest("[data-c]")){d.close();return}
+  const b=e.target.closest("[data-del]");if(!b)return;const c=cats.find(x=>x.id===b.dataset.del);if(!c)return;const n=usa(c.id);
+  if(!await DAY.ask(`¿Eliminar la categoría “${c.nombre}”?`+(n?`\n\n${n} producto${n===1?"":"s"} quedará${n===1?"":"n"} «Sin categoría». Los descuentos hechos solo para esta categoría también se quitan.`:"")))return;
+  b.disabled=true;
+  try{await ok(db.from("categorias").delete().eq("id",c.id));cats=cats.filter(x=>x.id!==c.id);inv.concat(trash).forEach(x=>{if(x.categoria_id===c.id)x.categoria_id=null});renderCats();renderInv();pintar();toast(`Categoría “${c.nombre}” eliminada`)}
+  catch(x){b.disabled=false}})};
+
 /* ---------- papelera ---------- */
 async function toTrash(id){const p=inv.find(x=>x.id===id);if(!p||!await DAY.ask(`¿Enviar “${p.nombre}” a la papelera?`))return;
  try{await ok(db.from("productos").update({activo:false,eliminado_en:new Date().toISOString()}).eq("id",id));await refresh();toast("Producto enviado a la papelera")}catch(x){}}
