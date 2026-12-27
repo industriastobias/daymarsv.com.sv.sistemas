@@ -189,9 +189,17 @@ function pintarInv(){
 
 /* ---------- detalle del producto ---------- */
 async function detalle(p){
- /* Ventana del producto compacta (pedido del dueño, 27 dic 2026): foto en la esquina, datos al lado y el resto en recuadros pequeños */
+ /* Ventana del producto compacta (pedido del dueño, 27 dic 2026): foto en la esquina, datos al lado y el resto en recuadros pequeños.
+    Sin parpadeo (28 dic 2026): se esperan las fotos un momento (máx. 0.45 s) para abrir la ventana ya completa, sin que brinque al llegar las miniaturas */
+ if(detalle.abriendo)return;detalle.abriendo=true;
+ const fotosP=db.from("producto_imagenes").select("url,thumb_url").eq("producto_id",p.real||p.id).order("orden").then(r=>(r&&r.data)||[],()=>[]);
+ let fotos=await Promise.race([fotosP,new Promise(r=>setTimeout(()=>r(null),450))]);
+ detalle.abriendo=false;
  const dsc=+p.descuento_pct||0,cel=(l,v,c)=>`<div${c?` class="${c}"`:""}><span>${esc(l)}</span><b>${v}</b></div>`;
- const m=modal(esc(p.nombre),`<div class="dx"><div class="dxf"><img class="main" id="dgM" src="${esc(p.foto_url||"")}" alt=""><div class="th" id="dgT"></div></div>
+ const thumbs=F=>F&&F.length>1?F.map((i,k)=>`<img src="${esc(i.thumb_url||i.url)}" data-full="${esc(i.url)}" alt=""${k?"":' class="on"'}>`).join(""):"";
+ const f0=fotos&&fotos[0],src0=f0?(f0.thumb_url||f0.url):(p.foto_url||"");
+ const mainH=src0?`<img class="main" id="dgM" src="${esc(src0)}"${f0?` data-full="${esc(f0.url)}"`:""} alt="">`:(fotos?`<div class="main ph" id="dgM">${inicial(p.nombre)}</div>`:`<img class="main" id="dgM" alt="">`);
+ const m=modal(esc(p.nombre),`<div class="dx"><div class="dxf">${mainH}<div class="th" id="dgT">${thumbs(fotos)}</div></div>
   <div class="dxi"><small>SKU: ${esc(p.codigo||"")}</small><div class="dxp"><b>${$$(p.fin)}</b>${dsc>0?`<s>${$$(p.precio_venta)}</s><span class="dtag">−${dsc}%</span>`:""}</div>
   <div class="dxs ${p.stock_minimo&&p.stock<=p.stock_minimo?"low":""}">Stock: ${p.stock} unid.${p.stock_minimo?` (mínimo ${p.stock_minimo})`:""}</div><div class="dxc">${esc(p.cat||"N/A")}</div></div></div>
   <div class="dxg">${cel("Precio",$$(p.precio_venta))}${cel("Descuento",dsc+"%")}${cel("Valor del stock (precio final)",$$(p.fin*p.stock))}${cel("Fecha",esc(fdate(p.dia)))}
@@ -200,11 +208,12 @@ async function detalle(p){
   {foot:`<button class="btn g" data-x>Cerrar</button><button class="btn" id="dgSell">Vender</button>`});
  m.el.classList.add("dxm");
  m.q("#dgSell").onclick=()=>{m.close();abrirVenta(p)};
- m.el.addEventListener("click",e=>{const b=e.target.closest("[data-bar]");if(b)verBarras(b.dataset.bar);if(e.target.id==="dgM")verImagen(e.target.dataset.full||e.target.src)});
- try{const {data}=await db.from("producto_imagenes").select("url,thumb_url").eq("producto_id",p.real||p.id).order("orden");
-  if(data&&data.length){m.q("#dgM").src=data[0].thumb_url||data[0].url;m.q("#dgM").dataset.full=data[0].url;if(data.length>1)m.q("#dgT").innerHTML=data.map((i,k)=>`<img src="${esc(i.thumb_url||i.url)}" data-full="${esc(i.url)}" alt=""${k?"":' class="on"'}>`).join("");
-   m.q("#dgT").addEventListener("click",e=>{const i=e.target.closest("img");if(!i)return;const M=m.q("#dgM");M.src=i.src;M.dataset.full=i.dataset.full;m.q("#dgT").querySelectorAll("img").forEach(x=>x.classList.toggle("on",x===i))})}
-  if(!p.foto_url&&!(data&&data.length))m.q("#dgM").replaceWith(Object.assign(document.createElement("div"),{className:"main ph",textContent:inicial(p.nombre)}))}catch(e){}}
+ m.el.addEventListener("click",e=>{const b=e.target.closest("[data-bar]");if(b)verBarras(b.dataset.bar);if(e.target.id==="dgM"&&e.target.tagName==="IMG")verImagen(e.target.dataset.full||e.target.src)});
+ m.q("#dgT").addEventListener("click",e=>{const i=e.target.closest("img");if(!i)return;const M=m.q("#dgM");if(M.tagName!=="IMG")return;M.src=i.src;M.dataset.full=i.dataset.full;m.q("#dgT").querySelectorAll("img").forEach(x=>x.classList.toggle("on",x===i))});
+ /* si la conexión fue lenta, las fotos se completan al llegar (solo cambia lo que hace falta) */
+ if(!fotos){fotos=await fotosP;if(!m.el.isConnected)return;const M=m.q("#dgM"),g=fotos[0];
+  if(g){const s=g.thumb_url||g.url;if(M.getAttribute("src")!==s)M.src=s;M.dataset.full=g.url;m.q("#dgT").innerHTML=thumbs(fotos)}
+  else if(!p.foto_url)M.replaceWith(Object.assign(document.createElement("div"),{className:"main ph",id:"dgM",textContent:inicial(p.nombre)}))}}
 
 /* ---------- editar precio / stock (administrador + contraseña) ---------- */
 async function editarPrecio(p){
