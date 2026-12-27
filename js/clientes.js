@@ -1,6 +1,7 @@
 /* DAYMAR-SHOP · Clientes · conectado a Supabase */
 (async()=>{
 "use strict";
+const nom=DAY.nom||(x=>x||"");
 const {db,esc,$$,ymd,toast,mountSide,requireSession}=DAY;
 const {$,r2,fdate,deb,rpc,fetchAll,espera,modal,confirmar,pedirClave,excel,norm}=UI;
 const me=await requireSession();if(!me)return;
@@ -55,7 +56,7 @@ function pintar(){
  $("cSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.o===S.orden));
  const L=filtrados();
  $("cL").innerHTML=L.length?L.slice(0,400).map(c=>{const s=S.stats[c.id];
-  return `<button type="button" class="crow${c.id===SEL?" on":""}" data-c="${c.id}">${avC(c)}<span class="ct"><b>${esc(c.nombre)}</b><small>${c.generico?"Para ventas a personas no registradas":s.u?"Última compra "+hace(s.u):"Sin compras todavía"}</small></span><span class="cr2">${s.deuda>0?`<b class="neg">Debe ${$$(s.deuda)}</b>`:`<b>${$$(s.t)}</b>`}<small>${s.n} compra${s.n===1?"":"s"}</small></span></button>`}).join("")
+  return `<button type="button" class="crow${c.id===SEL?" on":""}" data-c="${c.id}">${avC(c)}<span class="ct"><b>${esc(nom(c.nombre))}</b><small>${c.generico?"Para ventas a personas no registradas":s.u?"Última compra "+hace(s.u):"Sin compras todavía"}</small></span><span class="cr2">${s.deuda>0?`<b class="neg">Debe ${$$(s.deuda)}</b>`:`<b>${$$(s.t)}</b>`}<small>${s.n} compra${s.n===1?"":"s"}</small></span></button>`}).join("")
   :`<div class="empty card">${S.C.length?"Ningún cliente coincide con la búsqueda.":"Aún no hay clientes. Toca “Nuevo cliente” para crear el primero."}</div>`}
 /* ---------- formulario ---------- */
 function form(c){
@@ -68,8 +69,8 @@ function form(c){
  const g=n=>d.q(`[name=${n}]`).value.trim();setTimeout(()=>d.q("[name=n]").focus(),60);
  d.q("#fOk").onclick=async()=>{if(!g("n")){d.q("#fE").textContent="Escribe el nombre del cliente.";return}
   const dup=S.C.find(x=>x.id!==c.id&&(norm(x.nombre)===norm(g("n"))||(g("t")&&x.telefono&&x.telefono.replace(/\D/g,"")===g("t").replace(/\D/g,""))));
-  if(dup&&!await confirmar(`Ya existe un cliente parecido: <b>${esc(dup.nombre)}</b>${dup.telefono?" ("+esc(dup.telefono)+")":""}. ¿Guardar igual?`,{titulo:"Posible duplicado",ok:"Guardar igual"}))return;
-  const row={nombre:g("n"),telefono:g("t")||null,correo:g("c")||null,documento:g("d")||null,direccion:g("a")||null,notas:g("o")||null};
+  if(dup&&!await confirmar(`Ya existe un cliente parecido: <b>${esc(nom(dup.nombre))}</b>${dup.telefono?" ("+esc(dup.telefono)+")":""}. ¿Guardar igual?`,{titulo:"Posible duplicado",ok:"Guardar igual"}))return;
+  const row={nombre:c.generico?g("n"):nom(g("n")),telefono:g("t")||null,correo:g("c")||null,documento:g("d")||null,direccion:g("a")||null,notas:g("o")||null};
   const ap=d.q("[name=ap]").checked&&!!g("c");if(d.q("[name=ap]").checked&&!g("c")){d.q("#fE").textContent="Para activar las promociones, escribe el correo del cliente.";return}
   if(ap!==!!c.acepta_promos||!c.id){row.acepta_promos=ap;if(ap)row.baja_promos_en=null}
   const ok=await espera(async()=>{const {error}=c.id?await db.from("clientes").update(row).eq("id",c.id):await db.from("clientes").insert(row);if(error)throw new Error(/documento|direccion/.test(error.message)?"Falta aplicar la migración de clientes (002_clientes.sql).":error.message);return true});
@@ -90,7 +91,7 @@ async function promo(){
  const m=modal("Enviar promoción por correo",`
   <p class="pw" style="margin-top:0" id="pmH">Hoy van <b>${hoy.enviados}</b> correos de <b>${hoy.limite}</b> permitidos. Solo se envía a clientes que aceptan promociones y tienen correo.</p>
   <div class="fg"><div class="full"><label>Destinatarios</label><select id="pmD">${opt("todos","Todos los que aceptan promociones",OK.length)}${opt("30","Compraron en los últimos 30 días",OK.filter(c=>dias(c)<=30).length)}${opt("90","Compraron en los últimos 90 días",OK.filter(c=>dias(c)<=90).length)}${opt("no90","No han comprado en 90 días",OK.filter(c=>dias(c)>90).length)}<option value="man">Elegir manualmente…</option></select></div>
-  <div class="full hidden" id="pmMan" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px">${OK.map(c=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500;padding:4px"><input type="checkbox" data-pc="${c.id}" style="width:auto;flex:none"> ${esc(c.nombre)} <small style="color:var(--mute)">${esc(c.correo)}</small></label>`).join("")||'<p class="hint">Ningún cliente acepta promociones todavía.</p>'}</div>
+  <div class="full hidden" id="pmMan" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px">${OK.map(c=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500;padding:4px"><input type="checkbox" data-pc="${c.id}" style="width:auto;flex:none"> ${esc(nom(c.nombre))} <small style="color:var(--mute)">${esc(c.correo)}</small></label>`).join("")||'<p class="hint">Ningún cliente acepta promociones todavía.</p>'}</div>
   ${sinAcep?`<div class="full"><small>Hay ${sinAcep} cliente(s) con correo que aún no aceptan promociones. <button class="btn g sm" id="pmAct" type="button">Activarles las promociones</button></small></div>`:""}
   <div class="full"><label>Asunto</label><input id="pmS" maxlength="120" value="¡Una promoción para ti, {{NOMBRE}}!"></div>
   <div class="full"><label>Mensaje <small>(usa {{NOMBRE}} para poner su nombre)</small></label><textarea id="pmM" rows="5" maxlength="1200" style="width:100%">Hola {{NOMBRE}}, tenemos novedades y una promoción pensada para ti. ¡Esperamos verte pronto!</textarea></div>
@@ -147,7 +148,7 @@ function ficha(id){
   .concat(s.pend.map(x=>({k:"pe",id:x.id,t:"Venta #"+x.numero,sub:"desde el "+fdate(x.created_at)+" · de "+$$(x.subtotal||x.total),m:+x.pendiente_monto})));
  const R=$("cxR");
  R.innerHTML=`<div class="fx"><a class="fxb" href="#" data-volver>‹ Clientes</a>
-  <div class="fxh">${avC(c,"big")}<h2>${esc(c.nombre)}</h2><small>${c.generico?"Para ventas a personas que no están registradas":esc([c.codigo,c.telefono,c.correo].filter(Boolean).join(" · ")||"Sin datos de contacto")}</small><div>${etiquetas(c,s)}</div></div>
+  <div class="fxh">${avC(c,"big")}<h2>${esc(nom(c.nombre))}</h2><small>${c.generico?"Para ventas a personas que no están registradas":esc([c.codigo,c.telefono,c.correo].filter(Boolean).join(" · ")||"Sin datos de contacto")}</small><div>${etiquetas(c,s)}</div></div>
   <div class="fxa">${url?`<a class="w" href="${url}" target="_blank" rel="noopener"><span>${IC.wa}</span>WhatsApp</a>`:""}<button type="button" data-vender><span>${IC.cart}</span>Vender</button>${deudas.length?`<button type="button" data-abonar><span>${IC.coin}</span>Abonar</button>`:""}<button type="button" data-editar><span>${IC.edit}</span>Editar</button></div>
   ${deudas.length?`<div class="fxd" id="fxDeu"><div class="fxdt"><b>Debe ${$$(s.deuda)}</b><small>${deudas.length} saldo${deudas.length===1?"":"s"} pendiente${deudas.length===1?"":"s"}</small></div>${deudas.map(x=>`<div class="fxdr"><span><b>${x.t}</b><small>${x.sub}</small></span><b>${$$(x.m)}</b>${x.k==="pe"||ADM?`<button type="button" class="btn sm" data-ab="${x.k}:${x.id}">Abonar</button>`:""}</div>`).join("")}</div>`:""}
   <div class="fxk"><div><small>Total comprado</small><b>${$$(s.t)}</b></div><div><small>Compras</small><b>${s.n}</b></div><div><small>Ticket promedio</small><b>${$$(s.n?s.t/s.n:0)}</b></div><div><small>Le gusta</small><b id="fxGusta">${s.n?"…":"—"}</b></div></div>
@@ -155,7 +156,7 @@ function ficha(id){
   ${c.notas?`<h3 class="fxs">Notas</h3><p class="fxn">${esc(c.notas)}</p>`:""}
   ${c.direccion||c.documento?`<h3 class="fxs">Datos</h3><p class="fxn">${[c.documento&&"DUI / NIT: "+esc(c.documento),c.direccion&&esc(c.direccion)].filter(Boolean).join("<br>")}</p>`:""}
   <div class="fxm">${tel?`<a class="btn g sm" href="tel:${esc(c.telefono)}">Llamar</a>`:""}${c.correo?`<a class="btn g sm" href="mailto:${esc(c.correo)}">Correo</a>`:""}<a class="btn g sm" href="almacenamiento.html#fac">Facturar</a>${s.deuda>0&&c.correo?`<button class="btn g sm" type="button" id="cRec">Recordar saldo por correo</button>`:""}${ADM&&!c.generico?`<button class="btn g sm" type="button" id="fNC">Nueva cuenta por cobrar</button><button class="btn g sm" type="button" id="fDel" style="color:var(--bad)">Eliminar</button>`:""}</div></div>`;
- $("cx").classList.add("vf");if(matchMedia("(max-width:899.98px)").matches)scrollTo(0,0);
+ $("cx").classList.add("vf");scrollTo(0,0);
  historial(c,s);
  R.querySelector("[data-volver]").onclick=e=>{e.preventDefault();cerrarFicha()};
  R.querySelector("[data-editar]").onclick=()=>form(c);
@@ -168,7 +169,7 @@ function ficha(id){
   if(!st||!st.listo){toast("El correo automático aún no está configurado (Finanzas → Datos del negocio)");return}
   if(!await confirmar("Se enviará un correo a <b>"+esc(c.correo)+"</b> recordando el saldo de <b>"+$$(s.deuda)+"</b>.",{titulo:"Recordar saldo",ok:"Enviar"}))return;
   let neg="DAYMARSV",tel="";try{const {data}=await db.from("config_negocio").select("nombre,telefono").eq("id",1).maybeSingle();if(data){neg=data.nombre||neg;tel=data.telefono||""}}catch(e){}
-  const h=`<div style="background:#f5f1f2;padding:20px 8px;font-family:Arial,Helvetica,sans-serif;color:#222"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:10px;padding:24px"><h1 style="margin:0;text-align:center;color:#6B2D3E;font-size:24px">${esc(neg)}</h1><div style="text-align:center;color:#6B2D3E;font-style:italic;margin-bottom:14px">Recordatorio de pago</div><p style="font-size:15px">Hola ${esc(c.nombre)}, te recordamos que tienes un saldo pendiente de:</p><p style="font-size:28px;font-weight:bold;color:#6B2D3E;text-align:center;margin:10px 0">${$$(s.deuda)}</p><p style="text-align:center;font-size:13px;color:#444">Para pagar o aclarar cualquier duda, escríbenos${tel?" por WhatsApp al "+esc(/^\+/.test(tel)?tel:"+503 "+tel):""}. ¡Gracias!</p></div></div>`;
+  const h=`<div style="background:#f5f1f2;padding:20px 8px;font-family:Arial,Helvetica,sans-serif;color:#222"><div style="max-width:520px;margin:0 auto;background:#fff;border-radius:10px;padding:24px"><h1 style="margin:0;text-align:center;color:#6B2D3E;font-size:24px">${esc(neg)}</h1><div style="text-align:center;color:#6B2D3E;font-style:italic;margin-bottom:14px">Recordatorio de pago</div><p style="font-size:15px">Hola ${esc(nom(c.nombre))}, te recordamos que tienes un saldo pendiente de:</p><p style="font-size:28px;font-weight:bold;color:#6B2D3E;text-align:center;margin:10px 0">${$$(s.deuda)}</p><p style="text-align:center;font-size:13px;color:#444">Para pagar o aclarar cualquier duda, escríbenos${tel?" por WhatsApp al "+esc(/^\+/.test(tel)?tel:"+503 "+tel):""}. ¡Gracias!</p></div></div>`;
   await UI.progreso("Enviando recordatorio…",async()=>{await rpc("enviar_correo_simple",{p_para:c.correo,p_asunto:"Recordatorio de pago – "+neg,p_html:h,p_copia:true,p_tipo:"recordatorio",p_ref:c.nombre});return true},"Recordatorio enviado a "+esc(c.correo))};
  const del=R.querySelector("#fDel");if(del)del.onclick=async()=>{if(!await pedirClave("Vas a eliminar al cliente "+c.nombre+"."))return;
   const ok=await espera(async()=>{const {error}=await db.from("clientes").delete().eq("id",id);if(error)throw new Error(error.message);return true});if(ok){toast("Cliente eliminado");cerrarFicha();await recargar()}}}
@@ -194,7 +195,7 @@ async function historial(c,s){
 /* abono a una venta pendiente de cobro desde la ficha (migración 105) */
 function abonarVenta(c,v){
  const deb=r2(+v.pendiente_monto||0);
- const d=modal("Abonar · "+c.nombre,`<p class="pw" style="margin-top:0">Venta #${v.numero} · debe <b>${$$(deb)}</b></p><label for="avM">¿Cuánto abona?</label><input id="avM" type="number" min="0.01" step="0.01" max="${deb}" inputmode="decimal" placeholder="0.00">
+ const d=modal("Abonar · "+nom(c.nombre),`<p class="pw" style="margin-top:0">Venta #${v.numero} · debe <b>${$$(deb)}</b></p><label for="avM">¿Cuánto abona?</label><input id="avM" type="number" min="0.01" step="0.01" max="${deb}" inputmode="decimal" placeholder="0.00">
   <div class="qc" id="avQ"><button type="button" data-amt="${deb}">Todo el saldo · ${$$(deb)}</button>${[5,10,20].filter(x=>x<deb).map(x=>`<button type="button" data-amt="${x}">$${x}</button>`).join("")}</div>
   <label style="margin-top:10px">Forma de pago</label><div class="tp pm" id="avP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div><div class="err2" id="avE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="avOk">Guardar abono</button>`});
  let pm="Efectivo";
@@ -205,11 +206,11 @@ function abonarVenta(c,v){
   d.close();toast(r.pagado?"¡Pagado! "+c.nombre+" terminó de pagar":"Abono de "+$$(x)+" guardado · debe "+$$(r.pendiente));await recargar();ficha(c.id)}}
 function abonar(c,cu){
  const sal=r2(cu.monto-cu.abonado);
- const d=modal("Registrar abono",`<p class="pw" style="margin-top:0">${esc(c.nombre)} · saldo <b>${$$(sal)}</b>. El abono se registra también como ingreso.</p><label>Monto del abono ($)</label><input name="a" type="number" min="0.01" step="0.01" max="${sal}" value="${sal}" inputmode="decimal"><div class="err2" id="abE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="abOk">Registrar</button>`,onclose:()=>{}});
+ const d=modal("Registrar abono",`<p class="pw" style="margin-top:0">${esc(nom(c.nombre))} · saldo <b>${$$(sal)}</b>. El abono se registra también como ingreso.</p><label>Monto del abono ($)</label><input name="a" type="number" min="0.01" step="0.01" max="${sal}" value="${sal}" inputmode="decimal"><div class="err2" id="abE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="abOk">Registrar</button>`,onclose:()=>{}});
  d.q("#abOk").onclick=async()=>{const v=Number(d.q("[name=a]").value);if(!(v>0)||v>sal+.001){d.q("#abE").textContent="El abono debe ser mayor a cero y no pasar del saldo.";return}
   const ok=await espera(async()=>{await rpc("abonar_cuenta",{p_id:cu.id,p_monto:r2(v)});return true});if(ok){d.close();toast("Abono registrado");await recargar();ficha(c.id)}}}
 function nuevaCuenta(c){
- const d=modal("Nueva cuenta por cobrar",`<p class="pw" style="margin-top:0">Para <b>${esc(c.nombre)}</b>. Úsala para ventas fiadas o dinero que te debe.</p><div class="fg"><div class="full"><label>Concepto <small>(opcional)</small></label><input name="c" maxlength="160" placeholder="Ej. 3 camisas fiadas"></div><div><label>Monto ($)</label><input name="m" type="number" min="0.01" step="0.01" inputmode="decimal"></div><div><label>Vence <small>(opcional)</small></label><input name="v" type="date"></div></div><div class="err2" id="ncE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="ncOk">Guardar</button>`});
+ const d=modal("Nueva cuenta por cobrar",`<p class="pw" style="margin-top:0">Para <b>${esc(nom(c.nombre))}</b>. Úsala para ventas fiadas o dinero que te debe.</p><div class="fg"><div class="full"><label>Concepto <small>(opcional)</small></label><input name="c" maxlength="160" placeholder="Ej. 3 camisas fiadas"></div><div><label>Monto ($)</label><input name="m" type="number" min="0.01" step="0.01" inputmode="decimal"></div><div><label>Vence <small>(opcional)</small></label><input name="v" type="date"></div></div><div class="err2" id="ncE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="ncOk">Guardar</button>`});
  const g=n=>d.q(`[name=${n}]`).value.trim();
  d.q("#ncOk").onclick=async()=>{if(!(Number(g("m"))>0)){d.q("#ncE").textContent="Escribe un monto mayor a cero.";return}
   const ok=await espera(async()=>{const {error}=await db.from("fin_cuentas").insert({tipo:"cobrar",tercero:c.nombre,cliente_id:c.id,concepto:g("c")||null,monto:r2(Number(g("m"))),vence:g("v")||null});if(error)throw new Error(/cliente_id/.test(error.message)?"Falta aplicar la migración 003 en Supabase.":error.message);return true});
@@ -223,5 +224,4 @@ if(ADM){const bp=document.createElement("button");bp.className="btn g sm";bp.typ
 $("cXls").onclick=()=>excel("clientes",[{n:"Clientes",c:[["Código",10],["Nombre",28],["Teléfono",16],["Correo",26],["DUI / NIT",18],["Dirección",34],["Compras",10],["Total comprado",16,"money"],["Última compra",14],["Notas",30]],f:S.C.map(c=>{const s=S.stats[c.id];return[c.codigo||"",c.nombre,c.telefono||"",c.correo||"",c.documento||"",c.direccion||"",s.n,s.t,s.u?s.u.slice(0,10):"",c.notas||""]})}]);
 await recargar();
 const hc=location.hash.match(/c=([\w-]+)/);if(hc&&S.stats[hc[1]])ficha(hc[1]);
-else if(matchMedia("(min-width:900px)").matches){const p=filtrados()[0];if(p)ficha(p.id)}
 })();

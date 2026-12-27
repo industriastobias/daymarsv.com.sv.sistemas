@@ -47,3 +47,14 @@
 /* Orden (A–Z · Más compran · Reciente · Con deuda): pequeños y en una sola línea (pedido del dueño) */
 .cx-ch{flex-wrap:nowrap;gap:5px}
 .cx-ch button{flex:1 1 auto;min-width:0;padding:5px 6px;min-height:32px;font-size:12px;white-space:nowrap}
+/* Computadora: igual que en el celular (pedido del dueño, 27 dic 2026): la lista a todo el ancho y, al tocar un cliente, su ficha ocupa la pantalla con «‹ Clientes» */
+@media(min-width:900px){
+ .cx{display:block}
+ .cx-l{position:static;max-height:none;overflow:visible;padding:0;border-right:0}
+ .cx-r{display:none;padding:0;min-height:0}
+ .cx.vf .cx-l{display:none}.cx.vf .cx-r{display:block}
+ .fxb{display:inline-block}
+ .cx-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px}
+ .cx-l .cx-ch{max-width:520px}
+ .fx{max-width:760px}
+}

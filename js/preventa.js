@@ -1,6 +1,7 @@
 /* DAYMARSV · Preventa: productos de la próxima colección y sus apartados (reservas de preventa) */
 (async()=>{
 "use strict";
+const nom=DAY.nom||(x=>x||"");
 const {db,esc,$$,toast,mountSide,requireSession}=DAY;
 const {$,r2,fdate,deb,rpc,fetchAll,espera,modal,confirmar,norm}=UI;
 const me=await requireSession();if(!me)return;
@@ -46,7 +47,7 @@ function pintarApa(){
   return !q||norm([r.cliente_nombre,r.telefono,r.producto,r.numero].join(" ")).includes(q)});
  $("pvL").innerHTML=L.length?L.map(r=>{const e=est(r),p=prodDe(r),s=saldo(r),img=r.imagen_url||(p&&p.foto_url);
   return `<div class="pvc2" data-r="${r.id}"><div class="pvr">${img?`<img src="${esc(img)}" alt="" loading="lazy" decoding="async">`:`<div class="ph0">${esc((r.cliente_nombre||"?").charAt(0))}</div>`}
-   <div class="tx"><b>${esc(r.cliente_nombre)}</b><small>${esc(r.producto)}</small><small>${esc([r.telefono,"#"+r.numero,fdate(r.created_at)].filter(Boolean).join(" · "))}${p&&p.preventa&&p.preventa_llega?" · llega "+esc(fCorta(p.preventa_llega)):""}</small><span class="est ${e}">${EST[e]}</span></div>
+   <div class="tx"><b>${esc(nom(r.cliente_nombre))}</b><small>${esc(r.producto)}</small><small>${esc([r.telefono,"#"+r.numero,fdate(r.created_at)].filter(Boolean).join(" · "))}${p&&p.preventa&&p.preventa_llega?" · llega "+esc(fCorta(p.preventa_llega)):""}</small><span class="est ${e}">${EST[e]}</span></div>
    <div class="mo"><b>${$$(r.precio_total)}</b><small>${e==="cancelado"?"cancelado":s>0?"debe "+$$(s):"pagado"}</small></div></div>
    ${e==="entregado"||e==="cancelado"?"":`<div class="pvac">${s>0?`<button class="btn" type="button" data-a="pago">Registrar pago</button>`:`<button class="btn" type="button" data-a="ent">Entregar</button>`}${r.telefono?`<button class="btn g wa" type="button" data-a="wa">WhatsApp</button>`:""}${s>0?`<button class="btn g" type="button" data-a="ent">Entregar</button>`:""}<button class="btn g" type="button" data-a="mas" aria-label="Más opciones">•••</button></div>`}</div>`}).join("")
   :`<div class="empty card">${S.R.length?"No hay apartados con ese filtro.":"Aún no hay apartados. Toca «Apartar» para anotar el primero, o acepta un pedido de preventa en Pedidos en línea."}</div>`}
@@ -63,7 +64,7 @@ function pintarPro(){
 function pagar(r){
  const s=saldo(r),p=prodDe(r),pct=p&&p.preventa_anticipo!=null?+p.preventa_anticipo:50,ant=r2(Math.max(0,+r.precio_total*pct/100-(+r.monto_pagado||0)));
  const d=modal("Registrar pago",`<div class="pvsum"><div><span>Total</span><b>${$$(r.precio_total)}</b></div><div><span>Pagado</span><b>${$$(r.monto_pagado)}</b></div><div><span>Debe</span><b>${$$(s)}</b></div></div>
-  <p style="margin:0 0 6px"><b>${esc(r.cliente_nombre)}</b> · ${esc(r.producto)}</p>
+  <p style="margin:0 0 6px"><b>${esc(nom(r.cliente_nombre))}</b> · ${esc(r.producto)}</p>
   <div class="pvq">${ant>0&&ant<s?`<button type="button" data-v="${ant}">Anticipo ${pct}% · ${$$(ant)}</button>`:""}<button type="button" data-v="${s}">Todo · ${$$(s)}</button></div>
   <div class="fg"><div><label>Monto ($)</label><input name="m" type="number" min="0.01" step="0.01" max="${s}" inputmode="decimal" value="${ant>0&&ant<s?ant:s}"></div>
   <div><label>Método</label><select name="me"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></div>
@@ -83,15 +84,15 @@ function waUrl(r){let t=String(r.telefono||"").replace(/\D/g,"");if(t.length===8
  return "https://wa.me/"+t+"?text="+encodeURIComponent(m)}
 async function entregar(r){
  const s=saldo(r);if(s>0.005){await DAY.say("Primero registra el pago completo. Falta "+$$(s)+".",{titulo:"No se puede entregar"});return}
- if(!await confirmar(`¿Ya le entregaste <b>${esc(r.producto)}</b> a <b>${esc(r.cliente_nombre)}</b>?<br><br>Al entregarla se descuentan las unidades del inventario.`,{titulo:"Entregar apartado",ok:"Sí, entregada"}))return;
+ if(!await confirmar(`¿Ya le entregaste <b>${esc(r.producto)}</b> a <b>${esc(nom(r.cliente_nombre))}</b>?<br><br>Al entregarla se descuentan las unidades del inventario.`,{titulo:"Entregar apartado",ok:"Sí, entregada"}))return;
  const ok=await espera(async()=>{await rpc("entregar_preventa",{p_id:r.id});return true});if(ok){toast("Apartado entregado");await recargar()}}
 function cancelar(r){
  const pag=+r.monto_pagado>0;
- const d=modal("Cancelar apartado",`<p style="margin:0 0 8px"><b>${esc(r.cliente_nombre)}</b> · ${esc(r.producto)}</p>${pag?`<div class="alert warn" style="margin-bottom:8px"><div><b>El cliente ya pagó ${$$(r.monto_pagado)}</b>Elige qué pasa con ese dinero.</div></div><label>Pago</label><select id="cD"><option value="1">Devolverlo al cliente (se registra como gasto)</option><option value="0">Quedármelo</option></select>`:""}<label>Motivo <small>(opcional)</small></label><input id="cM" maxlength="160">`,
+ const d=modal("Cancelar apartado",`<p style="margin:0 0 8px"><b>${esc(nom(r.cliente_nombre))}</b> · ${esc(r.producto)}</p>${pag?`<div class="alert warn" style="margin-bottom:8px"><div><b>El cliente ya pagó ${$$(r.monto_pagado)}</b>Elige qué pasa con ese dinero.</div></div><label>Pago</label><select id="cD"><option value="1">Devolverlo al cliente (se registra como gasto)</option><option value="0">Quedármelo</option></select>`:""}<label>Motivo <small>(opcional)</small></label><input id="cM" maxlength="160">`,
   {foot:`<button class="btn g" data-x>Volver</button><button class="btn dg" id="cOk">Cancelar apartado</button>`});
  d.q("#cOk").onclick=async()=>{const ok=await espera(async()=>{await rpc("cancelar_reserva",{p_id:r.id,p_motivo:d.q("#cM").value.trim()||null,p_devolver:pag&&d.q("#cD").value==="1"});return true});if(ok){d.close();toast("Apartado cancelado");await recargar()}}}
 function mas(r){
- const d=modal("Apartado #"+r.numero,`<p style="margin:0 0 10px"><b>${esc(r.cliente_nombre)}</b> · ${esc(r.producto)}${r.notas?`<br><small style="color:var(--mute)">${esc(r.notas)}</small>`:""}</p>
+ const d=modal("Apartado #"+r.numero,`<p style="margin:0 0 10px"><b>${esc(nom(r.cliente_nombre))}</b> · ${esc(r.producto)}${r.notas?`<br><small style="color:var(--mute)">${esc(r.notas)}</small>`:""}</p>
   <div class="pvac" style="margin-top:0"><a class="btn g" href="reservas.html">Ver en Reservas (abonos)</a>${r.cliente_id?`<a class="btn g" href="clientes.html#c=${esc(r.cliente_id)}">Ficha del cliente</a>`:""}<button class="btn g" type="button" id="mxC" style="color:var(--bad)">Cancelar apartado</button></div>`,
   {foot:`<button class="btn g" data-x>Cerrar</button>`});
  d.q("#mxC").onclick=()=>{d.close();cancelar(r)}}

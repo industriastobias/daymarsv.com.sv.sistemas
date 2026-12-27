@@ -1,6 +1,7 @@
 /* DAYMAR-SHOP · Almacenamiento (punto de venta) · conectado a Supabase */
 (async()=>{
 "use strict";
+const nom=DAY.nom||(x=>x||"");
 const {db,esc,$$,ymd,toast,toggleTheme,mountSide,logout,requireSession}=DAY;
 const $=id=>document.getElementById(id);
 const me=await requireSession();if(!me)return;
@@ -271,7 +272,7 @@ function elegirCliente(){return new Promise(async res=>{
  const m=modal("Cliente",`<input id="ecQ" type="search" placeholder="Buscar cliente…" autocomplete="off"><div class="ecl" id="ecL"></div>
   <details class="ecn"><summary>+ Nuevo cliente</summary><div class="fg"><div class="full"><label>Nombre *</label><input id="enN" maxlength="100" autocomplete="off"></div><div><label>Teléfono</label><input id="enT" type="tel" maxlength="30" inputmode="tel"></div><div><label>Correo</label><input id="enC" type="email" maxlength="100"></div></div><div class="err2" id="enE" role="alert"></div><button class="btn" id="enOk" type="button" style="margin-top:8px">Guardar cliente</button></details>`,{onclose:()=>fin(null)});
  const pint=()=>{const t=norm(m.q("#ecQ").value);const R=L.filter(c=>!t||norm(c.nombre+" "+(c.telefono||"")+" "+(c.codigo||"")).includes(t)).slice(0,30);
-  m.q("#ecL").innerHTML=R.length?R.map(c=>`<button type="button" class="eco${c.generico?" gen":""}" data-i="${c.id}"><b>${c.generico?"👥 ":""}${esc(c.nombre)}</b><small>${c.generico?"Cuando el cliente no está registrado":esc([c.codigo,c.telefono].filter(Boolean).join(" · "))}</small></button>`).join(""):'<p class="hint">Sin resultados. Crea uno nuevo abajo.</p>'};
+  m.q("#ecL").innerHTML=R.length?R.map(c=>`<button type="button" class="eco${c.generico?" gen":""}" data-i="${c.id}"><b>${c.generico?"👥 ":""}${esc(nom(c.nombre))}</b><small>${c.generico?"Cuando el cliente no está registrado":esc([c.codigo,c.telefono].filter(Boolean).join(" · "))}</small></button>`).join(""):'<p class="hint">Sin resultados. Crea uno nuevo abajo.</p>'};
  pint();m.q("#ecQ").addEventListener("input",pint);
  m.el.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){const c=L.find(x=>x.id===b.dataset.i);if(c){fin({id:c.id,nombre:c.nombre,telefono:c.telefono,correo:c.correo,documento:c.documento,direccion:c.direccion,generico:!!c.generico});m.close()}}});
  m.q("#enOk").onclick=async()=>{const n=m.q("#enN").value.trim();if(!n){m.q("#enE").textContent="Escribe el nombre del cliente.";return}
@@ -396,7 +397,7 @@ function ticketHTML(v,cf){const d=ticketData(v,cf);
  <hr style="border:0;border-top:1px dashed #999;margin:10px 0">
  <div style="display:flex;justify-content:space-between;font-size:16px"><b>TOTAL</b><b>${$$(v.total)}</b></div>
  <div style="margin-top:4px">Pago: ${esc(pagoTxt(v))}${d.tipo?" · "+d.tipo:""}</div>
- ${v.cliente_nombre?`<div>Cliente: ${esc(v.cliente_nombre)}</div>`:""}${v.profiles?`<div>Atendió: ${esc(v.profiles.nombre)}</div>`:""}
+ ${v.cliente_nombre?`<div>Cliente: ${esc(nom(v.cliente_nombre))}</div>`:""}${v.profiles?`<div>Atendió: ${esc(v.profiles.nombre)}</div>`:""}
  <div style="text-align:center;margin-top:12px">${esc(d.pie)}</div></div>`}
 function ticketTexto(v,cf){const d=ticketData(v,cf);
  return [d.neg,"Ticket de venta #"+v.numero,d.fh,"",...d.L.map(i=>`${i.q}× ${i.n} — ${$$(i.q*i.p)}`),"",`TOTAL: ${$$(v.total)}`,`Pago: ${pagoTxt(v)}${d.tipo?" ("+d.tipo+")":""}`,"",d.pie].join("\n")}
@@ -455,7 +456,7 @@ async function autoFactura(ventaId,cli,opt){opt=opt||{};
   if(ya.data&&ya.data.length){ /* ya está facturada: si todavía no se envió por correo, se envía ahora */
    const ef=ya.data[0];if(ef.correo_enviado_en)return;
    let mail=await correoDeVenta(v,cli,ef);
-   if(!mail&&opt.preguntar)mail=await pedirCorreo("Enviar la factura","La factura de esta venta aún no se ha enviado por correo y no encontré un correo guardado"+(v.cliente_nombre?" para "+esc(v.cliente_nombre):"")+" (busqué en la factura, el cliente de la venta, el pedido en línea y la lista de Clientes). Escribe el correo para enviársela ahora, o cancela.","","Enviar factura");
+   if(!mail&&opt.preguntar)mail=await pedirCorreo("Enviar la factura","La factura de esta venta aún no se ha enviado por correo y no encontré un correo guardado"+(v.cliente_nombre?" para "+esc(nom(v.cliente_nombre)):"")+" (busqué en la factura, el cliente de la venta, el pedido en línea y la lista de Clientes). Escribe el correo para enviársela ahora, o cancela.","","Enviar factura");
    if(!mail)return;
    const CL0=await correoListo();if(!CL0)return;
    const f0=await cargarFactura(ef.id);
@@ -464,7 +465,7 @@ async function autoFactura(ventaId,cli,opt){opt=opt||{};
   if(cli&&!cli.correo){const m0=await correoDeVenta(v,cli,null);if(m0)cli.correo=m0}
   else if(!cli){const m0=await correoDeVenta(v,null,null);if(m0)cli={nombre:v.cliente_nombre||"Consumidor final",correo:m0}}
   if(opt.preguntar&&(!cli||!cli.correo)){
-   const mail=await pedirCorreo("Emitir y enviar la factura","No encontré un correo guardado"+(v.cliente_nombre?" para "+esc(v.cliente_nombre):" (la venta no tiene cliente)")+" (busqué en el cliente de la venta, el pedido en línea y la lista de Clientes). Escribe el correo para emitir la factura y enviársela ahora, o cancela para no emitirla.","","Emitir y enviar");
+   const mail=await pedirCorreo("Emitir y enviar la factura","No encontré un correo guardado"+(v.cliente_nombre?" para "+esc(nom(v.cliente_nombre)):" (la venta no tiene cliente)")+" (busqué en el cliente de la venta, el pedido en línea y la lista de Clientes). Escribe el correo para emitir la factura y enviársela ahora, o cancela para no emitirla.","","Emitir y enviar");
    if(!mail)return;cli=Object.assign({nombre:v.cliente_nombre||"Consumidor final"},cli||{},{correo:mail})}
   if(!cli||(opt.soloConCorreo&&!cli.correo))return;
   let CL=null;try{CL=await rpc("config_correo_estado")}catch(e){}
@@ -654,7 +655,7 @@ function filaPend(v,C){
  const est=(pen&&v.seguimiento&&SEGV[v.seguimiento]?`<span class="bd bl2">${SEGV[v.seguimiento]}</span>`:"")+`<span class="bd ${pen?"wa":"ok"}">${pen?(t==="cod"&&v.entregado_en?"Entregado · por liquidar":"Pendiente"):COMPLETADO[t]}</span>`;
  const okTxt=t==="cobro_pendiente"?"Pago completo":t==="cod"&&v.entregado_en?"Confirmar liquidación":t==="cod"?"Confirmar cobro":"Confirmar entrega";
  const ac=!pen?`<span class="m">—</span>`:(t==="cobro_pendiente"?`<button class="btn" data-a="abono" data-v="${v.id}">Abonar</button><button class="btn g" data-a="ok" data-v="${v.id}" title="${okTxt}"><span class="pl">${okTxt}</span><span class="ps">✓</span></button>`:`<button class="btn" data-a="ok" data-v="${v.id}" title="${okTxt}"><span class="pl">${okTxt}</span><span class="ps">✓</span></button>`)+`<button class="btn g" data-a="opc" data-v="${v.id}" title="Opciones" aria-label="Opciones">⋯</button>`;
- return `<tr class="${pen?"":"dn"}"><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td><b>${esc(v.cliente_nombre||"—")}</b><span class="ptpg">${pagoBd(v.metodo_pago)}</span>${t==="cod"&&v.entregado_en&&v.empresa_envio?`<small>📦 ${esc(v.empresa_envio)}</small>`:""}</td>
+ return `<tr class="${pen?"":"dn"}"><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td><b>${esc(nom(v.cliente_nombre)||"—")}</b><span class="ptpg">${pagoBd(v.metodo_pago)}</span>${t==="cod"&&v.entregado_en&&v.empresa_envio?`<small>📦 ${esc(v.empresa_envio)}</small>`:""}</td>
   <td><div class="ptp" title="${esc(tit)}"><span class="pth">${th}</span><span class="ptn">${pr||"—"}</span></div></td><td class="ptpc">${pagoBd(v.metodo_pago)}</td>
   ${C.map(c=>`<td class="r ${c[2]||""}">${c[2]==="o"||c[2]==="k"?`<b>${$$(v[c[1]])}</b>`:$$(v[c[1]])}</td>`).join("")}<td><div class="pte">${est}</div></td><td class="r"><div class="pta">${ac}</div></td></tr>`}
 async function excelPend(){
@@ -677,7 +678,7 @@ const segHtml=v=>v.codigo?`<div class="sgb"><div class="sgc"><span>Número de pe
 function cardPend(v){
  const pen=v.estado==="pendiente",t=v.tipo;let am="",bt="";
  const ent=t==="cod"&&v.entregado_en?`<div class="entb" style="margin:6px 0;font-size:13px;color:var(--mute)">📦 Entregado el ${fdate(v.entregado_en)}${v.empresa_envio?" · "+esc(v.empresa_envio):""} · esperando que liquiden el dinero</div>`:"";
- if(t==="cobro_pendiente")am=`<div><span>Cliente</span><b>${esc(v.cliente_nombre||"")}</b></div><div><span>Precio original</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Pendiente</span><b>${$$(v.pendiente_monto)}</b></div>`;
+ if(t==="cobro_pendiente")am=`<div><span>Cliente</span><b>${esc(nom(v.cliente_nombre)||"")}</b></div><div><span>Precio original</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Pendiente</span><b>${$$(v.pendiente_monto)}</b></div>`;
  else{am=`<div><span>Productos</span><b>${$$(v.subtotal)}</b></div><div><span>Envío</span><b>${$$(v.envio)}</b></div><div><span>Comisión${t==="cod"?(v.quien_paga==="client"?" · paga cliente":" · pagamos nosotros"):""}</span><b>${$$(v.comision_monto)}</b></div>`+
   (t==="cod"?`<div><span>Seguro</span><b>${$$(v.seguro)}</b></div>`:"")+`<div class="k"><span>Total a cobrar</span><b>${$$(v.total)}</b></div>`}
  if(pen){
@@ -697,7 +698,7 @@ function opcionesPend(v){
  else acc.push(b("edit","Editar"));
  if(ADM)acc.push(`<button type="button" class="btn g" style="color:var(--bad)" data-a="del" data-v="${v.id}">Eliminar</button>`);
  const html=`${segHtml(v)}<div class="opg">${acc.join("")}</div>`;
- const m=modal(esc(v.cliente_nombre||"Pedido")+" · opciones",html,{});
+ const m=modal(esc(nom(v.cliente_nombre)||"Pedido")+" · opciones",html,{});
  m.el.classList.add("opcp");
  m.el.addEventListener("click",async e=>{const x=e.target.closest("[data-a]");if(!x)return;e.preventDefault();const a=x.dataset.a;
   if(a==="cpcod"){accionPend(a,v.id);return}
@@ -742,7 +743,7 @@ async function accionPend(a,id){
  if(a==="noent"){if(!await confirmar("El pedido volverá a «Por entregar».",{titulo:"Deshacer entrega",ok:"Deshacer"}))return;
   const ok=await espera(async()=>{await rpc("deshacer_entrega",{p_venta:id});return true});if(ok){toast("Entrega deshecha");await cargarPend();pintarPend()}return}
  if(a==="ok"){
-  const txt={cod:v.entregado_en?["Confirmar liquidación","La empresa de envíos ya liquidó el dinero. Se registrará el pedido como cobrado."]:["Confirmar cobro","Se registrará el pedido como cobrado."],entrega_pendiente:["Confirmar entrega","Se registrará la entrega y la venta."],cobro_pendiente:["Confirmar pago completo","El cliente "+esc(v.cliente_nombre||"")+" termina de pagar su saldo."]}[v.tipo];
+  const txt={cod:v.entregado_en?["Confirmar liquidación","La empresa de envíos ya liquidó el dinero. Se registrará el pedido como cobrado."]:["Confirmar cobro","Se registrará el pedido como cobrado."],entrega_pendiente:["Confirmar entrega","Se registrará la entrega y la venta."],cobro_pendiente:["Confirmar pago completo","El cliente "+esc(nom(v.cliente_nombre)||"")+" termina de pagar su saldo."]}[v.tipo];
   const monto=v.tipo==="cobro_pendiente"?`<div class="am"><div><span>Saldo pendiente</span><b>${$$(v.pendiente_monto)}</b></div><div class="k"><span>Total de la venta</span><b>${$$(v.subtotal)}</b></div></div>`:`<div class="am"><div class="k"><span>Total a cobrar</span><b>${$$(v.total)}</b></div></div>`;
   if(!await confirmar(lineas(v)+monto+`<p>${txt[1]}</p>`,{titulo:txt[0],ok:txt[0]}))return;
   const ok=await espera(async()=>{await rpc("completar_pedido",{p_venta:id});return true});
@@ -783,16 +784,16 @@ function recordatorio(v){
  const fecha=new Date(v.created_at).toLocaleString("es-SV",{dateStyle:"medium",timeStyle:"short"});
  const txt=["RECORDATORIO DE PAGO PENDIENTE","",...(v.venta_items||[]).map(i=>`Producto: ${itName(i)}\nCódigo: ${itCode(i)}\nCantidad: ${i.cantidad}`),`Cliente: ${v.cliente_nombre||""}`,`Precio original: ${$$(v.subtotal)}`,`Abonado: ${$$(v.abonado)}`,`Saldo pendiente: ${$$(v.pendiente_monto)}`,`Pendiente desde: ${fecha}`].join("\n");
  const m=modal("Recordatorio de pago pendiente",`<div id="rmC" style="background:#fff;color:#222;border-radius:12px;padding:12px">${lineas(v).replace(/class="ln"/g,'class="ln" style="color:#222"')}
-  <div class="am"><div><span>Cliente</span><b>${esc(v.cliente_nombre||"")}</b></div><div><span>Precio original</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b>${$$(v.abonado)}</b></div><div class="o"><span>Saldo pendiente</span><b>${$$(v.pendiente_monto)}</b></div></div>
+  <div class="am"><div><span>Cliente</span><b>${esc(nom(v.cliente_nombre)||"")}</b></div><div><span>Precio original</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b>${$$(v.abonado)}</b></div><div class="o"><span>Saldo pendiente</span><b>${$$(v.pendiente_monto)}</b></div></div>
   <small style="color:#666">Pendiente desde: ${esc(fecha)}</small></div>`,
   {foot:`<button class="btn g" data-x>Cerrar</button><button class="btn g" id="rmT">Copiar texto</button><button class="btn g" id="rmM">Enviar por correo</button><button class="btn" id="rmI">Copiar imagen</button>`});
  m.q("#rmM").onclick=async()=>{
   const st=await correoListo();if(!st)return;
   const pre=await correoDeCliente(v.cliente_id,v.cliente_nombre);
-  const para=await pedirCorreo("Recordatorio de pago por correo","Se enviará el recordatorio del saldo pendiente de <b>"+esc(v.cliente_nombre||"el cliente")+"</b> ("+$$(v.pendiente_monto)+").",pre,"Enviar recordatorio");if(!para)return;
+  const para=await pedirCorreo("Recordatorio de pago por correo","Se enviará el recordatorio del saldo pendiente de <b>"+esc(nom(v.cliente_nombre)||"el cliente")+"</b> ("+$$(v.pendiente_monto)+").",pre,"Enviar recordatorio");if(!para)return;
   const c=await ensureCfg(),neg=c.nombre||"DAYMARSV",ig=c.instagram?(/^@/.test(c.instagram)?c.instagram:"@"+c.instagram):"";
   const its=(v.venta_items||[]).map(i=>`<tr><td style="padding:6px;border-bottom:1px solid #eee">${esc(itName(i))}</td><td style="padding:6px;border-bottom:1px solid #eee;text-align:center">${i.cantidad}</td></tr>`).join("");
-  const h=caja(neg,"Recordatorio de pago",`<p style="font-size:15px">Hola${v.cliente_nombre?" "+esc(v.cliente_nombre):""}, te recordamos que tienes un saldo pendiente de tu compra del ${esc(fecha)}.</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px;border-bottom:2px solid #222">Producto</th><th style="padding:6px;border-bottom:2px solid #222">Cant.</th></tr>${its}</table><table style="width:100%;font-size:14px;margin-top:10px">${filaK("Precio original",$$(v.subtotal))}${filaK("Abonado",$$(v.abonado))}${filaK("Saldo pendiente",$$(v.pendiente_monto),1)}</table><p style="text-align:center;font-size:13px;color:#444;margin-top:18px">Para pagar o aclarar cualquier duda, escríbenos${c.telefono?" por WhatsApp al "+esc(/^\+/.test(c.telefono)?c.telefono:"+503 "+c.telefono):""}${ig?" o en Instagram "+esc(ig):""}. ¡Gracias!</p>`);
+  const h=caja(neg,"Recordatorio de pago",`<p style="font-size:15px">Hola${v.cliente_nombre?" "+esc(nom(v.cliente_nombre)):""}, te recordamos que tienes un saldo pendiente de tu compra del ${esc(fecha)}.</p><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px;border-bottom:2px solid #222">Producto</th><th style="padding:6px;border-bottom:2px solid #222">Cant.</th></tr>${its}</table><table style="width:100%;font-size:14px;margin-top:10px">${filaK("Precio original",$$(v.subtotal))}${filaK("Abonado",$$(v.abonado))}${filaK("Saldo pendiente",$$(v.pendiente_monto),1)}</table><p style="text-align:center;font-size:13px;color:#444;margin-top:18px">Para pagar o aclarar cualquier duda, escríbenos${c.telefono?" por WhatsApp al "+esc(/^\+/.test(c.telefono)?c.telefono:"+503 "+c.telefono):""}${ig?" o en Instagram "+esc(ig):""}. ¡Gracias!</p>`);
   const ok=await conProgreso("Enviando recordatorio…",async()=>{await rpc("enviar_correo_simple",{p_para:para,p_asunto:"Recordatorio de pago – "+neg,p_html:h,p_copia:true,p_tipo:"recordatorio",p_ref:"Venta #"+v.numero});return true},"Recordatorio enviado a "+para);if(ok)snd("ok")};
  m.q("#rmT").onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast("Datos del recordatorio copiados")}catch(e){const a=document.createElement("textarea");a.value=txt;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(e2){}a.remove();toast(ok?"Datos del recordatorio copiados":"No se pudo copiar")}};
  m.q("#rmI").onclick=async()=>{
@@ -851,7 +852,7 @@ async function ventasRango(desde,hasta){
   if(desde&&hasta){const r=dayRange(desde,hasta);q=q.gte("created_at",r[0]).lt("created_at",r[1])}return q})}
 const filaVenta=v=>`<div class="sv2"><div class="sv2h"><div class="th">${(v.venta_items||[]).slice(0,3).map(i=>itImg(i)?`<img src="${esc(itImg(i))}" alt="" loading="lazy">`:`<div class="ph">${inicial(itName(i))}</div>`).join("")}</div>
  <div class="sv2t"><b>${resumenItems(v)}</b><small>${fdate(v.created_at)} · ${ftime(v.created_at)}</small></div><b class="sv2p">${$$(v.total)}</b></div>
- <div class="sv2m">${tipoBd(v.tipo)} ${pagoBdV(v)}${v.cliente_nombre?`<span class="sv2c">👤 ${esc(v.cliente_nombre)}</span>`:""}${v.profiles?`<span class="sv2c">Vendió: ${esc(v.profiles.nombre)}</span>`:""}</div>
+ <div class="sv2m">${tipoBd(v.tipo)} ${pagoBdV(v)}${v.cliente_nombre?`<span class="sv2c">👤 ${esc(nom(v.cliente_nombre))}</span>`:""}${v.profiles?`<span class="sv2c">Vendió: ${esc(v.profiles.nombre)}</span>`:""}</div>
  <div class="sv2a"><button class="btn g sm" data-tk="${v.id}">Ticket</button><button class="btn g sm" data-fa="${v.id}">Facturar</button>${ADM?`<a class="btn g sm" href="devoluciones.html#v=${v.id}">Devolver</a><button class="btn g sm dn" data-an="${v.id}">Anular</button><button class="btn g sm dn" data-el="${v.id}">Eliminar</button>`:""}</div></div>`;
 /* Aviso de anulación: el sistema lo manda solo si la factura ya se había enviado por correo; si no, ofrece mandarlo */
 async function facturaDeVenta(id){try{const {data}=await db.from("facturas").select("id,numero,cliente_nombre,cliente_correo,correo_enviado_en").contains("venta_ids",[id]).eq("estado","emitida").limit(1);return data&&data[0]||null}catch(e){return null}}
@@ -1387,7 +1388,7 @@ async function pickVentas(cb){
  const d1=new Date();d1.setDate(d1.getDate()-60);
  const [V,Fv]=await espera(async()=>Promise.all([ventasRango(ymd(d1),hoyD()),fetchAll(()=>db.from("facturas").select("venta_ids").eq("estado","emitida"))]),"Buscando ventas…")||[];if(!V)return;
  const usadas=new Set(Fv.flatMap(f=>f.venta_ids||[])),L=V.filter(v=>!usadas.has(v.id));
- const m=modal("Traer de ventas",L.length?`<p class="pw" style="margin-top:0">Ventas completadas de los últimos 60 días que aún no tienen factura. Marca las que quieres incluir.</p>`+L.map(v=>`<label class="sv" style="cursor:pointer"><input type="checkbox" data-vv="${v.id}" style="flex:none"><div class="ti"><b>${resumenItems(v)}</b><small>${fdate(v.created_at)} ${ftime(v.created_at)}${v.cliente_nombre?" · "+esc(v.cliente_nombre):""}</small></div><div class="am2"><b>${$$(v.total)}</b></div></label>`).join("")
+ const m=modal("Traer de ventas",L.length?`<p class="pw" style="margin-top:0">Ventas completadas de los últimos 60 días que aún no tienen factura. Marca las que quieres incluir.</p>`+L.map(v=>`<label class="sv" style="cursor:pointer"><input type="checkbox" data-vv="${v.id}" style="flex:none"><div class="ti"><b>${resumenItems(v)}</b><small>${fdate(v.created_at)} ${ftime(v.created_at)}${v.cliente_nombre?" · "+esc(nom(v.cliente_nombre)):""}</small></div><div class="am2"><b>${$$(v.total)}</b></div></label>`).join("")
   :`<div class="empty">No hay ventas pendientes de facturar.</div>`,{foot:`<button class="btn g" data-x>Cancelar</button>${L.length?'<button class="btn" id="pvOk">Agregar a la factura</button>':""}`});
  const ok=m.q("#pvOk");if(ok)ok.onclick=()=>{const ids=[...m.el.querySelectorAll("[data-vv]:checked")].map(x=>x.dataset.vv);if(!ids.length){toast("Marca al menos una venta");return}m.close();cb(L.filter(v=>ids.includes(v.id)))}}
 const fromVentas=L=>({items:L.flatMap(v=>(v.venta_items||[]).map(i=>({nombre:itName(i),codigo:i.codigo||"",cantidad:i.cantidad,precio:+i.precio_unit}))),

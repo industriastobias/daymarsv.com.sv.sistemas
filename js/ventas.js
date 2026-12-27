@@ -3,6 +3,7 @@
 "use strict";
 const pagoTxt=v=>v&&v.metodo_pago==="Mixto"&&v.pagos?Object.keys(v.pagos).map(k=>k+" "+$$(v.pagos[k])).join(" + "):(v&&v.metodo_pago)||"";/* pago dividido */
 const numPed=c=>String(c||"").replace(/^DY-?(\d{6})$/i,"$1");/* número de pedido solo con números */
+const nom=DAY.nom||(x=>x||"");
 const {db,esc,$$,ymd,toast,mountSide,requireSession}=DAY;
 const {$,r2,fdate,ftime,deb,fetchAll,espera,modal,norm,rango}=UI;
 const me=await requireSession();if(!me)return;
@@ -40,20 +41,20 @@ const ANCHO=matchMedia("(min-width:800px)");ANCHO.addEventListener("change",()=>
 const ESTC={completada:"t-ok",pendiente:"t-wa",anulada:"t-bad"};
 function tabla(R){return `<div class="vtw"><table class="vtb"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Pago</th><th>Tipo</th><th>Estado</th><th>Vendedor</th><th class="r">Total</th></tr></thead><tbody>${R.map(v=>{
  const f=(its(v)[0]&&its(v)[0].productos&&its(v)[0].productos.foto_url)||"",E=ESTBD[v.estado]||[v.estado,"mu"];
- return `<tr data-id="${v.id}" class="${v.estado==="anulada"?"an":""}"><td class="n">#${v.numero}${v.codigo?` <span class="m">${esc(numPed(v.codigo))}</span>`:""}</td><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td class="n">${esc(v.cliente_nombre||"—")}</td>
+ return `<tr data-id="${v.id}" class="${v.estado==="anulada"?"an":""}"><td class="n">#${v.numero}${v.codigo?` <span class="m">${esc(numPed(v.codigo))}</span>`:""}</td><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td class="n">${esc(nom(v.cliente_nombre)||"—")}</td>
  <td><div class="vtp" title="${esc(its(v).map(i=>i.cantidad+"× "+(i.nombre||"Producto")).join("\n"))}">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:`<span class="ph0">${esc(ini((its(v)[0]||{}).nombre))}</span>`}<span>${esc(resumen(v))}</span></div></td>
  <td class="t-bl">${esc(pagoTxt(v))}</td><td class="${v.tipo&&v.tipo!=="inmediata"?"t-wa":"m"}">${esc(TIPO[v.tipo]||"Venta normal")}</td><td class="${ESTC[v.estado]||"m"}">${E[0]}</td><td class="m">${esc((v.profiles&&v.profiles.nombre)||"")}</td><td class="r n vtt2">${$$(v.total)}</td></tr>`}).join("")}</tbody></table></div>`}
 function fila(v){
  const L=its(v).slice(0,1),f=L[0]&&L[0].productos&&L[0].productos.foto_url,E=ESTBD[v.estado]||[v.estado,"mu"];
  return `<div class="vr2 ${v.estado==="anulada"?"an":""}" data-id="${v.id}"><div class="vth">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:`<div class="ph0">${esc(ini((its(v)[0]||{}).nombre))}</div>`}</div>
- <div class="vtx"><b>${esc(resumen(v))}</b><small>#${v.numero}${v.codigo?" · "+esc(numPed(v.codigo)):""} · ${fdate(v.created_at)} ${ftime(v.created_at)}</small>${v.cliente_nombre?`<small>${esc(v.cliente_nombre)}</small>`:""}</div>
+ <div class="vtx"><b>${esc(resumen(v))}</b><small>#${v.numero}${v.codigo?" · "+esc(numPed(v.codigo)):""} · ${fdate(v.created_at)} ${ftime(v.created_at)}</small>${v.cliente_nombre?`<small>${esc(nom(v.cliente_nombre))}</small>`:""}</div>
  <div class="vmt"><b>${$$(v.total)}</b></div>
  <div class="vbd"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span>${v.tipo&&v.tipo!=="inmediata"?`<span class="bd wa">${esc(TIPO[v.tipo]||v.tipo)}</span>`:""}${v.profiles?`<span class="bd mu">${esc(v.profiles.nombre)}</span>`:""}</div></div>`}
 function detalle(v){
  const E=ESTBD[v.estado]||[v.estado,"mu"],L=its(v);
  const lin=L.map(i=>`<div class="rw">${i.productos&&i.productos.foto_url?`<img class="im" src="${esc(i.productos.foto_url)}" alt="">`:""}<div class="ti"><b>${esc(i.nombre||"Producto")}</b><small>${i.cantidad} × ${$$(i.precio_unit)}</small></div><div class="am2"><b>${$$(r2(i.cantidad*i.precio_unit))}</b></div></div>`).join("");
  const extra=r2(+v.total-+v.subtotal);
- const m=modal("Venta #"+v.numero,`<div class="vdt"><p class="hint" style="margin-top:0">${v.codigo?"<b>"+esc(numPed(v.codigo))+"</b> · ":""}${fdate(v.created_at)} ${ftime(v.created_at)}${v.profiles?" · Vendió "+esc(v.profiles.nombre):""}${v.cliente_nombre?" · "+esc(v.cliente_nombre):""}</p>
+ const m=modal("Venta #"+v.numero,`<div class="vdt"><p class="hint" style="margin-top:0">${v.codigo?"<b>"+esc(numPed(v.codigo))+"</b> · ":""}${fdate(v.created_at)} ${ftime(v.created_at)}${v.profiles?" · Vendió "+esc(v.profiles.nombre):""}${v.cliente_nombre?" · "+esc(nom(v.cliente_nombre)):""}</p>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span><span class="bd wa">${esc(TIPO[v.tipo]||"Venta normal")}</span></div>
   ${lin||'<div class="empty">Sin productos.</div>'}
   <div style="margin-top:8px"><div class="vtt"><span>Subtotal</span><span>${$$(v.subtotal)}</span></div>${+v.descuento_pct?`<div class="vtt"><span>Descuento</span><span>${+v.descuento_pct}%</span></div>`:""}${Math.abs(extra)>0.004&&!+v.descuento_pct?`<div class="vtt"><span>Envío, comisión u otros</span><span>${extra>0?"+":"−"}${$$(Math.abs(extra))}</span></div>`:""}<div class="vtt g"><span>Total</span><span>${$$(v.total)}</span></div></div></div>`,

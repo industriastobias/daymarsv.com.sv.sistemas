@@ -152,6 +152,8 @@ async function crearMiniaturas(btn){
   await say("Listo: "+act+" miniatura"+(act===1?"":"s")+" creada"+(act===1?"":"s")+"."+(fallas?" "+fallas+" no se pudieron crear (puedes volver a intentarlo).":"")+" Recarga las páginas para ver las fotos más rápido.",{titulo:"Fotos más rápidas"})
  }catch(e){await say("Se detuvo: "+e.message+". Lo que ya se hizo no se pierde; puedes volver a intentarlo.")}
  finally{btn.disabled=false;btn.textContent=t0}}
+/* Nombres de personas: primera letra de cada nombre y apellido en mayúscula, las demás en minúscula (pedido del dueño, 27 dic 2026). Solo cambia cómo se ve. */
+const nom=s=>{const t=String(s==null?"":s).trim().replace(/\s+/g," ");if(!t||/@|\d{3}/.test(t))return t;if(/^clientes varios$/i.test(t))return "Clientes varios";return t.toLocaleLowerCase("es").replace(/(^|[\s\-'’(])(\p{L})/gu,(m,a,b)=>a+b.toLocaleUpperCase("es")).replace(/ (De|Del|La|Las|Los|Y|E)(?= )/g,(m,w)=>" "+w.toLowerCase())};
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $$=n=>"$"+Number(n||0).toLocaleString("es-SV",{minimumFractionDigits:2,maximumFractionDigits:2});
 const ymd=d=>d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
@@ -486,7 +488,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 let _csv=null;
 async function catsSinValor(f){if(_csv&&!f)return _csv;let n=[];try{const {data}=await db.from("config_negocio").select("cats_sin_valor").eq("id",1).maybeSingle();n=(data&&data.cats_sin_valor)||[]}catch(e){}_csv=new Set(n.map(x=>String(x).trim().toLowerCase()));return _csv}
 {const s=document.createElement("script");s.src="js/busqueda.js?v=202611191610";s.defer=true;setTimeout(()=>document.head.appendChild(s),0);const s2=document.createElement("script");s2.src="js/avisos.js?v=202611191610";s2.defer=true;setTimeout(()=>document.head.appendChild(s2),0)}
-window.DAY={catsSinValor,fotosAlm,refrescarBadges,selectBonito,h2c,grande,colorDot,colorHex,kiosco,db,esc,$$,ymd,toast,toggleTheme,ICON,GRUPOS,svg,visibles,enlace,mountSide,logout,requireSession,sesionActual,abrirConfig,ask,say,input,salir,avatarHTML,aplicarPrefs,PREF,me:null,email:""};
+window.DAY={catsSinValor,fotosAlm,refrescarBadges,selectBonito,h2c,grande,colorDot,colorHex,kiosco,db,esc,nom,$$,ymd,toast,toggleTheme,ICON,GRUPOS,svg,visibles,enlace,mountSide,logout,requireSession,sesionActual,abrirConfig,ask,say,input,salir,avatarHTML,aplicarPrefs,PREF,me:null,email:""};
 if(PREF("dms_kiosco")==="1")kiosco(true,true);
 })();
 try{if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch(e){}
