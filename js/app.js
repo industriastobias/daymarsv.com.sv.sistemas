@@ -171,7 +171,7 @@ const barraColor=()=>{try{const r=document.documentElement,dk=r.dataset.theme?r.
  const vp=()=>{const m=document.querySelector('meta[name="viewport"]');if(!m)return;const c=m.getAttribute("content")||"";if(!/viewport-fit=cover/.test(c))return;
   m.setAttribute("content",c.replace(/,?\s*viewport-fit=cover/,""));requestAnimationFrame(()=>requestAnimationFrame(()=>m.setAttribute("content",c)))};
  let diag=null;const log=[];
- const ver=et=>{const v=medir();log.push(et+":"+v+"/"+innerHeight);if(log.length>6)log.shift();
+ const ver=et=>{const v=medir(),vv=window.visualViewport;log.push(et+":"+v+"/"+innerHeight+"/"+outerHeight+"/"+screen.availHeight+"/"+(vv?Math.round(vv.height):"-")+"/"+document.documentElement.clientHeight+"/"+(Math.round(devicePixelRatio*100)/100));if(log.length>4)log.shift();if(log.length>6)log.shift();
   if(localStorage.getItem("dms_diag")==="0")return v;
   if(!diag&&document.body){diag=document.createElement("div");diag.className="notr";diag.style.cssText="position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:99999;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:5px 8px;border-radius:8px;max-width:94vw";
    diag.onclick=()=>{diag.remove();localStorage.setItem("dms_diag","0")};document.body.appendChild(diag)}
