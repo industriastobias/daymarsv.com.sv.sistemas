@@ -23,24 +23,27 @@ const puede=u=>ESP&&!esDueno(u)&&(DUENO||!otroPri(u));
 /* contraseña al azar fácil de dictar: sin letras que se confunden (l/1, O/0) */
 function genClave(){const L="abcdefghjkmnpqrstuvwxyz",N="23456789",a=new Uint32Array(8);crypto.getRandomValues(a);
  const p=i=>(i%2?N:L)[a[i]%(i%2?N.length:L.length)];return p(0).toUpperCase()+p(2)+p(4)+p(1)+p(3)+"-"+p(6)+p(5)+p(7)+p(3)}
+let FIL="";
 function pintar(){
  const ad=U.filter(u=>u.rol==="admin"&&u.activo).length,ve=U.filter(u=>u.rol==="vendedor"&&u.activo).length;
- $("uKpi").innerHTML=`<div><span>Administradores</span><b>${ad}</b></div><div><span>Vendedores</span><b>${ve}</b></div><div><span>Invitaciones pendientes</span><b>${I.length}</b></div>`;
+ $("uKpi").innerHTML=`<div><span>Administradores</span><b>${ad}</b></div><div><span>Vendedores</span><b>${ve}</b></div><div><span>Invitaciones</span><b>${I.length}</b></div>`;
+ $("uF").querySelectorAll("[data-f]").forEach(b=>b.classList.toggle("on",b.dataset.f===FIL));
  $("iWrap").classList.toggle("hidden",!I.length);
  $("iList").innerHTML=I.map(i=>`<div class="rw"><div class="th ph">✉</div><div class="ti"><b>${esc(i.email)}</b><small>${i.rol==="admin"?"Administrador":"Vendedor"}${i.nombre?" · "+esc(i.nombre):""} · invitado ${fdate(i.created_at)}</small></div><span class="bd or">Esperando registro</span>${ESP?`<button class="btn g sm" data-qi="${esc(i.email)}" style="color:var(--bad)">Quitar</button>`:""}</div>`).join("");
  /* el dueño primero, luego las cuentas activas y al final las desactivadas (cada grupo por fecha de alta) */
  const orden=[...U].sort((a,b)=>(esDueno(b)-esDueno(a))||((b.activo?1:0)-(a.activo?1:0)));
- $("uList").innerHTML=orden.map(u=>{const pr=esDueno(u),ok=puede(u),yo=u.id===me.id;
+ const vis=orden.filter(u=>!FIL||(FIL==="off"?!u.activo:u.activo&&u.rol===FIL));
+ $("uList").innerHTML=vis.length?vis.map(u=>{const pr=esDueno(u),ok=puede(u),yo=u.id===me.id;
   const bdg=pr?'<span class="bd ok">Dueño</span>':otroPri(u)?'<span class="bd ok">Principal</span>':"";
   const rol=`<span class="bd ${u.rol==="admin"?"pu":"bl2"}">${u.rol==="admin"?"Administrador":"Vendedor"}</span>`;
-  const est=u.activo?"":' <span class="bd mu">Desactivada</span>';
-  const btns=[];
-  if(ok&&!yo)btns.push(`<button class="btn g" data-pw="${u.id}">Contraseña</button>`);
-  if(ok&&u.rol!=="admin")btns.push(`<button class="btn g" data-perm="${u.id}">Permisos${Array.isArray(u.modulos_ocultos)&&u.modulos_ocultos.length?" ("+u.modulos_ocultos.length+")":""}</button>`);
-  if(ESP&&!pr&&!yo)btns.push(`<button class="btn g" data-mas="${u.id}" aria-label="Más opciones de ${esc(u.nombre)}">•••</button>`);
-  return `<div class="uc${u.activo?"":" off"}"><div class="av">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:esc((u.nombre||"?")[0].toUpperCase())}</div>
-   <div><b>${esc(u.nombre)}</b> ${bdg}${rol}${est}<small>${esc(u.email||"sin correo")} · desde ${fdate(u.created_at)}</small></div>
-   ${btns.length?`<div class="ab">${btns.join("")}</div>`:""}</div>`}).join("")}
+  const est=u.activo?"":'<span class="bd mu">Desactivada</span>';
+  const nm=u.modulos_ocultos&&Array.isArray(u.modulos_ocultos)?u.modulos_ocultos.length:0,btns=[];
+  if(ok&&!yo)btns.push(`<button type="button" data-pw="${u.id}" title="Contraseña" aria-label="Contraseña de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></button>`);
+  if(ok&&u.rol!=="admin")btns.push(`<button type="button" data-perm="${u.id}" title="Permisos" aria-label="Permisos de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>${nm?`<i>${nm}</i>`:""}</button>`);
+  if(ESP&&!pr&&!yo)btns.push(`<button type="button" data-mas="${u.id}" title="Más opciones" aria-label="Más opciones de ${esc(u.nombre)}">•••</button>`);
+  return `<div class="uk${u.activo?"":" off"}"><div class="av">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:esc((u.nombre||"?")[0].toUpperCase())}</div>
+   <b>${esc(u.nombre)}</b><div class="bds">${rol}${bdg}${est}</div><small>${esc(u.email||"sin correo")}</small><small>desde ${fdate(u.created_at)}</small>
+   ${btns.length?`<div class="ib">${btns.join("")}</div>`:""}</div>`}).join(""):`<div class="empty">No hay cuentas aquí.</div>`}
 /* ---- + Nueva cuenta (sin correo real) ---- */
 if(ESP){
  $("nCta").innerHTML=`<details class="ncta" id="nDet"><summary>+ Nueva cuenta <small>para tu equipo</small></summary>
@@ -60,7 +63,7 @@ if(ESP){
   if(pw.length<8){toast("La contraseña debe tener al menos 8 caracteres");$("nPw").focus();return}
   const ok=await espera(async()=>{await rpc("crear_cuenta_equipo",{p_nombre:nom,p_usuario:usr,p_rol:rol,p_clave:pw});return true});
   if(!ok)return;
-  $("nNom").value="";$("nUsr").value="";$("nPw").value=genClave();$("nDet").open=false;
+  $("nNom").value="";$("nUsr").value="";$("nPw").value=genClave();$("nDet").open=false;$("nCta").classList.add("hidden");
   await cargar();pintar();tarjetaAcceso(nom,usr+DOM,pw,"Cuenta creada ✓")};
 }
 /* Tarjeta con los datos para entrar: copiar o mandar por WhatsApp */
@@ -126,10 +129,13 @@ function masOpciones(u){const ok=puede(u),op=[];
  if(ok&&u.id!==me.id)op.push(["del","Eliminar cuenta"]);
  const m=modal(esc(u.nombre),`<div class="mlist">${op.map(([k,t])=>`<button class="btn g" data-op="${k}"${(k==="act"&&u.activo)||k==="del"?' style="color:var(--bad)"':""}>${esc(t)}</button>`).join("")}</div>`);
  m.el.addEventListener("click",e=>{const b=e.target.closest("[data-op]");if(!b)return;m.close();accion(b.dataset.op,u)})}
+$("uF").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;FIL=b.dataset.f;pintar()});
+if(ESP){const nb=document.createElement("button");nb.className="btn";nb.type="button";nb.id="uNew";nb.textContent="+ Nueva";document.querySelector(".head .hact").appendChild(nb);
+ nb.onclick=()=>{const c=$("nCta"),d=$("nDet");const ab=c.classList.contains("hidden");c.classList.toggle("hidden",!ab);if(d)d.open=ab;if(ab){c.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>{try{$("nNom").focus()}catch(e){}},250)}}}
 $("uList").addEventListener("click",e=>{const b=e.target.closest("[data-pw],[data-perm],[data-mas]");if(!b)return;
  const id=b.dataset.pw||b.dataset.perm||b.dataset.mas,u=U.find(x=>x.id===id);if(!u)return;
  if(b.dataset.mas)masOpciones(u);else accion(b.dataset.pw?"pw":"perm",u)});
-if(ESP){const bt=document.createElement("button");bt.className="btn g sm";bt.id="cTodas";bt.style.cssText="color:var(--bad);margin:0 0 10px";bt.textContent="Cerrar la sesión de todos los demás";$("nCta").parentNode.insertBefore(bt,$("nCta"));
+if(ESP){const bt=document.createElement("button");bt.className="btn g sm";bt.id="cTodas";bt.style.cssText="color:var(--bad);margin:0 0 10px";bt.textContent="Cerrar la sesión de todos los demás";$("uPie").appendChild(bt);
  bt.onclick=async()=>{if(!await confirmar("Se cerrará la sesión de <b>todas las demás personas</b> en todos sus dispositivos. La tuya no se cierra.",{titulo:"Cerrar todas las sesiones",ok:"Cerrar todas",peligro:true}))return;
   const ok=await espera(async()=>{await rpc("cerrar_todas_sesiones");return true});if(ok)toast("Sesiones cerradas")}}
 await espera(async()=>{await cargar()},"Cargando usuarios…");pintar();
