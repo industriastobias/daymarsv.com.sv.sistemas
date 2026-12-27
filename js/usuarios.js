@@ -34,7 +34,7 @@ function pintar(){
  const orden=[...U].sort((a,b)=>(esDueno(b)-esDueno(a))||((b.activo?1:0)-(a.activo?1:0)));
  const vis=orden.filter(u=>!FIL||(FIL==="off"?!u.activo:u.activo&&u.rol===FIL));
  $("uList").innerHTML=vis.length?vis.map(u=>{const pr=esDueno(u),ok=puede(u),yo=u.id===me.id;
-  const bdg=pr?'<span class="bd ok">Dueño</span>':otroPri(u)?'<span class="bd ok">Principal</span>':"";
+  const bdg=!DUENO?"":pr?'<span class="bd ok">Dueño</span>':otroPri(u)?'<span class="bd ok">Principal</span>':"";
   const rol=`<span class="bd ${u.rol==="admin"?"pu":"bl2"}">${u.rol==="admin"?"Administrador":"Vendedor"}</span>`;
   const est=u.activo?"":'<span class="bd mu">Desactivada</span>';
   const nm=u.modulos_ocultos&&Array.isArray(u.modulos_ocultos)?u.modulos_ocultos.length:0,btns=[];
