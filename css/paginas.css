@@ -209,3 +209,28 @@ details.pan>summary{cursor:pointer;font-weight:700;color:var(--wine)}details.pan
 .ftag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(201,151,63,.16);color:#a8741f;margin-top:4px}.ftag.ok{background:rgba(46,160,100,.14);color:var(--ok)}
 :root[data-theme="dark"] .ftag{color:#F5C542}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ftag{color:#F5C542}}
 .fs #mL .rw.mv[data-dv]{cursor:pointer}
+/* Movimientos · «B · por día con totales» (28 dic 2026): lista compacta agrupada por día */
+#mL{display:block}
+.fsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 6px}
+.fsum>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:0}
+.fsum span{display:block;font-size:12px;color:var(--mute)}.fsum b{font-size:17px;white-space:nowrap}
+.fdh{display:flex;justify-content:space-between;align-items:baseline;padding:12px 4px 6px;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.fdh b{font-size:12.5px;text-transform:none;letter-spacing:0}
+.fdg{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fmv{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);min-height:52px}.fmv:last-child{border-bottom:0}
+.fmv[data-id],.fmv[data-dv]{cursor:pointer}.fmv[data-id]:hover,.fmv[data-dv]:hover{background:var(--chip,rgba(0,0,0,.03))}
+.fic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex:none}
+.fic.pos{background:rgba(46,160,100,.14);color:var(--ok)}.fic.neg{background:rgba(200,60,60,.13);color:var(--bad)}
+.ftx{flex:1;min-width:0}.ftx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftx small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftx .ftag{margin-top:3px}
+.fam{font-size:14.5px;font-weight:800;white-space:nowrap}
+.fs #p-mov .ctl{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+@media(max-width:799px){
+ .fs #mSg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px 8px;padding:0 4px}.fs #mSg::-webkit-scrollbar{display:none}
+ .fs #mSg button{min-height:32px;padding:5px 12px;font-size:13px;white-space:nowrap}
+ .fs #p-mov .ctl #fBar{margin:0;flex:none;padding:3px}.fs #p-mov .ctl #fBar .btn{min-height:30px;padding:4px 9px;font-size:12.5px}
+ .fs #p-mov .ctl #mQ{min-width:0!important;flex:1 1 0}
+ .fs .head .fact.hact{margin:0 0 0 auto;flex:none;width:auto;order:9}.fs .head .fact .btn{flex:none;width:auto}.fs .head .fact .btn{min-height:36px;padding:6px 14px;font-size:14px}
+ .fsum b{font-size:15px}.fsum>div{padding:7px 9px}
+}

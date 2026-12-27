@@ -115,17 +115,31 @@ function pintar(){
 function abonosPeriodo(){const q=norm($("mQ").value),R=[];
  (S.D||[]).filter(d=>!d.pag).forEach(d=>d.ab.forEach(a=>{if(a.ini)return;const dia=diaDe(a);if(dia<S.desde||dia>S.hasta)return;if(q&&!norm(d.quien+" "+d.conc+" "+(a.met||"")).includes(q))return;R.push({d,a,dia,ts:new Date(a.f).getTime()})}));
  return R.sort((x,y)=>y.ts-x.ts)}
+/* Movimientos · diseño «B · por día con totales» (elegido por el dueño, 28 dic 2026) */
+const EN=localStorage.getItem("dms_lang")==="en";
+function diaTxt(k){const h=ymd(new Date()),a=ymd(new Date(Date.now()-864e5));if(k===h)return EN?"Today":"Hoy";if(k===a)return EN?"Yesterday":"Ayer";
+ const d=new Date(k+"T12:00:00");return EN?d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+(k.slice(0,4)!==h.slice(0,4)?", "+k.slice(0,4):""):["dom","lun","mar","mié","jue","vie","sáb"][d.getDay()]+" "+d.getDate()+" "+["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"][d.getMonth()]+(k.slice(0,4)!==h.slice(0,4)?" "+k.slice(0,4):"")}
+const sgn=n=>(n<0?"−":"+")+$$(Math.abs(n));
+function porDia(R,fila){let html="",cur=null,grp=[];
+ const cerrar=()=>{if(!grp.length)return;const net=grp.reduce((t,r)=>t+r.n,0);html+=`<div class="fdh"><span>${diaTxt(cur)}</span><b class="${net<0?"neg":"pos"}">${sgn(net)}</b></div><div class="fdg">${grp.map(fila).join("")}</div>`;grp=[]};
+ R.forEach(r=>{if(r.dia!==cur){cerrar();cur=r.dia}grp.push(r)});cerrar();return html}
+const filaMv=(ti,sub,am,cls,attr,tag)=>`<div class="fmv"${attr||""}><span class="fic ${cls}">${cls==="pos"?"+":"−"}</span><span class="ftx"><b>${ti}</b><small>${sub}</small>${tag||""}</span><b class="fam ${cls}">${am}</b></div>`;
 function lista(){
  const q=norm($("mQ").value),R=[];
- if(S.f==="abo"){const A=abonosPeriodo();$("mSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.f));
-  $("mL").innerHTML=A.length?`<p class="hint" style="margin:0 0 8px">${A.length} abono${A.length===1?"":"s"} · ${$$(A.reduce((t,x)=>t+x.a.m,0))}</p>`+A.slice(0,200).map(({d,a,dia})=>`<div class="rw mv" data-dv="${d.key}"><div class="ti"><b>Abono · ${esc(DAY.nom?DAY.nom(d.quien):d.quien)}</b><small>${esc(d.conc)} · ${esc(a.met||"")} · ${fdate(dia)}</small><span class="ftag${a.queda>0?"":" ok"}">${d.cancel?"Apartado cancelado":a.queda>0?"Le queda "+$$(a.queda):"Pagó todo ✓"}</span></div><div class="am2"><b class="pos">+${$$(a.m)}</b></div></div>`).join(""):`<div class="empty">No hay abonos en este periodo.</div>`;return}
- S.M.forEach(m=>{const ent=m.tipo==="ingreso";const esV=ent&&/^venta/i.test(m.categoria||""),esP=!ent&&/salari|viátic|viatic/i.test(m.categoria||"");if(S.f==="in"&&(!ent||esV)||S.f==="ven"&&!esV||S.f==="out"&&(ent||esP)||S.f==="pers"&&!esP)return;if(q&&!norm((m.categoria||"")+" "+(m.descripcion||"")).includes(q))return;R.push({k:"m",m,ts:new Date(m.fecha+"T12:00:00-06:00").getTime()})});
- if(S.f==="all"||S.f==="ven")S.VD.forEach(v=>{if(q&&!norm("venta "+v.numero+" "+(v.cliente_nombre||"")+" "+(v.metodo_pago||"")).includes(q))return;R.push({k:"v",v,ts:new Date(v.created_at).getTime()})});
- R.sort((a,b)=>b.ts-a.ts);
  $("mSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.f));
- $("mL").innerHTML=R.length?R.slice(0,100).map(r=>{
-  if(r.k==="v"){const v=r.v;return `<div class="rw mv"><div class="ti"><b>Venta #${v.numero}${v.cliente_nombre?" · "+esc(v.cliente_nombre):""}</b><small>${fdate(v.created_at)}${v.metodo_pago?" · "+esc(v.metodo_pago):""} · del sistema de ventas</small></div><div class="am2"><b class="pos">+${$$(+v.total)}</b></div></div>`}
-  const m=r.m,ent=m.tipo==="ingreso";return `<div class="rw mv" data-id="${m.id}"><div class="ti"><b>${esc(m.categoria||"")}</b><small>${esc(m.descripcion||"")}</small><small>${fdate(m.fecha)}${ent?"":" · "+(m.origen==="propio"?"mi bolsillo / tarjeta":"de las ventas")}</small></div><div class="am2"><b class="${ent?"pos":"neg"}">${ent?"+":"−"}${$$(+m.monto)}</b></div></div>`}).join("")+(R.length>100?`<p class="hint">Mostrando 100 de ${R.length}. Usa el buscador o acorta el periodo.</p>`:""):`<div class="empty card">No hay movimientos.</div>`}
+ if(S.f==="abo"){const A=abonosPeriodo().map(x=>({...x,n:x.a.m})),tot=A.reduce((t,x)=>t+x.a.m,0),deben=(S.D||[]).filter(d=>!d.pag&&d.pend).reduce((t,d)=>t+d.debe,0);
+  $("mL").innerHTML=`<div class="fsum"><div><span>Recibido</span><b class="pos">${$$(tot)}</b></div><div><span>Abonos</span><b>${A.length}</b></div><div><span>Todavía deben</span><b class="neg">${$$(deben)}</b></div></div>`+
+  (A.length?porDia(A.slice(0,300),({d,a})=>filaMv(esc(DAY.nom?DAY.nom(d.quien):d.quien),`${esc(d.conc)} · ${esc(a.met||"")}`,"+"+$$(a.m),"pos",` data-dv="${d.key}"`,`<span class="ftag${a.queda>0?"":" ok"}">${d.cancel?"Apartado cancelado":a.queda>0?"Le queda "+$$(a.queda):"Pagó todo ✓"}</span>`)):`<div class="empty">No hay abonos en este periodo.</div>`);return}
+ S.M.forEach(m=>{const ent=m.tipo==="ingreso";const esV=ent&&/^venta/i.test(m.categoria||""),esP=!ent&&/salari|viátic|viatic/i.test(m.categoria||"");if(S.f==="in"&&(!ent||esV)||S.f==="ven"&&!esV||S.f==="out"&&(ent||esP)||S.f==="pers"&&!esP)return;if(q&&!norm((m.categoria||"")+" "+(m.descripcion||"")).includes(q))return;
+  R.push({k:"m",m,dia:String(m.fecha).slice(0,10),n:ent?+m.monto:-m.monto,ts:m.created_at?new Date(m.created_at).getTime():0})});
+ if(S.f==="all"||S.f==="ven")S.VD.forEach(v=>{if(q&&!norm("venta "+v.numero+" "+(v.cliente_nombre||"")+" "+(v.metodo_pago||"")).includes(q))return;const t=new Date(v.created_at);R.push({k:"v",v,dia:ymd(t),n:+v.total,ts:t.getTime()})});
+ R.sort((a,b)=>a.dia===b.dia?b.ts-a.ts:(b.dia>a.dia?1:-1));
+ const ent=R.filter(r=>r.n>0).reduce((t,r)=>t+r.n,0),sal=R.filter(r=>r.n<0).reduce((t,r)=>t-r.n,0);
+ $("mL").innerHTML=`<div class="fsum"><div><span>Entró</span><b class="pos">${$$(ent)}</b></div><div><span>Salió</span><b class="neg">${$$(sal)}</b></div><div><span>Queda</span><b>${$n(ent-sal)}</b></div></div>`+
+ (R.length?porDia(R.slice(0,200),r=>{
+  if(r.k==="v"){const v=r.v;return filaMv(`Venta #${v.numero}${v.cliente_nombre?" · "+esc(DAY.nom?DAY.nom(v.cliente_nombre):v.cliente_nombre):""}`,`${v.metodo_pago?esc(v.metodo_pago)+" · ":""}del sistema de ventas`,"+"+$$(+v.total),"pos")}
+  const m=r.m,e=m.tipo==="ingreso";return filaMv(esc(m.categoria||(e?"Entrada":"Salida")),[m.descripcion?esc(m.descripcion):"",e?"":(m.origen==="propio"?"mi bolsillo / tarjeta":"de las ventas")].filter(Boolean).join(" · ")||"&nbsp;",(e?"+":"−")+$$(+m.monto),e?"pos":"neg",` data-id="${m.id}"`)})
+  +(R.length>200?`<p class="hint">Mostrando 200 de ${R.length}. Usa el buscador o acorta el periodo.</p>`:""):`<div class="empty card">No hay movimientos.</div>`)}
 
 function anotar(m){
  m=m||{tipo:"gasto",fecha:ymd(new Date()),categoria:"",descripcion:"",monto:"",origen:"ventas"};
@@ -206,6 +220,13 @@ $("mQ").addEventListener("input",deb(lista,150));
 $("mL").addEventListener("click",e=>{const rv=e.target.closest("[data-dv]");if(rv){const d=S.D.find(x=>x.key===rv.dataset.dv);if(d)ventana(d);return}if(!ESP)return;const r=e.target.closest("[data-id]");if(r)anotar(S.M.find(x=>x.id===r.dataset.id))});
 $("mXls").onclick=()=>S.f==="abo"?excel("finanzas-abonos",[{n:"Abonos",c:[["Fecha",12],["Cliente",26],["Concepto",34],["Forma de pago",16],["Abono",12,"money"],["Le queda",12,"money"]],f:abonosPeriodo().map(({d,a,dia})=>[dia,d.quien,d.conc,a.met||"",a.m,a.queda])}]):excel("finanzas-movimientos",[{n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.VD.map(v=>[String(v.created_at).slice(0,10),"Entró","Venta #"+v.numero,v.cliente_nombre||"",+v.total,""]).concat(S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Mi bolsillo / tarjeta":"De las ventas")]))}]);
 const IC={res:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mov:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',cue:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'};
-UI.pestanas([["res","Resumen",IC.res],["mov","Movimientos",IC.mov],["cue","Deudas",IC.cue],["inf","Informes",IC.inf]],k=>{$("fBar").classList.toggle("hidden",k==="cue");$("dNew").classList.toggle("hidden",k!=="cue")});
+/* Celular: «+ Anotar» junto al título y, en Movimientos, el periodo en la misma fila que Buscar y Excel */
+const cel=matchMedia("(max-width:799px)"),FT=$("fBar").parentNode;let TAB="res";
+function acomodar(){const c=cel.matches,h=document.querySelector(".head"),fa=$("fAct"),fb=$("fBar");
+ if(c&&fa.parentNode!==h){fa.classList.add("hact");h.appendChild(fa)}else if(!c&&fa.parentNode===h){fa.classList.remove("hact");FT.insertBefore(fa,fb.parentNode===FT?fb:null)}
+ const ctl=document.querySelector("#p-mov .ctl");if(c&&TAB==="mov"){if(fb.parentNode!==ctl)ctl.insertBefore(fb,ctl.firstChild)}else if(fb.parentNode!==FT)FT.appendChild(fb);
+ const L=c?["Todo","Año","Mes"]:["Todo","Este año","Este mes"];fb.querySelectorAll("[data-q]").forEach((b,i)=>{if(b.dataset.l!==L[i]){b.dataset.l=L[i];b.textContent=L[i]}})}
+cel.addEventListener?cel.addEventListener("change",acomodar):cel.addListener(acomodar);
+UI.pestanas([["res","Resumen",IC.res],["mov","Movimientos",IC.mov],["cue","Deudas",IC.cue],["inf","Informes",IC.inf]],k=>{TAB=k;acomodar();$("fBar").classList.toggle("hidden",k==="cue");$("dNew").classList.toggle("hidden",k!=="cue")});
 await refrescar();
 })();
