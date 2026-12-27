@@ -42,7 +42,8 @@ const S={rows:[],f:"todas",q:"",lim:150};
 async function cargar(){
  const {data,error}=await db.from("envios").select("*,ventas(codigo,numero,total,venta_items(cantidad,precio_unit,nombre,codigo,foto_url,productos(nombre,codigo,foto_url)))").order("created_at",{ascending:false}).limit(2000);
  if(error){$("gL").innerHTML=`<div class="gvac">No se pudieron cargar las guías: ${esc(error.message)}</div>`;return}
- S.rows=data||[];pintar()}
+ S.rows=data||[];pintar();
+ if(BX&&await BX.cargarLogos(S.rows))pintar()}
 
 const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const numPed=c=>String(c||"").replace(/^DY-?(\d{6})$/i,"$1");
@@ -57,7 +58,7 @@ function pintar(){
  $("gL").innerHTML=`<div class="glst">${L.slice(0,S.lim).map(fila).join("")}</div>`+(L.length>S.lim?`<button class="btn g gmas" type="button" id="gMas">Ver más (${L.length-S.lim})</button>`:"")}
 function fila(e){
  const c=e.courier||"Boxful",sn=e.datos&&e.datos.sin_numero;
- return `<button type="button" class="grw" data-id="${esc(e.id)}"><span class="glg" style="background:${color(c)}">${esc(c.trim()[0]||"B").toUpperCase()}</span>
+ return `<button type="button" class="grw" data-id="${esc(e.id)}">${(lg=>lg?`<img class="glg gim" src="${esc(lg)}" alt="${esc(c)}" loading="lazy">`:`<span class="glg" style="background:${color(c)}">${esc(c.trim()[0]||"B").toUpperCase()}</span>`)(BX&&BX.logoDe(e))}
  <span class="gtx"><b>${esc(nom(e.cliente_nombre)||"Cliente")}${e.entorno==="prueba"?`<span class="gpr">prueba</span>`:""}</b><small>${esc(c)} · ${sn?"sin número aún":esc(e.guia)} · ${cuando(e.created_at)}${e.cod&&+e.cod_monto?" · cobra "+$$(e.cod_monto):""}</small></span>
  <span class="grt"><b>${e.costo!=null?$$(e.costo):"—"}</b><span class="${clsEst(e)}">${esc(e.estado||ESTADO[e.estado_codigo]||"Creado en sistema")}</span></span></button>`}
 

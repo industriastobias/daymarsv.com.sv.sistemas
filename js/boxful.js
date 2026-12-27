@@ -23,6 +23,16 @@ window.BOXFUL=function(H){
  const pasos=n=>`<div class="bxs">${["1 · Cliente","2 · Paquetería","3 · Listo"].map((t,i)=>`<div class="${i+1===n?"on":i+1<n?"ok":""}">${t}</div>`).join("")}</div>`;
  const logo=c=>c.logo?`<img class="bxl" src="${esc(c.logo)}" alt="" loading="lazy">`:`<span class="bxl">${esc((c.name||"?")[0])}</span>`;
 
+ /* Logos de las paqueterías (Boxful los manda al cotizar): se guardan en el teléfono para mostrarlos en las guías */
+ const LK="dms_bx_logos";
+ const leerLogos=()=>{try{return JSON.parse(localStorage.getItem(LK)||"{}")}catch(x){return {}}};
+ function guardarLogos(L){try{const o=leerLogos();o.m=o.m||{};(L||[]).forEach(c=>{if(c&&c.logo){if(c.name)o.m["n:"+String(c.name).toLowerCase()]=c.logo;if(c.id)o.m["i:"+c.id]=c.logo}});o.t=Date.now();localStorage.setItem(LK,JSON.stringify(o))}catch(x){}}
+ const logoDe=e=>{if(e&&e.datos&&e.datos.logo)return e.datos.logo;const m=leerLogos().m||{};return (e&&e.courier_id&&m["i:"+e.courier_id])||(e&&e.courier&&m["n:"+String(e.courier).toLowerCase()])||""};
+ /* Si faltan logos, se pide una cotización de la ciudad de recolección a sí misma solo para conocerlos (no crea nada) */
+ async function cargarLogos(lista){
+  const o=leerLogos();if(!(lista||[]).some(e=>!logoDe(e))||(o.t&&Date.now()-o.t<6*3600000&&o.intento))return false;
+  try{const di=await api("/direcciones"),a=(di.addresses||[])[0]||{},cid=a.cityId||(a.City&&a.City.id)||(a.city&&a.city.id);if(!cid)return false;
+   const q=await api("/cotizar","POST",{recollectionCityId:cid,customerCityId:cid});guardarLogos(q.couriers);const n=leerLogos();n.intento=1;localStorage.setItem(LK,JSON.stringify(n));return true}catch(x){return false}}
  async function crear(v,ctx){
   ctx=ctx||{};const cli=ctx.cli||{};
   const ini=await espera(async()=>{const [es,di]=await Promise.all([api("/estados"),api("/direcciones")]);return {es:es.states||[],di:di.addresses||[],prueba:di.entorno!=="real"}},"Conectando con Boxful…");
@@ -70,7 +80,7 @@ window.BOXFUL=function(H){
     if(!st.fecha)return err("Elige la fecha de recolección.");
     const ra=ini.di.find(a=>a.id===st.rec);
     const q=await espera(()=>api("/cotizar","POST",{recollectionCityId:ra&&ra.cityId,customerCityId:st.mun}),"Buscando paqueterías…");if(!q)return;
-    st.C=(q.couriers||[]).slice().sort((a,b)=>(+a.clientPrice||0)-(+b.clientPrice||0));
+    guardarLogos(q.couriers);st.C=(q.couriers||[]).slice().sort((a,b)=>(+a.clientPrice||0)-(+b.clientPrice||0));
     if(!st.C.length)return err("Ninguna paquetería llega a ese municipio desde tu dirección de recolección.");
     if(!st.C.some(c=>c.id===st.cour))st.cour=st.C[0].id;st.paso=2;p2()}}
   function p2(){
@@ -99,7 +109,7 @@ window.BOXFUL=function(H){
      if(!num&&!sid)throw new Error("Boxful no devolvió el número de guía. Revisa en el panel de Boxful si la guía se creó antes de intentar otra vez.");
      const e={guia:String(num||sid),sin_numero:!num,shipment_id:sid,courier:s.courierName||(s.Courier&&(s.Courier.name||s.Courier.courierName))||c.name||null,courier_id:c.id,costo:env,comision:com,cod:st.cod,cod_monto:st.cod?st.codM:0,
       label_url:s.labelUrl||null,tracking_url:s.trackingUrl||null,estado:s.statusDescription||"Creado en sistema",estado_codigo:-1,entorno:d.entorno||"prueba",
-      cliente_nombre:nom(st.nombre+" "+st.apellido),destino:mun+", "+dep,datos:Object.assign({tel:st.tel,dir:st.dir,ref:st.ref,tam:st.tam},num?{}:{sin_numero:true})};
+      cliente_nombre:nom(st.nombre+" "+st.apellido),destino:mun+", "+dep,datos:Object.assign({tel:st.tel,dir:st.dir,ref:st.ref,tam:st.tam,logo:c.logo||null},num?{}:{sin_numero:true})};
      try{await rpc("guardar_envio",{p_venta:v.id||null,p:e})}catch(x){e.noGuardada=x.message}
      return e},"Creando la guía…");
     if(!r)return;st.paso=3;p3(r);if(ctx.onSaved)try{ctx.onSaved(r)}catch(x){}}}
@@ -145,7 +155,7 @@ window.BOXFUL=function(H){
   const hi=(s&&s.statusHistory||[]).map(h=>`<div class="bxh"><i></i><span>${esc(h.statusDescription||ESTADO[h.status]||"")}</span><small>${esc(fdate(h.date||h.createdAt))}</small></div>`).join("");
   const url=e.tracking_url||(s&&s.trackingUrl)||"";
   const puedeCan=!!ctx.admin&&!aun&&![4,5,9].includes(+e.estado_codigo);
-  const mv=modal("Guía "+esc(e.guia),`<div class="bxok"><small>${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><span class="bd ${+e.estado_codigo===4?"ok":[5,6,7,8,9,10].includes(+e.estado_codigo)?"or":"bl2"}">${esc(e.estado||"Creado en sistema")}</span></div>${aun?`<p class="hint" style="text-align:center">Boxful todavía no le asigna número a esta guía. Vuelve a abrirla en un rato o búscala en el panel de Boxful.</p>`:""}
+  const mv=modal("Guía "+esc(e.guia),`<div class="bxok">${logoDe(e)?`<img class="bxl" src="${esc(logoDe(e))}" alt="" loading="lazy">`:""}<small>${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><span class="bd ${+e.estado_codigo===4?"ok":[5,6,7,8,9,10].includes(+e.estado_codigo)?"or":"bl2"}">${esc(e.estado||"Creado en sistema")}</span></div>${aun?`<p class="hint" style="text-align:center">Boxful todavía no le asigna número a esta guía. Vuelve a abrirla en un rato o búscala en el panel de Boxful.</p>`:""}
    ${e.cod?`<p class="hint" style="text-align:center">Cobrar al entregar: <b>${$$(e.cod_monto)}</b></p>`:""}${ctx.extra||""}${hi?`<div class="bxsec">Seguimiento</div>${hi}`:""}
    <div class="bxa">${e.label_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.label_url)}">🖨 Etiqueta</a>`:""}${url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(url)}">📍 Rastrear</a>`:""}<a class="btn g" target="_blank" rel="noopener" href="${esc(wa(ctx.tel||(e.datos&&e.datos.tel),msg(e.cliente_nombre,Object.assign({},e,{tracking_url:url}))))}">💬 WhatsApp</a></div>`,{foot:`${puedeCan?`<button class="btn g bxcan" type="button" id="bxCan">Cancelar guía</button>`:""}<button class="btn" data-x>Cerrar</button>`});mv.el.classList.add("bxm");
   if(puedeCan)mv.q("#bxCan").onclick=()=>cancelar(e,ctx,mv)}
@@ -161,5 +171,5 @@ window.BOXFUL=function(H){
   if(ok===undefined||ok===false)return;
   e.estado=ESTADO[5];e.estado_codigo=5;toast("Guía marcada como cancelada");try{mv.close()}catch(x){}
   if(ctx.onChange)ctx.onChange()}
- return {crear,ver,ESTADO}};
+ return {crear,ver,ESTADO,logoDe,cargarLogos}};
 })();
