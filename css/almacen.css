@@ -473,3 +473,23 @@ input.cja-amt{font:700 22px "Bricolage Grotesque",sans-serif;padding:10px 12px}
 #fcList .sv{padding:8px 10px;gap:8px}#fcList .sv .ti b{font-size:13.5px}#fcList .sv .ti small{font-size:11.5px}#fcList .sv .bd{font-size:11px;padding:2px 8px}
 #fcList .sv .am2 b{font-size:15px}#fcList .btn{min-height:32px;padding:3px 10px;font-size:12px}
 #p-ven .sb,#p-fac .sb,#p-hoy .sb{min-height:34px;height:34px;padding:4px 10px;font-size:13.5px}
+/* Hoy en celular: Fecha + Hoy en una fila; Cierres anteriores + Cerrar caja en otra, a media pantalla cada uno (sin huecos) */
+@media(max-width:699px){
+ #p-hoy>.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+ #p-hoy>.ctl>label{flex:1 1 auto;display:flex;align-items:center;gap:6px;min-width:0}
+ #p-hoy>.ctl>label #hDate{flex:1;width:auto!important;min-width:0}
+ #p-hoy>.ctl>#hToday{flex:none;height:34px}
+ #p-hoy>.ctl>.grow{flex:0 0 100%;height:0}
+ #p-hoy>.ctl>#hHist,#p-hoy>.ctl>#hClose{flex:1 1 0;min-width:0;height:36px;justify-content:center;text-align:center;margin:0}
+}
+/* Caja abierta más compacta y botones de cada venta sin huecos (27 dic 2026) */
+#hCaja .cja{padding:10px 12px;margin-bottom:8px;border-radius:14px}
+#hCaja .cja-st{font-size:12px}#hCaja .cja-st b{font-size:13.5px}
+#hCaja .cja-rows{margin:6px 0 0}#hCaja .cja-rows>div{font-size:12.5px;padding:4px 0}
+#hCaja .cja-big{margin-top:4px}#hCaja .cja-big small{font-size:11.5px}#hCaja .cja-big b{font-size:20px}
+#hCaja .cja-bt{margin-top:8px;gap:6px}#hCaja .cja-bt .btn{min-height:36px;font-size:13px;padding:4px 8px}
+@media(max-width:799px){
+ #hList .sv2a,#vList .sv2a{display:flex!important;flex-wrap:wrap;gap:6px}
+ #hList .sv2a>*,#vList .sv2a>*{flex:1 1 28%;min-width:0;width:auto}
+}
+@media(max-width:799px){#p-ven .dfl>div:first-child{grid-column:1/-1}}
