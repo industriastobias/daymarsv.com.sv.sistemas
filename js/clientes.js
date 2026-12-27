@@ -61,12 +61,16 @@ function pintar(){
 /* ---------- formulario ---------- */
 function form(c){
  c=c||{};const nuevo=!c.id;
- const d=modal(nuevo?"Nuevo cliente":"Editar cliente",`<div class="fg"><div class="full"><label>Nombre</label><input name="n" maxlength="100" value="${esc(c.nombre||"")}" autocomplete="off"${c.generico?" readonly":""}></div>
+ const d=modal(nuevo?"Nuevo cliente":"Editar cliente",`${nuevo&&DAY.hayContactos&&DAY.hayContactos()?`<div class="ctbar"><button type="button" class="btn g sm" id="fCt">📇 Desde mis contactos</button><button type="button" class="btn g sm" id="fCv">Varios a la vez</button></div>`:""}<div class="fg"><div class="full"><label>Nombre</label><input name="n" maxlength="100" value="${esc(c.nombre||"")}" autocomplete="off"${c.generico?" readonly":""}></div>
   <div><label>Teléfono</label><input name="t" type="tel" maxlength="30" inputmode="tel" value="${esc(c.telefono||"")}"></div><div><label>Correo</label><input name="c" type="email" maxlength="100" value="${esc(c.correo||"")}"></div>
   <div><label>DUI / NIT <small>(para factura)</small></label><input name="d" maxlength="30" value="${esc(c.documento||"")}"></div><div><label>Dirección <small>(opcional)</small></label><input name="a" maxlength="200" value="${esc(c.direccion||"")}"></div>
   <div class="full"><label>Notas <small>(opcional)</small></label><input name="o" maxlength="300" value="${esc(c.notas||"")}"></div><div class="full"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="ap" ${c.acepta_promos?"checked":""} style="width:auto;flex:none"> Acepta recibir promociones por correo</label>${c.baja_promos_en&&!c.acepta_promos?`<small style="color:var(--mute)">Se dio de baja el ${fdate(c.baja_promos_en)}.</small>`:""}</div></div><div class="err2" id="fE" role="alert"></div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="fOk">Guardar</button>`});
  const g=n=>d.q(`[name=${n}]`).value.trim();setTimeout(()=>d.q("[name=n]").focus(),60);
+ if(d.q("#fCt")){d.q("#fCt").onclick=async()=>{const L=await DAY.elegirContactos(false);if(!L||!L[0])return;const k=L[0];
+   if(k.nombre)d.q("[name=n]").value=k.nombre;if(k.telefono)d.q("[name=t]").value=k.telefono;if(k.correo)d.q("[name=c]").value=k.correo;
+   if(k.telefonos.length>1)toast("Tiene "+k.telefonos.length+" números: se puso "+k.telefono)};
+  d.q("#fCv").onclick=()=>{d.close();importarContactos()}}
  d.q("#fOk").onclick=async()=>{if(!g("n")){d.q("#fE").textContent="Escribe el nombre del cliente.";return}
   const dup=S.C.find(x=>x.id!==c.id&&(norm(x.nombre)===norm(g("n"))||(g("t")&&x.telefono&&x.telefono.replace(/\D/g,"")===g("t").replace(/\D/g,""))));
   if(dup&&!await confirmar(`Ya existe un cliente parecido: <b>${esc(nom(dup.nombre))}</b>${dup.telefono?" ("+esc(dup.telefono)+")":""}. ¿Guardar igual?`,{titulo:"Posible duplicado",ok:"Guardar igual"}))return;
@@ -75,6 +79,19 @@ function form(c){
   if(ap!==!!c.acepta_promos||!c.id){row.acepta_promos=ap;if(ap)row.baja_promos_en=null}
   const ok=await espera(async()=>{const {error}=c.id?await db.from("clientes").update(row).eq("id",c.id):await db.from("clientes").insert(row);if(error)throw new Error(/documento|direccion/.test(error.message)?"Falta aplicar la migración de clientes (002_clientes.sql).":error.message);return true});
   if(ok){d.close();toast("Cliente guardado");await recargar()}}}
+
+/* ---------- crear varios clientes desde los contactos del teléfono (solo Android) ---------- */
+async function importarContactos(){const L=await DAY.elegirContactos(true);if(!L)return;
+ const dig=t=>String(t||"").replace(/\D/g,"").slice(-8),vistos=new Set();
+ const R=L.map(k=>{const dup=S.C.find(x=>(k.telefono&&x.telefono&&dig(x.telefono)===dig(k.telefono))||(k.nombre&&norm(x.nombre)===norm(k.nombre)));
+  const clave=dig(k.telefono)||norm(k.nombre),rep=vistos.has(clave);vistos.add(clave);return Object.assign({},k,{dup,rep,on:!dup&&!rep&&!!k.nombre})});
+ const d=modal("Crear clientes desde contactos",`<p class="hint" style="margin:0 0 8px">Marca los que quieres crear. Los que ya existen no se marcan.</p><div class="ctlist">${R.map((k,i)=>`<label class="ctit"><input type="checkbox" data-k="${i}"${k.on?" checked":""}${k.nombre?"":" disabled"}><span><b>${esc(k.nombre||"(sin nombre)")}</b><small>${esc([k.telefono,k.correo].filter(Boolean).join(" · ")||"sin teléfono")}</small>${k.dup?`<em>Ya existe: ${esc(nom(k.dup.nombre))}</em>`:k.rep?"<em>Repetido en la selección</em>":""}</span></label>`).join("")}</div><div class="err2" id="ctE" role="alert"></div>`,
+  {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="ctOk"></button>`});
+ const cuenta=()=>{const n=[...d.el.querySelectorAll("[data-k]:checked")].length;d.q("#ctOk").textContent=n===1?"Crear 1 cliente":"Crear "+n+" clientes";d.q("#ctOk").disabled=!n};
+ d.el.addEventListener("change",cuenta);cuenta();
+ d.q("#ctOk").onclick=async()=>{const rows=[...d.el.querySelectorAll("[data-k]:checked")].map(x=>R[+x.dataset.k]).map(k=>({nombre:nom(k.nombre),telefono:k.telefono||null,correo:k.correo||null,notas:"Creado desde contactos"}));if(!rows.length)return;
+  const ok=await espera(async()=>{const {error}=await db.from("clientes").insert(rows);if(error)throw error;return true},"Guardando…");
+  if(ok){d.close();toast(rows.length===1?"1 cliente creado":rows.length+" clientes creados");await recargar()}}}
 
 /* ---------- promociones por correo ---------- */
 async function promo(){

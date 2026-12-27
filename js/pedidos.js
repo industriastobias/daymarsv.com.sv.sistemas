@@ -99,7 +99,7 @@ function avisoCambio(np,ant,nuevo,c){let t=String(np.cliente_telefono||"").repla
 async function asignarCli(p,listo){
  const r=await db.from("clientes").select("id,nombre,telefono,correo,direccion,generico").order("nombre").limit(1000);const C=(r.data||[]).filter(c=>!c.generico);
  const mm=modal("Asignar cliente",`<input id="acQ" placeholder="Buscar por nombre, teléfono o correo…" autocomplete="off" style="width:100%;margin-bottom:8px"><div id="acL" style="max-height:42vh;overflow:auto"></div>
-  <button type="button" class="btn g" id="acNv" style="width:100%;margin-top:10px">+ Crear cliente nuevo</button>
+  <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="btn g" id="acNv" style="flex:1">+ Crear cliente nuevo</button>${DAY.hayContactos&&DAY.hayContactos()?'<button type="button" class="btn g" id="acCt" style="flex:1">📇 Desde mis contactos</button>':""}</div>
   <div id="acF" class="hidden" style="margin-top:8px"><div class="pl-g"><div class="full"><label>Nombre</label><input name="acN" maxlength="100"></div><div><label>Teléfono</label><input name="acT" type="tel" maxlength="20" value="${esc(p.cliente_telefono||"")}"></div><div><label>Correo</label><input name="acC" type="email" maxlength="120" value="${esc(p.cliente_correo||"")}"></div><div class="full"><label>Dirección</label><input name="acD" maxlength="300" value="${esc(p.cliente_direccion||"")}"></div></div>
   <button type="button" class="btn" id="acOk" style="width:100%;margin-top:10px">Crear y asignar</button></div>`,{foot:'<button class="btn g" data-x>Cerrar</button>'});
  const pint=()=>{const q=mm.q("#acQ").value.trim().toLowerCase(),l=C.filter(c=>!q||[c.nombre,c.telefono,c.correo].join(" ").toLowerCase().includes(q)).slice(0,50);
@@ -107,7 +107,12 @@ async function asignarCli(p,listo){
  mm.q("#acQ").addEventListener("input",pint);pint();
  const fin=async(cid,nuevo)=>{const v=await con(()=>rpc("asignar_cliente_pedido_linea",{p_id:p.id,p_cliente:cid,p_nuevo:nuevo}),"Guardando…");if(v){const c=C.find(x=>x.id===cid);mm.close();listo(c?c.nombre:nuevo.nombre)}};
  mm.q("#acL").addEventListener("click",e=>{const b=e.target.closest("[data-cl]");if(b)fin(b.dataset.cl,null)});
- mm.q("#acNv").onclick=()=>{mm.q("#acF").classList.remove("hidden");mm.q("#acNv").classList.add("hidden");mm.q("[name=acN]").value=mm.q("#acQ").value.trim();mm.q("[name=acN]").focus()};
+ mm.q("#acNv").onclick=()=>{mm.q("#acF").classList.remove("hidden");mm.q("#acNv").parentNode.classList.add("hidden");mm.q("[name=acN]").value=mm.q("#acQ").value.trim();mm.q("[name=acN]").focus()};
+ if(mm.q("#acCt"))mm.q("#acCt").onclick=async()=>{const R=await DAY.elegirContactos(false);if(!R||!R[0])return;const k=R[0];
+  const dg=t=>String(t||"").replace(/\D/g,"").slice(-8),ex=k.telefono&&C.find(c=>dg(c.telefono)===dg(k.telefono));
+  if(ex){mm.q("#acQ").value=k.telefono;pint();toast("Ese contacto ya es cliente: "+nom(ex.nombre));return}
+  mm.q("#acF").classList.remove("hidden");mm.q("#acNv").parentNode.classList.add("hidden");
+  mm.q("[name=acN]").value=k.nombre||"";if(k.telefono)mm.q("[name=acT]").value=k.telefono;if(k.correo)mm.q("[name=acC]").value=k.correo};
  mm.q("#acOk").onclick=()=>{const g=n=>mm.q("[name="+n+"]").value.trim(),n=g("acN");if(!n){toast("Escribe el nombre del cliente");return}
   fin(null,{nombre:nom(n),telefono:g("acT"),correo:g("acC"),direccion:g("acD")})}}
 async function abrir(p){await catalogo();

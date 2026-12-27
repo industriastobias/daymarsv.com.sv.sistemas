@@ -271,13 +271,16 @@ function elegirCliente(){return new Promise(async res=>{
  let L=[];try{const {data}=await DAY.db.from("clientes").select("id,nombre,telefono,codigo,correo,documento,direccion,generico").order("nombre").limit(1000);L=(data||[]).sort((a,b)=>(b.generico?1:0)-(a.generico?1:0))}catch(e){}
  let hecho=false;const fin=v=>{if(hecho)return;hecho=true;res(v)};
  const m=modal("Cliente",`<input id="ecQ" type="search" placeholder="Buscar cliente…" autocomplete="off"><div class="ecl" id="ecL"></div>
-  <details class="ecn"><summary>+ Nuevo cliente</summary><div class="fg"><div class="full"><label>Nombre *</label><input id="enN" maxlength="100" autocomplete="off"></div><div><label>Teléfono</label><input id="enT" type="tel" maxlength="30" inputmode="tel"></div><div><label>Correo</label><input id="enC" type="email" maxlength="100"></div></div><div class="err2" id="enE" role="alert"></div><button class="btn" id="enOk" type="button" style="margin-top:8px">Guardar cliente</button></details>`,{onclose:()=>fin(null)});
+  <details class="ecn"><summary>+ Nuevo cliente</summary>${DAY.hayContactos&&DAY.hayContactos()?'<button type="button" class="btn g sm" id="enCt" style="margin:8px 0 0">📇 Desde mis contactos</button>':""}<div class="fg"><div class="full"><label>Nombre *</label><input id="enN" maxlength="100" autocomplete="off"></div><div><label>Teléfono</label><input id="enT" type="tel" maxlength="30" inputmode="tel"></div><div><label>Correo</label><input id="enC" type="email" maxlength="100"></div></div><div class="err2" id="enE" role="alert"></div><button class="btn" id="enOk" type="button" style="margin-top:8px">Guardar cliente</button></details>`,{onclose:()=>fin(null)});
  const pint=()=>{const t=norm(m.q("#ecQ").value);const R=L.filter(c=>!t||norm(c.nombre+" "+(c.telefono||"")+" "+(c.codigo||"")).includes(t)).slice(0,30);
   m.q("#ecL").innerHTML=R.length?R.map(c=>`<button type="button" class="eco${c.generico?" gen":""}" data-i="${c.id}"><b>${c.generico?"👥 ":""}${esc(nom(c.nombre))}</b><small>${c.generico?"Cuando el cliente no está registrado":esc([c.codigo,c.telefono].filter(Boolean).join(" · "))}</small></button>`).join(""):'<p class="hint">Sin resultados. Crea uno nuevo abajo.</p>'};
  pint();m.q("#ecQ").addEventListener("input",pint);
  m.el.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(b){const c=L.find(x=>x.id===b.dataset.i);if(c){fin({id:c.id,nombre:c.nombre,telefono:c.telefono,correo:c.correo,documento:c.documento,direccion:c.direccion,generico:!!c.generico});m.close()}}});
- m.q("#enOk").onclick=async()=>{const n=m.q("#enN").value.trim();if(!n){m.q("#enE").textContent="Escribe el nombre del cliente.";return}
-  const dup=L.find(x=>norm(x.nombre)===norm(n));if(dup){m.q("#enE").textContent="Ya existe «"+dup.nombre+"». Elígelo de la lista.";return}
+ if(m.q("#enCt"))m.q("#enCt").onclick=async()=>{const R=await DAY.elegirContactos(false);if(!R||!R[0])return;const k=R[0];
+  if(k.nombre)m.q("#enN").value=k.nombre;if(k.telefono)m.q("#enT").value=k.telefono;if(k.correo)m.q("#enC").value=k.correo;m.q("#enE").textContent=""};
+ m.q("#enOk").onclick=async()=>{const n=nom(m.q("#enN").value.trim());if(!n){m.q("#enE").textContent="Escribe el nombre del cliente.";return}
+  const dg=t=>String(t||"").replace(/\D/g,"").slice(-8),tn=dg(m.q("#enT").value);
+  const dup=L.find(x=>norm(x.nombre)===norm(n)||(tn.length===8&&dg(x.telefono)===tn));if(dup){m.q("#enE").textContent="Ya existe «"+dup.nombre+"». Elígelo de la lista.";return}
   const {data,error}=await DAY.db.from("clientes").insert({nombre:n,telefono:m.q("#enT").value.trim()||null,correo:m.q("#enC").value.trim()||null}).select("id,nombre,telefono,correo").single();
   if(error){m.q("#enE").textContent=error.message;return}
   const nc=Array.isArray(data)?data[0]:data;if(!nc||!nc.id){m.q("#enE").textContent="No se pudo guardar el cliente. Intenta de nuevo.";return}

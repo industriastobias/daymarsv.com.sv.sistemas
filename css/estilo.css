@@ -185,3 +185,12 @@ dialog:focus-visible,dialog div:focus-visible,dialog section:focus-visible,dialo
 /* Bordes de enfoque más finos (pedido del dueño): al escribir, el campo solo se marca con una línea vino delgada */
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--wine);box-shadow:0 0 0 1px var(--wine)}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;outline-offset:1px}
+
+/* Contactos del teléfono (Android): botón «Desde mis contactos» y lista para crear varios clientes */
+.ctbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.ctlist{max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.ctit{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.ctit input{width:18px;height:18px;flex:none;margin:2px 0 0}
+.ctit span{display:flex;flex-direction:column;min-width:0;gap:1px}
+.ctit small{color:var(--mute);overflow-wrap:anywhere}
+.ctit em{font-style:normal;font-size:12px;font-weight:600;color:#b9822f}

@@ -1,6 +1,6 @@
 /* DAYMAR-SHOP · funciones compartidas (conexión, sesión y utilidades) */
 (function(){
-try{if(localStorage.getItem("dms_lang")==="en"){const sc=document.createElement("script");sc.src=(document.currentScript&&document.currentScript.src?document.currentScript.src.replace(/app\.js.*$/,""):"js/")+"idioma.js?v=202612272330";if(document.readyState==="loading")document.write('<script src="'+sc.src+'"><\/script>');else document.head.appendChild(sc)}}catch(e){}
+try{if(localStorage.getItem("dms_lang")==="en"){const sc=document.createElement("script");sc.src=(document.currentScript&&document.currentScript.src?document.currentScript.src.replace(/app\.js.*$/,""):"js/")+"idioma.js?v=202612280300";if(document.readyState==="loading")document.write('<script src="'+sc.src+'"><\/script>');else document.head.appendChild(sc)}}catch(e){}
 const CFG={url:"https://itafqiemoulcztmhfqah.supabase.co",key:"sb_publishable_gkdG2OvACj7eGxaa5JSsLw_wO7w0bEB"};
 /* Ninguna consulta puede quedarse colgada para siempre: a los 30 s se corta y la pantalla vuelve a responder (las subidas de archivos quedan fuera) */
 /* Las peticiones de inicio de sesión (/auth/) tampoco se cortan: si se corta una renovación a medias, Supabase invalida la sesión y hay que volver a entrar */
@@ -490,7 +490,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 let _csv=null;
 async function catsSinValor(f){if(_csv&&!f)return _csv;let n=[];try{const {data}=await db.from("config_negocio").select("cats_sin_valor").eq("id",1).maybeSingle();n=(data&&data.cats_sin_valor)||[]}catch(e){}_csv=new Set(n.map(x=>String(x).trim().toLowerCase()));return _csv}
 {const s=document.createElement("script");s.src="js/busqueda.js?v=202611191610";s.defer=true;setTimeout(()=>document.head.appendChild(s),0);const s2=document.createElement("script");s2.src="js/avisos.js?v=202611191610";s2.defer=true;setTimeout(()=>document.head.appendChild(s2),0)}
-window.DAY={catsSinValor,fotosAlm,refrescarBadges,selectBonito,h2c,grande,colorDot,colorHex,kiosco,db,esc,nom,$$,ymd,toast,toggleTheme,ICON,GRUPOS,svg,visibles,enlace,mountSide,logout,requireSession,sesionActual,abrirConfig,ask,say,input,salir,avatarHTML,aplicarPrefs,PREF,me:null,email:""};
+/* Contactos del teléfono (solo Chrome en Android: Contact Picker API). La persona elige cuáles; el sistema no ve los demás.
+   elegirContactos(varios) → [{nombre,telefono,telefonos,correo}] o null si se canceló / no hay soporte. */
+const hayContactos=()=>!!(navigator.contacts&&typeof navigator.contacts.select==="function"&&"ContactsManager" in window);
+const telSV=t=>{const d=String(t||"").trim();let n=d.replace(/\D/g,"");if(!n)return "";if(n.length===11&&n.startsWith("503"))n=n.slice(3);if(n.length===8)return n.slice(0,4)+"-"+n.slice(4);return (d.startsWith("+")?"+":"")+n};
+async function elegirContactos(varios){if(!hayContactos())return null;let L;
+ try{L=await navigator.contacts.select(["name","tel","email"],{multiple:!!varios})}catch(e){return null}
+ if(!L||!L.length)return null;
+ return L.map(c=>{const ts=[...new Set((c.tel||[]).map(telSV).filter(Boolean))].sort((a,b)=>(/^[67]\d{3}-\d{4}$/.test(b)?1:0)-(/^[67]\d{3}-\d{4}$/.test(a)?1:0));
+  return {nombre:nom(String((c.name||[]).find(Boolean)||"")),telefono:ts[0]||"",telefonos:ts,correo:String((c.email||[]).find(Boolean)||"").trim().toLowerCase()}}).filter(c=>c.nombre||c.telefono)}
+window.DAY={hayContactos,elegirContactos,telSV,catsSinValor,fotosAlm,refrescarBadges,selectBonito,h2c,grande,colorDot,colorHex,kiosco,db,esc,nom,$$,ymd,toast,toggleTheme,ICON,GRUPOS,svg,visibles,enlace,mountSide,logout,requireSession,sesionActual,abrirConfig,ask,say,input,salir,avatarHTML,aplicarPrefs,PREF,me:null,email:""};
 if(PREF("dms_kiosco")==="1")kiosco(true,true);
 })();
 try{if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch(e){}
