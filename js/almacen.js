@@ -266,7 +266,7 @@ function optHTML(){return `
 /* elegir o crear cliente desde la venta */
 /* «Clientes varios» (migración 105): cliente general para ventas a personas no registradas */
 let _varios=null;
-async function clienteVarios(){if(_varios)return _varios;try{const {data}=await DAY.db.from("clientes").select("id,nombre").eq("generico",true).limit(1).maybeSingle();if(data)_varios={id:data.id,nombre:data.nombre,generico:true}}catch(e){}return _varios}
+async function clienteVarios(){try{const {data}=await DAY.db.from("clientes").select("id,nombre,telefono,correo,documento,direccion").eq("generico",true).limit(1).maybeSingle();if(data)_varios={id:data.id,nombre:data.nombre,telefono:data.telefono,correo:data.correo,documento:data.documento,direccion:data.direccion,generico:true}}catch(e){}return _varios?Object.assign({},_varios):null}
 function elegirCliente(){return new Promise(async res=>{
  let L=[];try{const {data}=await DAY.db.from("clientes").select("id,nombre,telefono,codigo,correo,documento,direccion,generico").order("nombre").limit(1000);L=(data||[]).sort((a,b)=>(b.generico?1:0)-(a.generico?1:0))}catch(e){}
  let hecho=false;const fin=v=>{if(hecho)return;hecho=true;res(v)};
