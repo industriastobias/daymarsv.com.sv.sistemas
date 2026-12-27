@@ -644,3 +644,8 @@ dialog.opcm .oic{width:22px;text-align:center;flex:none}
 dialog.pdm .po{border:0;box-shadow:none;background:none;padding:0;margin:0}
 #pendList button.psh{color:var(--mute)!important;text-transform:uppercase!important;font-size:12px!important;min-height:0!important;box-shadow:none!important}
 #pendList button.psh>span:last-child{text-transform:none}
+
+/* Venta múltiple: producto que no está en el sistema */
+.mllb{width:100%;margin:6px 0 8px;border-style:dashed!important}
+.mi.mlbi .ph{background:linear-gradient(135deg,#C9973F,#e2b45a);color:#fff}
+.mi.mlbi .mlbq{font-size:13px;color:var(--mute);margin-right:6px}
