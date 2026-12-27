@@ -493,3 +493,42 @@ input.cja-amt{font:700 22px "Bricolage Grotesque",sans-serif;padding:10px 12px}
  #hList .sv2a>*,#vList .sv2a>*{flex:1 1 28%;min-width:0;width:auto}
 }
 @media(max-width:799px){#p-ven .dfl>div:first-child{grid-column:1/-1}}
+/* Pendientes tipo Excel en computadora/tablet (opción A, 27 dic 2026) */
+.pbar{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin-bottom:8px}
+.pbar #pendQ{flex:1;min-width:0;height:34px;min-height:0;padding:4px 10px;font-size:13px}
+.pbar .btn{min-height:34px;padding:4px 12px;font-size:12.5px;white-space:nowrap}
+@media(max-width:799px){.pbar #pendQ,.pbar #pendXls{display:none}}
+.ptw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ptbl{width:100%;border-collapse:collapse;font-size:13px}
+.ptbl th{position:sticky;top:0;background:color-mix(in srgb,var(--chip) 70%,var(--card));color:var(--mute);font-size:11.5px;font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptbl td{padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.ptbl tbody tr:last-child td{border-bottom:0}
+.ptbl tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 2.5%,transparent)}
+.ptbl tbody tr:hover td{background:color-mix(in srgb,var(--wine) 8%,transparent)}
+.ptbl tr.dn td{opacity:.75}
+.ptbl .r{text-align:right}.ptbl .m{color:var(--mute);font-size:12px}.ptbl .o b{color:var(--warn)}.ptbl .k b{color:var(--ok)}
+.ptbl td small{display:block;color:var(--mute);font-size:11px}
+.ptp{display:flex;align-items:center;gap:8px;min-width:0;max-width:300px}.ptn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pth{display:flex;flex:none}.pth img,.pth .ph{width:28px;height:28px;border-radius:6px;object-fit:cover;border:2px solid var(--card);font-size:12px;cursor:pointer}.pth>*+*{margin-left:-9px}
+.pte{display:flex;gap:4px;flex-wrap:wrap}.pte .bd{font-size:11px;padding:2px 8px}
+.ptbl .bd{font-size:11px;padding:2px 8px}
+.pta{display:flex;gap:5px;justify-content:flex-end}.pta .btn{min-height:30px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.ptbl td,.ptbl th{padding-left:8px;padding-right:8px}.ptbl td.g{color:var(--ok)}.ptbl .btn.g{color:var(--wine)}
+.ptp{max-width:230px}.ptbl td:has(.pte){white-space:normal;min-width:96px}.pte .bd{white-space:nowrap}
+@media(min-width:1500px){.ptp{max-width:380px}}
+.ptpg{display:none}.ptp{max-width:190px}
+@media(max-width:1279px){
+ .ptbl .ptpc{display:none}.ptpg{display:block;margin-top:2px}
+ .ptp{max-width:140px}.pth img,.pth .ph{width:24px;height:24px}
+ .pta{flex-wrap:wrap;max-width:150px;margin-left:auto}.pta .btn{padding:3px 8px}
+ .ptbl{font-size:12.5px}
+}
+.pte{max-width:130px}
+.pta .ps{display:none}
+@media(max-width:1279px){.pta{flex-wrap:nowrap;max-width:none}.pta .pl{display:none}.pta .ps{display:inline}.pta [data-a="ok"]{min-width:32px;font-size:14px}}
+@media(max-width:1100px){.ptn{display:none}.ptp{max-width:none}}
+/* «Lo que te deben las empresas de envío» (Contra entrega): filas ordenadas */
+#pendList .card .rw{display:flex;gap:10px;align-items:center;justify-content:space-between;background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:6px 0;margin:0}
+#pendList .card .rw:last-child{border-bottom:0}#pendList .card .rw .ti{flex:1;min-width:0}#pendList .card .rw .ti small{display:block;color:var(--mute);font-size:12px}#pendList .card .rw .am2{text-align:right;white-space:nowrap}
+@media(max-width:1100px){.ptbl{font-size:12px}.ptbl td,.ptbl th{padding-left:6px;padding-right:6px}.pte{max-width:100px}.ptbl td:has(.pte){min-width:0}.pte .bd,.ptbl .bd{font-size:10.5px;padding:2px 6px}.ptbl td.m small{display:none}}
+@media(max-width:1100px){.pte .bd{white-space:normal;line-height:1.2}}

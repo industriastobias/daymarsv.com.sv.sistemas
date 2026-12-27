@@ -633,7 +633,39 @@ function pintarPend(){
  const liqs=t==="cod"?pe.filter(v=>v.entregado_en):[],porE={};liqs.forEach(v=>{const k=(v.empresa_envio||"").trim()||"Sin empresa indicada",o=porE[k]||(porE[k]={n:0,t:0,d:v.entregado_en});o.n++;o.t+=+v.total||0;if(v.entregado_en<o.d)o.d=v.entregado_en});
  const resumenE=liqs.length?`<div class="card" style="margin-bottom:10px"><b>Lo que te deben las empresas de envío</b><div style="margin-top:6px">${Object.keys(porE).sort((a,b)=>porE[b].t-porE[a].t).map(k=>{const o=porE[k],dias=Math.max(0,Math.floor((Date.now()-new Date(o.d))/864e5));return `<div class="rw"><div class="ti"><b>${esc(k)}</b><small>${o.n} paquete${o.n===1?"":"s"} entregado${o.n===1?"":"s"} · el más antiguo hace ${dias} día${dias===1?"":"s"}</small></div><div class="am2"><b style="color:${dias>=15?"var(--bad)":"inherit"}">${$$(o.t)}</b></div></div>`}).join("")}<div class="rw"><div class="ti"><b>Total por liquidar</b></div><div class="am2"><b>${$$(liqs.reduce((s,v)=>s+(+v.total||0),0))}</b></div></div></div></div>`:"";
  const filtro=resumenE+(t==="cod"&&pe.some(v=>v.entregado_en)?`<div class="seg2" style="margin-bottom:8px">${[["todos","Todos"],["ent","Por entregar"],["liq","Entregados · por liquidar"]].map(x=>`<button type="button" data-pf="${x[0]}" class="${fl===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>`:"");
- $("pendList").innerHTML=filtro+(lista.length?lista.map(cardPend).join(""):`<div class="empty card">${{cod:"No hay pedidos contra entrega pendientes",entrega_pendiente:"No hay ventas pendientes de entrega",cobro_pendiente:"No hay ventas pendientes de cobro"}[t]}</div>`)}
+ const ancho=pendAncho(),L2=ancho?lista.filter(pendBusca):lista;S.pendVis=L2;
+ $("pendList").innerHTML=filtro+(!lista.length?`<div class="empty card">${{cod:"No hay pedidos contra entrega pendientes",entrega_pendiente:"No hay ventas pendientes de entrega",cobro_pendiente:"No hay ventas pendientes de cobro"}[t]}</div>`
+  :ancho?(L2.length?tablaPend(t,L2):`<div class="empty card">No hay resultados</div>`):lista.map(cardPend).join(""))}
+/* Pendientes en computadora/tablet: tabla tipo Excel (opción A, elegida por el dueño el 27 dic 2026). En celular siguen las tarjetas. */
+const pendMQ=matchMedia("(min-width:800px)"),pendAncho=()=>pendMQ.matches;
+const pendBusca=v=>{const q=norm(($("pendQ")&&$("pendQ").value||"").trim());if(!q)return true;
+ return norm([v.cliente_nombre,v.codigo,numPed(v.codigo),v.empresa_envio].concat((v.venta_items||[]).map(i=>itName(i)+" "+itCode(i)+" "+itBar(i))).join(" ")).includes(q)};
+const pendCols=t=>t==="cobro_pendiente"?[["Total","subtotal"],["Abonado","abonado","g"],["Pendiente","pendiente_monto","o"]]
+ :[["Subtotal","subtotal"],["Envío","envio"],["Comisión","comision_monto"]].concat(t==="cod"?[["Seguro","seguro"]]:[]).concat([["Total a cobrar","total","k"]]);
+function tablaPend(t,L){
+ const C=pendCols(t);
+ return `<div class="ptw"><table class="ptbl"><thead><tr><th>Fecha</th><th>Cliente</th><th>Productos</th><th class="ptpc">Pago</th>${C.map(c=>`<th class="r">${c[0]}</th>`).join("")}<th>Estado</th><th class="r">Acciones</th></tr></thead><tbody>${L.map(v=>filaPend(v,C)).join("")}</tbody></table></div>`}
+function filaPend(v,C){
+ const pen=v.estado==="pendiente",t=v.tipo,its=v.venta_items||[];
+ const th=its.slice(0,3).map(i=>itImg(i)?`<img src="${esc(itImg(i))}" alt="" loading="lazy" data-img="${esc(itImg(i))}">`:`<span class="ph">${inicial(itName(i))}</span>`).join("");
+ const pr=its.map(i=>(i.cantidad>1?i.cantidad+"× ":"")+esc(itName(i))).join(", "),tit=its.map(i=>i.cantidad+"× "+itName(i)+(itCode(i)?" · "+itCode(i):"")).join("\n");
+ const est=(pen&&v.seguimiento&&SEGV[v.seguimiento]?`<span class="bd bl2">${SEGV[v.seguimiento]}</span>`:"")+`<span class="bd ${pen?"wa":"ok"}">${pen?(t==="cod"&&v.entregado_en?"Entregado · por liquidar":"Pendiente"):COMPLETADO[t]}</span>`;
+ const okTxt=t==="cobro_pendiente"?"Pago completo":t==="cod"&&v.entregado_en?"Confirmar liquidación":t==="cod"?"Confirmar cobro":"Confirmar entrega";
+ const ac=!pen?`<span class="m">—</span>`:(t==="cobro_pendiente"?`<button class="btn" data-a="abono" data-v="${v.id}">Abonar</button><button class="btn g" data-a="ok" data-v="${v.id}" title="${okTxt}"><span class="pl">${okTxt}</span><span class="ps">✓</span></button>`:`<button class="btn" data-a="ok" data-v="${v.id}" title="${okTxt}"><span class="pl">${okTxt}</span><span class="ps">✓</span></button>`)+`<button class="btn g" data-a="opc" data-v="${v.id}" title="Opciones" aria-label="Opciones">⋯</button>`;
+ return `<tr class="${pen?"":"dn"}"><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td><b>${esc(v.cliente_nombre||"—")}</b><span class="ptpg">${pagoBd(v.metodo_pago)}</span>${t==="cod"&&v.entregado_en&&v.empresa_envio?`<small>📦 ${esc(v.empresa_envio)}</small>`:""}</td>
+  <td><div class="ptp" title="${esc(tit)}"><span class="pth">${th}</span><span class="ptn">${pr||"—"}</span></div></td><td class="ptpc">${pagoBd(v.metodo_pago)}</td>
+  ${C.map(c=>`<td class="r ${c[2]||""}">${c[2]==="o"||c[2]==="k"?`<b>${$$(v[c[1]])}</b>`:$$(v[c[1]])}</td>`).join("")}<td><div class="pte">${est}</div></td><td class="r"><div class="pta">${ac}</div></td></tr>`}
+async function excelPend(){
+ const L=S.pendVis||[],t=S.pt,C=pendCols(t);if(!L.length){toast("No hay pedidos para exportar.");return}
+ await espera(async()=>{await lib("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
+  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet(TIPO[t]?TIPO[t][0]:"Pendientes");
+  ws.columns=[["Fecha",20],["Cliente",24],["Productos",44],["Pago",16]].concat(C.map(c=>[c[0],14])).concat([["Estado",22],["N.º de pedido",14]]).map(c=>({header:c[0],width:c[1]}));
+  const h=ws.getRow(1);h.font={bold:true,color:{argb:"FFFFFFFF"}};h.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF6B2D3E"}};h.height=22;h.alignment={vertical:"middle"};
+  L.forEach(v=>{const pen=v.estado==="pendiente";ws.addRow([fdate(v.created_at)+" "+ftime(v.created_at),v.cliente_nombre||"",(v.venta_items||[]).map(i=>i.cantidad+"× "+itName(i)).join(", "),pagoTxt(v)].concat(C.map(c=>+v[c[1]]||0)).concat([(pen&&v.seguimiento&&SEGV[v.seguimiento]?SEGV[v.seguimiento]+" · ":"")+(pen?(t==="cod"&&v.entregado_en?"Entregado · por liquidar":"Pendiente"):COMPLETADO[t]),numPed(v.codigo)||""]))});
+  C.forEach((c,i)=>ws.getColumn(5+i).numFmt='"$"#,##0.00');ws.views=[{state:"frozen",ySplit:1}];
+  const tr=ws.addRow(["Total","","",""].concat(C.map(c=>r2(L.filter(v=>v.estado==="pendiente").reduce((s,v)=>s+(+v[c[1]]||0),0)))));tr.font={bold:true};
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  a.download="pendientes-"+t.replace("_","-")+"-"+ymd(new Date())+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast("Excel generado")},"Generando Excel…")}
 const SEGV={preparacion:"En preparación",listo:"Listo para retirar",envio:"En camino",entregado_pago:"Se lo llevó · debe"};
 const TIENDA_URL="https://industriastobias.github.io/klohesvtiendaonline/";
 /* Número de pedido para el cliente: solo números (por dentro se guarda «DY-123456», la tienda acepta los 6 números) */
@@ -1633,6 +1665,8 @@ $("invList").addEventListener("click",e=>{
 $("bnav").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b)tab(b.dataset.p)});
 $("pendList").addEventListener("click",e=>{const f=e.target.closest("[data-pf]");if(f){S.pf=f.dataset.pf;pintarPend()}});
 $("segPend").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){S.pt=b.dataset.s;pintarPend()}});
+$("pendQ").addEventListener("input",(()=>{let tm;return()=>{clearTimeout(tm);tm=setTimeout(pintarPend,200)}})());$("pendXls").onclick=excelPend;
+pendMQ.addEventListener("change",()=>{try{if(S.pend)pintarPend()}catch(e){}});
 $("pendList").addEventListener("click",e=>{
  const img=e.target.closest("[data-img]");if(img){verImagen(img.dataset.img);return}
  const bar=e.target.closest("[data-bar]");if(bar){verBarras(bar.dataset.bar);return}
