@@ -44,7 +44,9 @@ function pintar(){
  $("kC").innerHTML='<option value="">Todas</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join("");$("kC").value=cats.includes(cur)?cur:"";
  $("kB").checked=barras;
  const L=filtrados(),V=L.slice(0,lim);
- $("kK").innerHTML=`<div><span>Productos</span><b>${P.length}</b></div><div><span>Con stock</span><b>${P.filter(p=>p.stk>0).length}</b></div><div><span>Con foto</span><b>${P.filter(p=>p.fotos.length).length}</b></div><div><span>Categorías</span><b>${cats.length}</b></div><div><span>En esta vista</span><b>${L.length}</b></div>`;
+ $("kK").innerHTML=`<b>${P.length}</b> productos · <b>${P.filter(p=>p.stk>0).length}</b> con stock · <b>${cats.length}</b> categorías${L.length!==P.length?` · <b>${L.length}</b> en esta vista`:""}`;
+ const kc=$("kC").value;$("kCc").innerHTML=`<button type="button" data-c=""${kc?"":' class="on"'}>Todas</button>`+cats.map(c=>`<button type="button" data-c="${esc(c)}"${c===kc?' class="on"':""}>${esc(c)}</button>`).join("");
+ $("kSc").querySelectorAll("[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===$("kS").value));$("kBl").classList.toggle("on",barras);$("kO").parentNode.classList.toggle("on",$("kO").value!=="cat");
  $("kL").innerHTML=V.length?V.map(tarjeta).join(""):`<div class="empty card" style="grid-column:1/-1">${P.length?"Ningún producto coincide con los filtros.":"Aún no hay productos en el inventario."}</div>`;
  $("kMas").classList.toggle("hidden",L.length<=lim);$("kMas").textContent=`Ver más (${L.length-lim})`;
  if(barras&&window.JsBarcode)$("kL").querySelectorAll("svg.bc").forEach(s=>{try{JsBarcode(s,s.dataset.c,{format:"CODE128",width:1.4,height:34,displayValue:true,fontSize:11,margin:0})}catch(e){s.remove()}})}
@@ -125,5 +127,8 @@ $("kL").addEventListener("click",e=>{const c=e.target.closest(".kc");if(!c||!e.t
 $("kQ").addEventListener("input",deb(()=>{lim=48;pintar()},200));
 $("kB").onchange=()=>{barras=$("kB").checked;LS("dms_cat_bc",barras?"1":"0");pintar()};
 $("kMas").onclick=()=>{lim+=48;pintar()};
+/* Catálogo «C · botones deslizables» (elegido por el dueño, 28 dic 2026) */
+$("kCc").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;$("kC").value=b.dataset.c;lim=48;pintar();b.scrollIntoView&&$("kCc").querySelector(".on")&&$("kCc").querySelector(".on").scrollIntoView({block:"nearest",inline:"nearest"})});
+$("kSc").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;$("kS").value=b.dataset.s;lim=48;pintar()});
 try{await espera(async()=>{await cargar();pintar();return true},"Cargando catálogo…")}catch(e){$("kL").innerHTML=`<div class="empty card" style="grid-column:1/-1">${esc(e.message)}</div>`}
 })();
