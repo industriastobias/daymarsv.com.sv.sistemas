@@ -218,6 +218,46 @@ $("iXls").onclick=()=>{const c=calc();excel("finanzas-informe",[
 
 async function refrescar(){await espera(async()=>{await cargar();return true});pintar()}
 $("aNew").onclick=()=>anotar();
+/* Cuentas de banco para transferencias · opción «C · botón 🏦» elegida por el dueño (28 dic 2026).
+   Se guardan en config_negocio.cuentas_banco; las cambia el dueño o un principal; cualquiera en Finanzas las copia. */
+const BCOL=["#1f6f43","#1d4ea8","#6B2D3E","#C9973F","#d9822b","#4a6fa5"];
+const bcol=t=>{let h=0;for(const ch of String(t||"B"))h=(h*31+ch.charCodeAt(0))>>>0;return BCOL[h%BCOL.length]};
+const txtCuenta=c=>[c.banco+(c.tipo?" · Cuenta "+c.tipo.toLowerCase():""),"N.º "+c.numero,c.titular?"A nombre de: "+c.titular:""].filter(Boolean).join("\n");
+async function copiarT(t,ok){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e2){}a.remove()}toast(ok)}
+async function leerBancos(){const {data,error}=await db.from("config_negocio").select("cuentas_banco").eq("id",1).maybeSingle();if(error)throw error;return Array.isArray(data&&data.cuentas_banco)?data.cuentas_banco:[]}
+async function guardarBancos(L){const {error}=await db.from("config_negocio").update({cuentas_banco:L}).eq("id",1);if(error)throw new Error(/cuentas_banco/.test(error.message)?"Falta actualizar la base de datos. Intenta de nuevo en unos minutos.":error.message)}
+async function bancos(){
+ let L;try{L=await leerBancos()}catch(e){toast("No se pudieron cargar las cuentas: "+e.message);return}
+ const m=modal("Cuentas para transferencia",'<div id="bkB"></div>',{foot:'<button class="btn g" id="bkAll" type="button">📋 Copiar todas</button><button class="btn bkwa" id="bkWa" type="button">WhatsApp</button>'});
+ m.el.classList.add("bkm");
+ const pinta=()=>{const vac=!L.length;
+  m.q("#bkB").innerHTML=(vac?'<p class="hint" style="margin:0 0 10px">Todavía no hay cuentas. Agrega las cuentas donde tus clientes te pueden transferir.</p>':`<p class="hint" style="margin:0 0 6px">${ESP?"Toca ⧉ para copiar el número · toca el nombre para editar":"Toca ⧉ para copiar el número"}</p>`)+
+   L.map((c,i)=>`<div class="bkr"><span class="bklg" style="background:${bcol(c.banco)}">${esc((c.banco||"B").trim()[0].toUpperCase())}</span><span class="bkt"${ESP?` data-ed="${i}" role="button" tabindex="0"`:""}><b>${esc(c.banco)}${c.tipo?" · "+esc(c.tipo):""}</b><small>${esc(c.numero)}${c.titular?" · "+esc(c.titular):""}</small></span><button class="bkcp" type="button" data-cp="${i}" title="Copiar número" aria-label="Copiar número">⧉</button></div>`).join("")+
+   (ESP?'<button class="bkadd" type="button" id="bkAdd">+ Agregar cuenta</button>':(vac?'<p class="hint">Pídele al dueño que las agregue.</p>':""));
+  m.q("#bkAll").disabled=vac;m.q("#bkWa").disabled=vac};
+ const todas=()=>"Cuentas para transferencia:\n\n"+L.map(txtCuenta).join("\n\n");
+ m.el.addEventListener("click",e=>{const cp=e.target.closest("[data-cp]");if(cp){const c=L[+cp.dataset.cp];copiarT(c.numero,"Número copiado: "+c.numero);return}
+  const ed=e.target.closest("[data-ed]");if(ed){editar(+ed.dataset.ed);return}
+  if(e.target.closest("#bkAdd"))editar(-1)});
+ m.el.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.ed!=null)editar(+e.target.dataset.ed)});
+ m.q("#bkAll").onclick=()=>copiarT(todas(),"Cuentas copiadas");
+ m.q("#bkWa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(todas()),"_blank");
+ function editar(i){const c=i>=0?L[i]:{banco:"",tipo:"Ahorro",numero:"",titular:""};
+  const f=modal(i>=0?"Editar cuenta":"Nueva cuenta de banco",`<label class="fl">Banco<input id="bkN" maxlength="60" placeholder="Nombre del banco" value="${esc(c.banco)}"></label>
+   <label class="fl">Tipo de cuenta<select id="bkT" data-nosb>${["Ahorro","Corriente","Otra"].map(t=>`<option${t===c.tipo?" selected":""}>${t}</option>`).join("")}</select></label>
+   <label class="fl">Número de cuenta<input id="bkU" maxlength="40" inputmode="numeric" autocomplete="off" value="${esc(c.numero)}"></label>
+   <label class="fl">A nombre de<input id="bkH" maxlength="80" placeholder="Titular de la cuenta" value="${esc(c.titular||"")}"></label>
+   <p class="hint">Solo el número para recibir transferencias. Nunca escribas contraseñas, PIN ni datos de tarjetas.</p>`,
+   {foot:`${i>=0?'<button class="btn g dn" id="bkDel" type="button">Eliminar</button>':""}<button class="btn g" data-x type="button">Cancelar</button><button class="btn" id="bkOk" type="button">Guardar</button>`});
+  f.el.classList.add("bkf");
+  f.q("#bkOk").onclick=async()=>{const n={banco:f.q("#bkN").value.trim(),tipo:f.q("#bkT").value,numero:f.q("#bkU").value.trim(),titular:f.q("#bkH").value.trim()};
+   if(!n.banco||!n.numero){toast("Escribe el banco y el número de cuenta");return}
+   const L2=L.slice();if(i>=0)L2[i]=n;else L2.push(n);
+   const ok=await espera(async()=>{await guardarBancos(L2);return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta guardada")}};
+  const d=f.q("#bkDel");if(d)d.onclick=async()=>{if(!await UI.confirmar("Se quitará la cuenta de "+esc(c.banco)+" de la lista.",{titulo:"Eliminar cuenta",ok:"Eliminar",peligro:true}))return;
+   const L2=L.filter((_,k)=>k!==i);const ok=await espera(async()=>{await guardarBancos(L2);return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta eliminada")}}}
+ pinta()}
+$("bBank").onclick=bancos;
 $("fBar").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;S.q=b.dataset.q;refrescar()});
 $("mSg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){S.f=b.dataset.t;lista()}});
 $("mQ").addEventListener("input",deb(lista,150));

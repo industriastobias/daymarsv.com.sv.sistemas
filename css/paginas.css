@@ -243,3 +243,18 @@ details.pan>summary{cursor:pointer;font-weight:700;color:var(--wine)}details.pan
 #dFx .fcx{width:100%;min-width:0}
 #dFx .fcx button{height:auto;border-radius:999px!important;width:auto}
 #dL>.empty{grid-column:1/-1}
+
+/* Finanzas · cuentas de banco «C · botón 🏦» y «📝» en vez de «+ Anotar» (pedido del dueño, 28 dic 2026) */
+.fs .fact .fbk,.fs .fact .fan{font-size:18px;padding:6px 12px!important;min-width:46px;justify-content:center}
+dialog.bkm .bkr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+dialog.bkm .bklg{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+dialog.bkm .bkt{flex:1;min-width:0}dialog.bkm .bkt[data-ed]{cursor:pointer}
+dialog.bkm .bkt b{display:block;font-size:14px;overflow-wrap:anywhere}dialog.bkm .bkt small{display:block;font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+dialog.bkm .bkcp{width:38px;height:38px;min-height:0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--wine);font-size:17px;cursor:pointer;flex:none;padding:0}
+:root[data-theme="dark"] dialog.bkm .bkcp{color:#F5C542}
+dialog.bkm .bkadd{display:block;width:100%;margin-top:10px;border:1.5px dashed var(--line);background:none;border-radius:12px;padding:11px;color:var(--wine);font:700 14px "DM Sans",sans-serif;cursor:pointer}
+:root[data-theme="dark"] dialog.bkm .bkadd{color:#F5C542}
+dialog.bkm .df{display:flex;gap:8px}dialog.bkm .df .btn{flex:1;justify-content:center}
+dialog.bkm .bkwa{background:#25D366;border-color:#25D366;color:#fff}
+dialog.bkf .fl{display:block;font-size:13px;font-weight:600;margin-bottom:10px}dialog.bkf .fl input,dialog.bkf .fl select{display:block;width:100%;margin-top:4px}
+dialog.bkf .dn{color:var(--bad);margin-right:auto}
