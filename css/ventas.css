@@ -47,3 +47,7 @@ main .fl .sb{min-height:34px;height:34px;padding:4px 10px;font-size:13.5px}
 @media(max-width:1050px){.vtp{max-width:130px}.vtb td:nth-child(6),.vtb th:nth-child(6){display:none}}
 @media(max-width:1100px){.vtb td.t-bl{white-space:normal;max-width:120px;line-height:1.25}.vtp span:last-child{display:none}.vtp{max-width:none}.vtb td,.vtb th{padding-left:7px;padding-right:7px}}
 @media(min-width:800px){#vK{flex-wrap:nowrap!important}#vK>div{flex:1 1 0!important;max-width:210px;min-width:0!important}main .fl{grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))!important}main .fl .full{grid-column:auto!important}}
+/* Ventana «Venta #N»: Cerrar · Devolver o cambiar · Copiar imagen en una sola línea (pedido del dueño, 28 dic 2026) */
+dialog.vdm .df{display:flex;flex-wrap:nowrap;gap:6px;justify-content:flex-end}
+dialog.vdm .df>.btn{flex:0 1 auto;min-width:0;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+@media(max-width:600px){dialog.vdm .df>.btn{flex:1 1 auto;padding:0 8px;font-size:12.5px;min-height:40px}dialog.vdm .df>[data-x]{flex:0 0 auto}}
