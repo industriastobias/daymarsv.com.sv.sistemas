@@ -4,9 +4,10 @@
 (function(){
 "use strict";
 const W="https://daymar-envios.daymarsv.workers.dev";
+let MINCOD=20;
 const TAM=[["p","Pequeño","bolsita · 0.5 kg",{length:20,width:15,height:8,weight:0.5}],["m","Mediano","caja · 1.5 kg",{length:30,width:20,height:12,weight:1.5}],["g","Grande","caja · 4 kg",{length:40,width:30,height:20,weight:4}]];
 const ESTADO={"-1":"Creado en sistema",1:"Registrado",2:"Recolectado",3:"En ruta a destino",4:"Entregado",5:"Guía cancelada",6:"Problemas en gestión",7:"Finalizada con problemas",8:"No entregado",9:"Devuelto en bodega",10:"No recolectado",11:"Ubicado en locker"};
-const ENTREGA={"next-day":"Mañana","same-day":"Hoy mismo"};
+const ENTREGA={"next-day":1,"same-day":0};
 window.BOXFUL=function(H){
  const {modal,espera,rpc,toast,esc,$$,db}=H,nom=H.nom||(x=>x||""),fdate=H.fdate||(x=>x);
  async function api(ruta,metodo,cuerpo){
@@ -17,6 +18,8 @@ window.BOXFUL=function(H){
  const tel8=x=>{let d=String(x||"").replace(/\D/g,"");if(d.length===11&&d.startsWith("503"))d=d.slice(3);return d};
  const wa=(tel,txt)=>{const d=tel8(tel);return "https://wa.me/"+(d.length===8?"503"+d:d)+"?text="+encodeURIComponent(txt)};
  const msg=(nombre,e)=>`Hola${nombre?" "+nom(nombre).split(" ")[0]:""}, tu pedido de DAYMARSV ya tiene guía de envío${e.courier?" con "+e.courier:""}. Número de guía: ${e.guia}.${e.tracking_url?" Puedes rastrearlo aquí: "+e.tracking_url:""}`;
+ /* «next-day» = al día siguiente de recoger (no de hoy); se salta el domingo */
+ const entregaAprox=(f,t)=>{const n=ENTREGA[t];if(n===undefined||!f)return t||"—";const d=new Date(f+"T12:00:00");d.setDate(d.getDate()+n);if(d.getDay()===0)d.setDate(d.getDate()+1);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()};
  const pasos=n=>`<div class="bxs">${["1 · Cliente","2 · Paquetería","3 · Listo"].map((t,i)=>`<div class="${i+1===n?"on":i+1<n?"ok":""}">${t}</div>`).join("")}</div>`;
  const logo=c=>c.logo?`<img class="bxl" src="${esc(c.logo)}" alt="" loading="lazy">`:`<span class="bxl">${esc((c.name||"?")[0])}</span>`;
 
@@ -28,7 +31,7 @@ window.BOXFUL=function(H){
   const ES=ini.es,partes=nom(v.cliente_nombre||cli.nombre||"").split(" ");
   const st={paso:1,nombre:partes[0]||"",apellido:partes.slice(1).join(" "),tel:tel8(cli.telefono),correo:cli.correo||"",dep:"",mun:"",dir:cli.direccion||"",ref:"",ind:"",
    tam:"p",cont:(v.venta_items||[]).map(i=>i.nombre||(i.productos&&i.productos.nombre)||"").filter(Boolean).join(", ").slice(0,90)||"Accesorios",fragil:false,
-   cod:v.tipo==="cod",codM:+(v.total||0),rec:ini.di[0].id,fecha:"",cour:null,C:[]};
+   cod:v.tipo==="cod"&&+(v.total||0)>=MINCOD,codM:+(v.total||0),rec:ini.di[0].id,fecha:"",cour:null,C:[]};
   const man=new Date(Date.now()+864e5);st.fecha=man.getFullYear()+"-"+String(man.getMonth()+1).padStart(2,"0")+"-"+String(man.getDate()).padStart(2,"0");
   const ciudades=d=>{const s=ES.find(x=>x.id===d);return s?(s.Cities||s.cities||[]):[]};
   const m=modal("Crear guía Boxful",`<div id="bxB"></div>`,{big:true,fijo:true,foot:`<div id="bxF" style="display:flex;gap:8px;width:100%"></div>`});m.el.classList.add("bxm");
@@ -47,7 +50,7 @@ window.BOXFUL=function(H){
     <label for="bxI">Indicaciones para el repartidor <small>(opcional)</small></label><input id="bxI" maxlength="150" value="${esc(st.ind)}" placeholder="Ej. casa color verde, portón negro">
     <div class="bxsec">Paquete</div><div class="bxtam" id="bxTm">${TAM.map(t=>`<button type="button" data-tam="${t[0]}" class="${st.tam===t[0]?"on":""}">${t[1]}<small>${t[2]}</small></button>`).join("")}</div>
     <div class="bx2"><div><label for="bxCo">Contenido</label><input id="bxCo" maxlength="100" value="${esc(st.cont)}"></div><div><label class="bxck"><input type="checkbox" id="bxFr"${st.fragil?" checked":""}> Es frágil</label></div></div>
-    <label class="bxtog"><span><b>Cobrar al entregar</b><small>El repartidor le cobra al cliente</small></span><input type="checkbox" id="bxCod"${st.cod?" checked":""}></label>
+    <label class="bxtog"><span><b>Cobrar al entregar</b><small>El repartidor le cobra al cliente (mínimo $${MINCOD.toFixed(2)})</small></span><input type="checkbox" id="bxCod"${st.cod?" checked":""}></label>
     <div id="bxCW" class="${st.cod?"":"hidden"}"><label for="bxCM">Monto a cobrar</label><div class="ig"><span>$</span><input id="bxCM" type="number" min="0" step="0.01" inputmode="decimal" value="${st.codM?st.codM.toFixed(2):""}"></div></div>
     <div class="bxsec">Recolección</div><div class="bx2"><div><label for="bxRe">Recogen en</label><select id="bxRe">${ini.di.map(a=>`<option value="${esc(a.id)}"${a.id===st.rec?" selected":""}>${esc(a.address||"Dirección guardada")}</option>`).join("")}</select></div><div><label for="bxFe">Fecha</label><input id="bxFe" type="date" value="${esc(st.fecha)}"></div></div>
     <div class="err2" id="bxE" role="alert"></div>`;
@@ -63,6 +66,7 @@ window.BOXFUL=function(H){
     if(!st.dep||!st.mun)return err("Elige el departamento y el municipio.");
     if(!st.dir||!st.ref)return err("Escribe la dirección y un punto de referencia.");
     if(st.cod&&!(st.codM>0))return err("Escribe cuánto debe cobrar el repartidor.");
+    if(st.cod&&st.codM<MINCOD)return err("Boxful solo permite cobrar al entregar desde $"+MINCOD.toFixed(2)+". Quita «Cobrar al entregar» o cobra al cliente por otro medio.");
     if(!st.fecha)return err("Elige la fecha de recolección.");
     const ra=ini.di.find(a=>a.id===st.rec);
     const q=await espera(()=>api("/cotizar","POST",{recollectionCityId:ra&&ra.cityId,customerCityId:st.mun}),"Buscando paqueterías…");if(!q)return;
@@ -74,7 +78,7 @@ window.BOXFUL=function(H){
    const c=st.C.find(x=>x.id===st.cour)||st.C[0],env=+c.clientPrice||0,com=st.cod?(+c.clientCodComission||0):0;
    B.innerHTML=pasos(2)+`<div class="bxcli"><span class="bxav">${esc((st.nombre[0]||"?")+(st.apellido[0]||"")).toUpperCase()}</span><span><b>${esc(nom(st.nombre+" "+st.apellido))}</b><small>${st.cod?"Cobrar al entregar "+$$(st.codM):"Sin cobro al entregar"}</small></span></div>
     <p class="bxdst">${esc(mun)}, ${esc(dep)} · ${esc(st.dir)} · <button type="button" class="lnk" id="bxCam">Cambiar</button></p>
-    <div class="bxsec">¿Con quién lo mandas?</div><div id="bxCL">${st.C.map(x=>`<button type="button" class="bxc${x.id===c.id?" on":""}" data-c="${esc(x.id)}"><span class="bxr"></span>${logo(x)}<span class="bxct"><b>${esc(x.name||"Paquetería")}</b><small>Entrega: ${esc(ENTREGA[x.deliveryType]||x.deliveryType||"—")}${x.isPricePromotion?" · promoción":""}</small></span><span class="bxcp"><b>${$$(x.clientPrice)}</b>${st.cod&&x.clientCodComission!=null?`<small>Comisión ${$$(x.clientCodComission)}</small>`:""}</span></button>`).join("")}</div>
+    <div class="bxsec">¿Con quién lo mandas?</div><div id="bxCL">${st.C.map(x=>`<button type="button" class="bxc${x.id===c.id?" on":""}" data-c="${esc(x.id)}"><span class="bxr"></span>${logo(x)}<span class="bxct"><b>${esc(x.name||"Paquetería")}</b><small>Entrega aprox. ${esc(entregaAprox(st.fecha,x.deliveryType))}${x.isPricePromotion?" · promoción":""}</small></span><span class="bxcp"><b>${$$(x.clientPrice)}</b>${st.cod&&x.clientCodComission!=null?`<small>Comisión ${$$(x.clientCodComission)}</small>`:""}</span></button>`).join("")}</div>
     <div class="bxsec">Resumen</div><div class="bxt"><span>Envío (${esc(c.name||"")})</span><span>${$$(env)}</span></div>${st.cod?`<div class="bxt"><span>Comisión por cobrar al entregar</span><span>${$$(com)}</span></div>`:""}
     <div class="bxt g"><span>Te cuesta</span><span>${$$(env+com)}</span></div>${st.cod?`<p class="hint" style="margin:6px 0 0">La paquetería le cobra ${$$(st.codM)} al cliente y te lo deposita.</p>`:""}<div class="err2" id="bxE" role="alert"></div>`;
    F.innerHTML=`<button class="btn g" type="button" id="bxAtr" style="flex:1">‹ Atrás</button><button class="btn" type="button" id="bxOk" style="flex:1">Crear guía</button>`;
@@ -88,8 +92,12 @@ window.BOXFUL=function(H){
      cod:st.cod,codAmount:st.cod?Math.round(st.codM*100)/100:0,customerName:st.nombre,customerLastname:st.apellido,customerEmail:st.correo||ctx.correoNegocio,
      customerPhone:st.tel,customerPhoneAreaCode:"+503",customerAddress:st.dir,customerState:st.dep,customerCity:st.mun,customerAddressReferencePoint:st.ref,
      instructions:st.ind||st.ref,customerAddressLatitude:lat,customerAddressLongitude:lng};
-    const r=await espera(async()=>{const d=await api("/guia","POST",body),s=d.shipmentData||{};if(!s.shipmentNumber)throw new Error("Boxful no devolvió el número de guía.");
-     const e={guia:String(s.shipmentNumber),shipment_id:s.id||null,courier:s.courierName||c.name||null,courier_id:c.id,costo:env,comision:com,cod:st.cod,cod_monto:st.cod?st.codM:0,
+    const r=await espera(async()=>{let d;try{d=await api("/guia","POST",body)}catch(x){const mm=/mínimo requerido \((\d+(?:\.\d+)?)\)/.exec(x.message);if(mm){MINCOD=+mm[1];throw new Error("Boxful solo permite cobrar al entregar desde $"+MINCOD.toFixed(2)+". Regresa y quita «Cobrar al entregar» o sube el monto.")}throw x}
+     let s=d.shipmentData||d.shipment||(d.data&&(d.data.shipmentData||d.data.shipment||d.data))||d;if(Array.isArray(s))s=s[0]||{};
+     let num=s.shipmentNumber||s.shipment_number||s.trackingNumber||s.guideNumber||s.number;const sid=s.id||s._id||s.shipmentId||null;
+     if(!num&&sid){try{const g=await api("/guia/"+encodeURIComponent(sid)),gs=g.shipmentData||g.shipment||g.data||g;num=gs.shipmentNumber||gs.trackingNumber||gs.number;s=Object.assign({},gs,s)}catch(x){}}
+     if(!num&&!sid)throw new Error("Boxful no devolvió el número de guía. Revisa en el panel de Boxful si la guía se creó antes de intentar otra vez.");
+     const e={guia:String(num||sid),sin_numero:!num,shipment_id:sid,courier:s.courierName||c.name||null,courier_id:c.id,costo:env,comision:com,cod:st.cod,cod_monto:st.cod?st.codM:0,
       label_url:s.labelUrl||null,tracking_url:s.trackingUrl||null,estado:s.statusDescription||"Creado en sistema",estado_codigo:-1,entorno:d.entorno||"prueba",
       cliente_nombre:nom(st.nombre+" "+st.apellido),destino:mun+", "+dep,datos:{tel:st.tel,dir:st.dir,ref:st.ref,tam:st.tam}};
      try{await rpc("guardar_envio",{p_venta:v.id||null,p:e})}catch(x){e.noGuardada=x.message}
@@ -97,7 +105,7 @@ window.BOXFUL=function(H){
     if(!r)return;st.paso=3;p3(r);if(ctx.onSaved)try{ctx.onSaved(r)}catch(x){}}}
   function p3(e){
    B.innerHTML=pasos(3)+`<div class="bxok"><span class="bxck2">✓</span><small>Guía ${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><small>${esc(e.estado||"")} · recolección ${esc(fdate(st.fecha))}</small></div>
-    ${e.noGuardada?`<p class="err2">La guía se creó en Boxful, pero no se pudo guardar en el sistema: ${esc(e.noGuardada)}. Anota el número.</p>`:""}
+    ${e.sin_numero?`<p class="hint" style="text-align:center">Boxful creó la guía pero todavía no le asigna número. Búscala en el panel de Boxful.</p>`:""}${e.noGuardada?`<p class="err2">La guía se creó en Boxful, pero no se pudo guardar en el sistema: ${esc(e.noGuardada)}. Anota el número.</p>`:""}
     <div class="bxa">${e.label_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.label_url)}">🖨 Etiqueta</a>`:""}${e.tracking_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.tracking_url)}">📍 Rastrear</a>`:""}<a class="btn g" target="_blank" rel="noopener" href="${esc(wa(st.tel,msg(st.nombre,e)))}">💬 WhatsApp</a><button class="btn g" type="button" id="bxCp">Copiar guía</button></div>`;
    F.innerHTML=`<button class="btn" type="button" data-x style="flex:1">Listo</button>`;
    m.q("#bxCp").onclick=async()=>{try{await navigator.clipboard.writeText(e.guia);toast("Guía copiada: "+e.guia)}catch(x){toast(e.guia)}}}

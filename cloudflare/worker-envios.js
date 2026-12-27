@@ -107,7 +107,11 @@ export default {
         const b = await req.json().catch(() => null);
         if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ error: 'Datos de la guía inválidos.' }, 400, c);
         delete b._params; delete b._radioTexts;
-        return json(Object.assign(await bx(env, 'POST', '/shipment', b), { entorno: entorno(env) }), 200, c);
+        const d = await bx(env, 'POST', '/shipment', b);
+        /* Forma de la respuesta (solo nombres de campos, sin datos del cliente) para revisar si Boxful cambia su formato */
+        const sd = d && (d.shipmentData || d.shipment || d.data);
+        console.log(JSON.stringify({ guia_creada: true, campos: Object.keys(d || {}), campos_envio: sd && typeof sd === 'object' ? Object.keys(sd) : null, numero: sd && (sd.shipmentNumber || null) }));
+        return json(Object.assign(d, { entorno: entorno(env) }), 200, c);
       }
       let m;
       if (req.method === 'GET' && (m = p.match(/^\/guia\/([^/]+)$/)) && ID.test(m[1])) return json(await bx(env, 'GET', '/shipment/' + m[1]), 200, c);
