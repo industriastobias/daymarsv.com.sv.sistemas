@@ -268,3 +268,10 @@ dialog.bkf .bklb{width:64px;height:64px;min-height:0;border-radius:14px;border:1
 dialog.bkf .bklb img{width:100%;height:100%;object-fit:contain;display:block}
 dialog.bkf .bkq{border:0;background:none;color:var(--bad);font:600 12px "DM Sans",sans-serif;padding:2px 0;min-height:0;cursor:pointer}
 dialog.bkf .bkcl{display:flex!important;align-items:center;justify-content:space-between;gap:10px}dialog.bkf .bkcl input[type=color]{width:64px!important;height:38px;padding:2px;margin:0!important;border-radius:10px;flex:none}
+/* Cuentas para transferencia: botones solo con íconos y «+» discreto (pedido del dueño, 28 dic 2026) */
+dialog.bkm .df{display:flex;align-items:center;gap:8px}dialog.bkm .bksp{flex:1}
+dialog.bkm .bkic{width:46px;height:46px;min-height:0;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px;display:grid;place-items:center;cursor:pointer;color:var(--ink);flex:none}
+dialog.bkm .bkic:disabled{opacity:.45;cursor:default}
+dialog.bkm .bkic.bkwa{background:#25D366;border-color:#25D366;color:#fff}
+dialog.bkm .bkplus{border-radius:50%;width:40px;height:40px;font:400 26px/1 "DM Sans",sans-serif;color:var(--wine)}
+:root[data-theme="dark"] dialog.bkm .bkplus{color:#F5C542}
