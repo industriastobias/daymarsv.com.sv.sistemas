@@ -97,14 +97,14 @@ window.BOXFUL=function(H){
      let num=s.shipmentNumber||s.shipment_number||s.trackingNumber||s.guideNumber||s.number;const sid=s.id||s._id||s.shipmentId||null;
      if(!num&&sid){try{const g=await api("/guia/"+encodeURIComponent(sid)),gs=g.shipmentData||g.shipment||g.data||g;num=gs.shipmentNumber||gs.trackingNumber||gs.number;s=Object.assign({},gs,s)}catch(x){}}
      if(!num&&!sid)throw new Error("Boxful no devolvió el número de guía. Revisa en el panel de Boxful si la guía se creó antes de intentar otra vez.");
-     const e={guia:String(num||sid),sin_numero:!num,shipment_id:sid,courier:s.courierName||c.name||null,courier_id:c.id,costo:env,comision:com,cod:st.cod,cod_monto:st.cod?st.codM:0,
+     const e={guia:String(num||sid),sin_numero:!num,shipment_id:sid,courier:s.courierName||(s.Courier&&(s.Courier.name||s.Courier.courierName))||c.name||null,courier_id:c.id,costo:env,comision:com,cod:st.cod,cod_monto:st.cod?st.codM:0,
       label_url:s.labelUrl||null,tracking_url:s.trackingUrl||null,estado:s.statusDescription||"Creado en sistema",estado_codigo:-1,entorno:d.entorno||"prueba",
-      cliente_nombre:nom(st.nombre+" "+st.apellido),destino:mun+", "+dep,datos:{tel:st.tel,dir:st.dir,ref:st.ref,tam:st.tam}};
+      cliente_nombre:nom(st.nombre+" "+st.apellido),destino:mun+", "+dep,datos:Object.assign({tel:st.tel,dir:st.dir,ref:st.ref,tam:st.tam},num?{}:{sin_numero:true})};
      try{await rpc("guardar_envio",{p_venta:v.id||null,p:e})}catch(x){e.noGuardada=x.message}
      return e},"Creando la guía…");
     if(!r)return;st.paso=3;p3(r);if(ctx.onSaved)try{ctx.onSaved(r)}catch(x){}}}
   function p3(e){
-   B.innerHTML=pasos(3)+`<div class="bxok"><span class="bxck2">✓</span><small>Guía ${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><small>${esc(e.estado||"")} · recolección ${esc(fdate(st.fecha))}</small></div>
+   B.innerHTML=pasos(3)+`<div class="bxok"><span class="bxck2">✓</span><small>Guía ${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${e.sin_numero?"Sin número aún":esc(e.guia)}</b><small>${esc(e.estado||"")} · recolección ${esc(fdate(st.fecha))}</small></div>
     ${e.sin_numero?`<p class="hint" style="text-align:center">Boxful creó la guía pero todavía no le asigna número. Búscala en el panel de Boxful.</p>`:""}${e.noGuardada?`<p class="err2">La guía se creó en Boxful, pero no se pudo guardar en el sistema: ${esc(e.noGuardada)}. Anota el número.</p>`:""}
     <div class="bxa">${e.label_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.label_url)}">🖨 Etiqueta</a>`:""}${e.tracking_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.tracking_url)}">📍 Rastrear</a>`:""}<a class="btn g" target="_blank" rel="noopener" href="${esc(wa(st.tel,msg(st.nombre,e)))}">💬 WhatsApp</a><button class="btn g" type="button" id="bxCp">Copiar guía</button></div>`;
    F.innerHTML=`<button class="btn" type="button" data-x style="flex:1">Listo</button>`;
@@ -133,12 +133,18 @@ window.BOXFUL=function(H){
 
  async function ver(e,ctx){
   ctx=ctx||{};let tr=null;
-  try{tr=await espera(()=>api("/rastreo/"+encodeURIComponent(e.guia)),"Consultando la guía…")}catch(x){}
+  /* Guía guardada sin número (Boxful aún no lo asignaba): se intenta completar */
+  const sinNum=!!(e.datos&&e.datos.sin_numero)||(e.shipment_id&&e.guia===e.shipment_id);
+  if(sinNum&&e.shipment_id){try{const g=await espera(()=>api("/guia/"+encodeURIComponent(e.shipment_id)),"Consultando la guía…"),gs=(g&&(g.shipment||g.shipmentData||g.data))||g||{};
+   if(gs.shipmentNumber){const u={guia:String(gs.shipmentNumber),label_url:gs.labelUrl||"",tracking_url:gs.trackingUrl||"",courier:gs.courierName||(gs.Courier&&gs.Courier.name)||""};
+    try{await rpc("envio_actualizar",{p_id:e.id,p:u})}catch(x){}e.guia=u.guia;e.label_url=u.label_url||e.label_url;e.tracking_url=u.tracking_url||e.tracking_url;if(e.datos)delete e.datos.sin_numero}}catch(x){}}
+  const aun=!!(e.datos&&e.datos.sin_numero)||(e.shipment_id&&e.guia===e.shipment_id);
+  if(!aun)try{tr=await espera(()=>api("/rastreo/"+encodeURIComponent(e.guia)),"Consultando la guía…")}catch(x){}
   const s=tr&&tr.shipment;
   if(s&&s.status!=null&&(String(s.status)!==String(e.estado_codigo))){const d=ESTADO[s.status]||((s.statusHistory||[]).slice(-1)[0]||{}).statusDescription||e.estado;e.estado=d;e.estado_codigo=+s.status;try{await rpc("envio_estado",{p_id:e.id,p_estado:d,p_codigo:+s.status})}catch(x){}}
   const hi=(s&&s.statusHistory||[]).map(h=>`<div class="bxh"><i></i><span>${esc(h.statusDescription||ESTADO[h.status]||"")}</span><small>${esc(fdate(h.date||h.createdAt))}</small></div>`).join("");
   const url=e.tracking_url||(s&&s.trackingUrl)||"";
-  modal("Guía "+esc(e.guia),`<div class="bxok"><small>${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><span class="bd ${+e.estado_codigo===4?"ok":[5,6,7,8,9,10].includes(+e.estado_codigo)?"or":"bl2"}">${esc(e.estado||"Creado en sistema")}</span></div>
+  modal("Guía "+esc(e.guia),`<div class="bxok"><small>${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><span class="bd ${+e.estado_codigo===4?"ok":[5,6,7,8,9,10].includes(+e.estado_codigo)?"or":"bl2"}">${esc(e.estado||"Creado en sistema")}</span></div>${aun?`<p class="hint" style="text-align:center">Boxful todavía no le asigna número a esta guía. Vuelve a abrirla en un rato o búscala en el panel de Boxful.</p>`:""}
    ${e.cod?`<p class="hint" style="text-align:center">Cobrar al entregar: <b>${$$(e.cod_monto)}</b></p>`:""}${hi?`<div class="bxsec">Seguimiento</div>${hi}`:""}
    <div class="bxa">${e.label_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.label_url)}">🖨 Etiqueta</a>`:""}${url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(url)}">📍 Rastrear</a>`:""}<a class="btn g" target="_blank" rel="noopener" href="${esc(wa(ctx.tel||(e.datos&&e.datos.tel),msg(e.cliente_nombre,Object.assign({},e,{tracking_url:url}))))}">💬 WhatsApp</a></div>`,{foot:`<button class="btn" data-x>Cerrar</button>`}).el.classList.add("bxm")}
  return {crear,ver,ESTADO}};

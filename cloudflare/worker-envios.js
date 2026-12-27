@@ -64,7 +64,7 @@ async function bx(env, metodo, ruta, cuerpo) {
     let d = {}; try { d = JSON.parse(txt); } catch (e) {}
     if (!r.ok) {
       /* Queda en el registro del Worker (Observability) para revisar errores; no incluye datos de acceso */
-      console.log(JSON.stringify({ boxful_error: r.status, metodo, ruta, respuesta: txt.slice(0, 800) }));
+      console.log(JSON.stringify({ boxful_error: r.status, metodo, ruta, respuesta: txt.slice(0, 800), paqueteria: cuerpo && cuerpo.courierId, cobro_al_entregar: cuerpo && cuerpo.cod, recoleccion: cuerpo && cuerpo.recolectionDate }));
       let m = Array.isArray(d.message) ? d.message.join(' · ') : (typeof d.message === 'string' ? d.message : (d.error && typeof d.error === 'string' ? d.error : ''));
       if (r.status >= 500) m = 'Boxful o la paquetería tuvo un problema (código ' + r.status + ')' + (m ? ': ' + m : '') + '. Prueba con otra paquetería o intenta de nuevo en unos minutos.';
       else if (!m) m = 'Boxful respondió ' + r.status;
@@ -110,7 +110,7 @@ export default {
         const d = await bx(env, 'POST', '/shipment', b);
         /* Forma de la respuesta (solo nombres de campos, sin datos del cliente) para revisar si Boxful cambia su formato */
         const sd = d && (d.shipmentData || d.shipment || d.data);
-        console.log(JSON.stringify({ guia_creada: true, campos: Object.keys(d || {}), campos_envio: sd && typeof sd === 'object' ? Object.keys(sd) : null, numero: sd && (sd.shipmentNumber || null) }));
+        console.log(JSON.stringify({ guia_creada: true, campos: Object.keys(d || {}), campos_envio: sd && typeof sd === 'object' ? Object.keys(sd) : null, numero: sd ? String(sd.shipmentNumber) : 'sin datos' }));
         return json(Object.assign(d, { entorno: entorno(env) }), 200, c);
       }
       let m;

@@ -692,7 +692,7 @@ function cardPend(v){
 
 /* ---------- Guías de envío con Boxful (migración 108, diseño «B · paso a paso») ---------- */
 const BX=window.BOXFUL?window.BOXFUL({modal,espera,rpc,toast,esc,$$,db,nom,fdate,ftime}):null;
-const envChip=v=>{const e=S.env&&S.env[v.id];return e?`<button type="button" class="bxchip" data-a="vguia" data-v="${v.id}" title="Ver guía">📦 ${esc(e.courier||"Boxful")} · ${esc(e.guia)}${e.entorno==="prueba"?" · prueba":""}<span>${esc(e.estado||"")}</span></button>`:""};
+const envChip=v=>{const e=S.env&&S.env[v.id];return e?`<button type="button" class="bxchip" data-a="vguia" data-v="${v.id}" title="Ver guía">📦 ${esc(e.courier||"Boxful")} · ${e.datos&&e.datos.sin_numero?"sin número aún":esc(e.guia)}${e.entorno==="prueba"?" · prueba":""}<span>${esc(e.estado||"")}</span></button>`:""};
 async function guiaPend(v){
  if(!BX){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
  const e=S.env&&S.env[v.id];
