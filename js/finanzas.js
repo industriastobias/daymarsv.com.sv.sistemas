@@ -241,16 +241,16 @@ async function imagenCuentas(L,K){
  const W=640,KK=2,P=24,fam='"DM Sans",Arial,sans-serif';
  const cargar=u=>new Promise(ok=>{if(!u)return ok(null);const im=new Image();const t=setTimeout(()=>ok(null),4000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);ok(null)};im.src=u});
  const [lg,...lgs]=await Promise.all([cargar("bancos/daymar.png"),...L.map(c=>cargar(c.logo))]);
- const CH=196,GAP=14,HH=184,FH=(K.whatsapp||K.correo)?86:0,H=P+HH+L.length*(CH+GAP)+FH+58,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
+ const CH=196,GAP=14,HH=130,FH=(K.whatsapp||K.correo)?86:0,H=P+HH+L.length*(CH+GAP)+FH+58,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
  const cut=(t,mw)=>{t=String(t);if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+"…").width>mw)t=t.slice(0,-1);return t+"…"};
  const esp=v=>{try{x.letterSpacing=v}catch(e){}};
  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
  /* encabezado: logo DAYMAR + título */
  /* encabezado centrado: logo DAYMAR sin fondo + título (pedido del dueño, 28 dic 2026) */
- let y=P;x.textAlign="center";const lh=78;if(lg){const lw=lh*lg.width/lg.height;x.drawImage(lg,W/2-lw/2,y,lw,lh)}
- x.fillStyle="#2a1a20";x.font="700 23px "+fam;x.fillText("Cuentas oficiales DAYMAR JEWELRY",W/2,y+lh+38);
- x.fillStyle="#C9973F";x.font="700 13px "+fam;esp("2.5px");x.fillText("PAGOS POR TRANSFERENCIA",W/2,y+lh+64);esp("0px");x.textAlign="left";
+ let y=P;x.textAlign="center";const lh=56;if(lg){const lw=lh*lg.width/lg.height;x.drawImage(lg,W/2-lw/2,y,lw,lh)}
+ x.fillStyle="#2a1a20";x.font="700 23px "+fam;x.fillText("Cuentas oficiales DAYMAR JEWELRY",W/2,y+lh+36);
+ x.fillStyle="#C9973F";x.font="700 13px "+fam;esp("2.5px");x.fillText("PAGOS POR TRANSFERENCIA",W/2,y+lh+58);esp("0px");x.textAlign="left";
  y+=HH;
  L.forEach((c,i)=>{const col=c.color||bcol(c.banco),cw=W-P*2;
   x.save();rr(P,y,cw,CH,22);x.clip();
