@@ -312,7 +312,7 @@ async function bancos(){
  function editar(i){const c=i>=0?L[i]:{banco:"",tipo:"Ahorro",numero:"",titular:"",logo:null,color:null};let logo=c.logo||null;
   const f=modal(i>=0?"Editar cuenta":"Nueva cuenta de banco",`<div class="bklo"><button type="button" id="bkLg" class="bklb" title="Logo del banco"></button><div><b>Logo del banco</b><small>Toca el cuadro y elige la imagen del logo</small><button type="button" class="bkq" id="bkLq">Quitar logo</button></div><input type="file" id="bkLf" accept="image/*" hidden></div>
    <label class="fl">Banco<input id="bkN" maxlength="60" placeholder="Nombre del banco" value="${esc(c.banco)}"></label>
-   <label class="fl">Tipo de cuenta<select id="bkT" data-nosb>${["Ahorro","Corriente","Otra"].map(t=>`<option value="${t}"${t===c.tipo?" selected":""}>${t}</option>`).join("")}</select></label>
+   <div class="fl">Tipo de cuenta<div class="bkty" id="bkT" role="radiogroup" aria-label="Tipo de cuenta">${["Ahorro","Corriente","Otra"].map(t=>`<button type="button" role="radio" data-v="${t}" class="${t===(c.tipo||"Ahorro")?"on":""}" aria-checked="${t===(c.tipo||"Ahorro")}">${t}</button>`).join("")}</div></div>
    <label class="fl">Número de cuenta<input id="bkU" maxlength="40" inputmode="numeric" autocomplete="off" value="${esc(c.numero)}"></label>
    <label class="fl bkcl">Color de la tarjeta<input id="bkC" type="color" value="${esc(c.color||bcol(c.banco||"B"))}"></label>
    <label class="fl">A nombre de<input id="bkH" maxlength="80" placeholder="Titular de la cuenta" value="${esc(c.titular||"")}"></label>
@@ -320,9 +320,10 @@ async function bancos(){
    {foot:`${i>=0?'<button class="btn g dn" id="bkDel" type="button">Eliminar</button>':""}<button class="btn g" data-x type="button">Cancelar</button><button class="btn" id="bkOk" type="button">Guardar</button>`});
   f.el.classList.add("bkf");
   const pl=()=>{f.q("#bkLg").innerHTML=logo?`<img src="${esc(logo)}" alt="">`:"+";f.q("#bkLg").style.background=logo?f.q("#bkC").value:"";f.q("#bkLq").hidden=!logo};pl();f.q("#bkC").oninput=pl;
+  f.q("#bkT").onclick=ev=>{const b=ev.target.closest("[data-v]");if(!b)return;f.q("#bkT").querySelectorAll("button").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",on)})};
   f.q("#bkLg").onclick=()=>f.q("#bkLf").click();f.q("#bkLq").onclick=()=>{logo=null;pl()};
   f.q("#bkLf").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;try{logo=await leerLogo(fl);pl()}catch(e){toast(e.message)}};
-  f.q("#bkOk").onclick=async()=>{const n={banco:f.q("#bkN").value.trim(),tipo:f.q("#bkT").value,numero:f.q("#bkU").value.trim(),titular:f.q("#bkH").value.trim(),logo,color:f.q("#bkC").value};
+  f.q("#bkOk").onclick=async()=>{const n={banco:f.q("#bkN").value.trim(),tipo:(f.q("#bkT .on")||{dataset:{v:"Ahorro"}}).dataset.v,numero:f.q("#bkU").value.trim(),titular:f.q("#bkH").value.trim(),logo,color:f.q("#bkC").value};
    if(!n.banco||!n.numero){toast("Escribe el banco y el número de cuenta");return}
    const L2=L.slice();if(i>=0)L2[i]=n;else L2.push(n);
    const ok=await espera(async()=>{await guardarBancos({cuentas_banco:L2});return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta guardada")}};

@@ -275,3 +275,9 @@ dialog.bkm .bkic:disabled{opacity:.45;cursor:default}
 dialog.bkm .bkic.bkwa{background:#25D366;border-color:#25D366;color:#fff}
 dialog.bkm .bkplus{border-radius:50%;width:40px;height:40px;font:400 26px/1 "DM Sans",sans-serif;color:var(--wine)}
 :root[data-theme="dark"] dialog.bkm .bkplus{color:#F5C542}
+/* Tipo de cuenta como 3 botones en vez del menú del teléfono (pedido del dueño, 28 dic 2026) */
+dialog.bkf .bkty{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;background:var(--chip);border-radius:12px;padding:4px}
+dialog.bkf .bkty button{min-height:40px;border:0;border-radius:9px;background:none;color:var(--mute);font:700 14px "DM Sans",sans-serif;cursor:pointer;padding:0 6px}
+dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+:root[data-theme="dark"] dialog.bkf .bkty button.on{background:#C8577A;color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) dialog.bkf .bkty button.on{background:#C8577A;color:#fff}}
