@@ -287,7 +287,7 @@ async function bancos(){
  const m=modal("Cuentas para transferencia",'<div id="bkB"></div>',{foot:'<button class="btn g" id="bkAll" type="button">📋 Copiar</button><button class="btn g" id="bkImg" type="button">🖼️ Imagen</button><button class="btn bkwa" id="bkWa" type="button">WhatsApp</button>'});
  m.el.classList.add("bkm");
  const pinta=()=>{const vac=!L.length,cont=[K.whatsapp?"WhatsApp "+K.whatsapp:"",K.correo||""].filter(Boolean).join(" · ");
-  m.q("#bkB").innerHTML=(vac?'<p class="hint" style="margin:0 0 10px">Todavía no hay cuentas. Agrega las cuentas donde tus clientes te pueden transferir.</p>':`<p class="hint" style="margin:0 0 6px">${ESP?"Toca ⧉ para copiar el número · toca el nombre para editar":"Toca ⧉ para copiar el número"}</p>`)+
+  m.q("#bkB").innerHTML=(vac?'<p class="hint" style="margin:0 0 10px">Todavía no hay cuentas. Agrega las cuentas donde tus clientes te pueden transferir.</p>':"")+
    L.map((c,i)=>`<div class="bkr">${logoH(c,"bklg")}<span class="bkt"${ESP?` data-ed="${i}" role="button" tabindex="0"`:""}><b>${esc(c.banco)}${c.tipo&&c.tipo!=="Otra"?" · "+esc(c.tipo):""}</b><small>${esc(c.numero)}${c.titular?" · "+esc(c.titular):""}</small></span><button class="bkcp" type="button" data-cp="${i}" title="Copiar número" aria-label="Copiar número">⧉</button></div>`).join("")+
    (cont||ESP?`<div class="bkct"><span>✉️ ${cont?esc(cont):"Sin correo ni WhatsApp"}</span>${ESP?'<button type="button" id="bkCt">Cambiar</button>':""}</div>`:"")+
    (ESP?'<button class="bkadd" type="button" id="bkAdd">+ Agregar cuenta</button>':(vac?'<p class="hint">Pídele al dueño que las agregue.</p>':""));
