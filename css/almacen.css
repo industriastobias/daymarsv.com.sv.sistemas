@@ -651,3 +651,5 @@ dialog.pdm .po{border:0;box-shadow:none;background:none;padding:0;margin:0}
 .mi.mlbi .mlbq{font-size:13px;color:var(--mute);margin-right:6px}
 /* Cancelar guía Boxful (28 dic 2026) */
 dialog.bxm .bxcan{color:#B3261E;border-color:#e7b9b5}.bxchip.bxcx{color:var(--mute);text-decoration:line-through}.bxchip.bxcx span{text-decoration:none}
+/* Código de barras en la ventana del producto: número a la izquierda y barras a la derecha, centrados (28 dic 2026) */
+.dxg .w>b{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap}.dxg .w .bcs{flex:none;height:36px;max-width:60%;object-fit:contain;padding:3px 6px;border-radius:6px}
