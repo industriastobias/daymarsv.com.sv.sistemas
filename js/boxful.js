@@ -22,9 +22,9 @@ window.BOXFUL=function(H){
 
  async function crear(v,ctx){
   ctx=ctx||{};const cli=ctx.cli||{};
-  const ini=await espera(async()=>{const [es,di]=await Promise.all([api("/estados"),api("/direcciones")]);return {es:es.states||[],di:di.addresses||[]}},"Conectando con Boxful…");
+  const ini=await espera(async()=>{const [es,di]=await Promise.all([api("/estados"),api("/direcciones")]);return {es:es.states||[],di:di.addresses||[],prueba:di.entorno!=="real"}},"Conectando con Boxful…");
   if(!ini)return;
-  if(!ini.di.length){modal("Falta la dirección de recolección",`<p style="margin-top:0">Para crear guías, guarda en tu cuenta de Boxful la dirección desde donde recogen los paquetes (en el panel de Boxful → Direcciones). Luego vuelve a intentarlo.</p>`,{foot:`<button class="btn" data-x>Entendido</button>`});return}
+  if(!ini.di.length){const a=await recoleccion(ini.es,Object.assign({prueba:ini.prueba},ctx));if(!a)return;ini.di=[a]}
   const ES=ini.es,partes=nom(v.cliente_nombre||cli.nombre||"").split(" ");
   const st={paso:1,nombre:partes[0]||"",apellido:partes.slice(1).join(" "),tel:tel8(cli.telefono),correo:cli.correo||"",dep:"",mun:"",dir:cli.direccion||"",ref:"",ind:"",
    tam:"p",cont:(v.venta_items||[]).map(i=>i.nombre||(i.productos&&i.productos.nombre)||"").filter(Boolean).join(", ").slice(0,90)||"Accesorios",fragil:false,
@@ -102,6 +102,26 @@ window.BOXFUL=function(H){
    F.innerHTML=`<button class="btn" type="button" data-x style="flex:1">Listo</button>`;
    m.q("#bxCp").onclick=async()=>{try{await navigator.clipboard.writeText(e.guia);toast("Guía copiada: "+e.guia)}catch(x){toast(e.guia)}}}
   p1()}
+
+ /* La cuenta de Boxful no tiene dirección de recolección: se guarda desde aquí (Boxful → POST /addresses) */
+ function recoleccion(ES,ctx){return new Promise(ok=>{let r=null;const ng=ctx.negocio||{};
+  const ciudades=d=>{const s=ES.find(x=>x.id===d);return s?(s.Cities||s.cities||[]):[]};
+  const m=modal("Dirección de recolección",`<p class="hint" style="margin-top:0">Tu cuenta de Boxful${ctx.prueba?" de prueba":""} todavía no tiene la dirección desde donde recogen los paquetes. Guárdala una sola vez:</p>
+   <div class="bx2"><div><label for="rcD">Departamento</label><select id="rcD"><option value="">Elige…</option>${ES.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select></div>
+   <div><label for="rcM">Municipio</label><select id="rcM"><option value="">Elige…</option></select></div></div>
+   <label for="rcA">Dirección</label><input id="rcA" maxlength="200" value="${esc(ng.direccion||"")}" placeholder="Colonia, calle, número">
+   <label for="rcR">Punto de referencia</label><input id="rcR" maxlength="150" placeholder="Ej. frente a la casa comunal">
+   <label for="rcT">Teléfono de contacto</label><div class="ig"><span>+503</span><input id="rcT" type="tel" inputmode="numeric" maxlength="12" value="${esc(tel8(ng.telefono))}"></div>
+   <div class="err2" id="rcE" role="alert"></div>`,{fijo:true,foot:`<button class="btn g" type="button" data-x>Cancelar</button><button class="btn" type="button" id="rcOk">Guardar en Boxful</button>`,onclose:()=>ok(r)});
+  m.el.classList.add("bxm");
+  m.q("#rcD").onchange=e=>{m.q("#rcM").innerHTML=`<option value="">Elige…</option>`+ciudades(e.target.value).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")};
+  m.q("#rcOk").onclick=async()=>{const g=x=>m.q(x).value.trim(),er=t=>{m.q("#rcE").textContent=t};
+   const d=g("#rcD"),c=g("#rcM"),a=g("#rcA"),rf=g("#rcR"),t=tel8(g("#rcT"));
+   if(!d||!c)return er("Elige el departamento y el municipio.");if(!a||!rf)return er("Escribe la dirección y un punto de referencia.");if(t.length!==8)return er("El teléfono debe tener 8 números.");
+   const city=ciudades(d).find(x=>x.id===c)||{};
+   const x=await espera(()=>api("/direcciones","POST",{address:a,referencePoint:rf,stateId:d,cityId:c,addressPhone:t,latitude:+(city.latitude||13.6929),longitude:+(city.longitude||-89.2182)}),"Guardando en Boxful…");
+   if(!x)return;const ad=x.address||x;if(!ad||!ad.id)return er("Boxful no devolvió la dirección guardada.");
+   r=Object.assign({cityId:c,stateId:d,address:a},ad);toast("Dirección de recolección guardada");m.close()}})}
 
  async function ver(e,ctx){
   ctx=ctx||{};let tr=null;

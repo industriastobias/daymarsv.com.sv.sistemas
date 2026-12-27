@@ -84,7 +84,15 @@ export default {
         if (!ESTADOS || Date.now() > ESTADOS_EXP) { ESTADOS = await bx(env, 'GET', '/states'); ESTADOS_EXP = Date.now() + 6 * 3600000; }
         return json(ESTADOS, 200, c);
       }
-      if (req.method === 'GET' && p === '/direcciones') return json(await bx(env, 'GET', '/addresses'), 200, c);
+      if (req.method === 'GET' && p === '/direcciones') return json(Object.assign(await bx(env, 'GET', '/addresses'), { entorno: entorno(env) }), 200, c);
+      if (req.method === 'POST' && p === '/direcciones') {
+        const b = await req.json().catch(() => ({}));
+        const txt = (x, n) => typeof x === 'string' && x.trim().length > 0 && x.length <= n;
+        const tel = String(b.addressPhone || '').replace(/\D/g, '');
+        if (!txt(b.address, 200) || !txt(b.referencePoint, 150) || !ID.test(b.stateId || '') || !ID.test(b.cityId || '') || tel.length !== 8 || !isFinite(+b.latitude) || !isFinite(+b.longitude))
+          return json({ error: 'Revisa los datos de la dirección de recolección.' }, 400, c);
+        return json(await bx(env, 'POST', '/addresses', { address: b.address.trim(), referencePoint: b.referencePoint.trim(), latitude: +b.latitude, longitude: +b.longitude, stateId: b.stateId, cityId: b.cityId, addressPhone: tel, addressAreaCode: '+503' }), 200, c);
+      }
       if (req.method === 'POST' && p === '/cotizar') {
         const b = await req.json().catch(() => ({}));
         if (!ID.test(b.recollectionCityId || '') || !ID.test(b.customerCityId || '')) return json({ error: 'Faltan las ciudades para cotizar.' }, 400, c);

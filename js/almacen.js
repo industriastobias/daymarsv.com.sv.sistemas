@@ -702,8 +702,8 @@ async function guiaPend(v){
   return c})();
  if(e)return BX.ver(e,{tel:cli.telefono});
  if(!soloAdmin())return;
- let correoNegocio="";try{const {data}=await db.from("config_negocio").select("correo").eq("id",1).maybeSingle();correoNegocio=(data&&data.correo)||""}catch(x){}
- BX.crear(v,{cli,correoNegocio,onSaved:async()=>{await cargarPend();pintarPend()}})}
+ let correoNegocio="",negocio={};try{const {data}=await db.from("config_negocio").select("correo,direccion,telefono").eq("id",1).maybeSingle();negocio=data||{};correoNegocio=negocio.correo||""}catch(x){}
+ BX.crear(v,{cli,correoNegocio,negocio,onSaved:async()=>{await cargarPend();pintarPend()}})}
 function opcionesPend(v){
  const t=v.tipo,b=(a,txt,c)=>`<button type="button" class="btn ${c||"g"}" data-a="${a}" data-v="${v.id}">${txt}</button>`;
  const acc=[];
