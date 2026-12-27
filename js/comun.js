@@ -22,7 +22,7 @@ const espera=async(fn,txt)=>{const o=$("ov"),casa=o&&o.parentNode,sig=o&&o.nextS
  const guardia=setTimeout(()=>{soltar();toast("Está tardando más de lo normal. Revisa tu conexión e intenta de nuevo.")},35000);
  try{return await fn()}catch(e){console.error(e);toast(/abort/i.test(e&&e.name||"")||/abort/i.test(e&&e.message||"")?"La conexión tardó demasiado. Intenta de nuevo.":(e.message||"Ocurrió un error"));return undefined}finally{clearTimeout(guardia);soltar()}};
 function modal(title,html,o){o=o||{};
- const d=document.createElement("dialog");if(o.big)d.className="big";
+ const d=document.createElement("dialog");if(o.big)d.className="big";d.tabIndex=-1;
  d.innerHTML=`<div class="dh"><h2>${title}</h2><button class="x" type="button" data-x aria-label="Cerrar">×</button></div><div class="db">${html}</div>${o.foot?`<div class="df">${o.foot}</div>`:""}`;
  document.body.appendChild(d);
  if(o.foot&&/data-x[^>]*>\s*Cerrar\s*</.test(o.foot)){const x=d.querySelector(".dh .x");if(x)x.remove()}
@@ -33,7 +33,7 @@ function modal(title,html,o){o=o||{};
  d.addEventListener("click",e=>{if(e.target.closest("[data-x]")){api.close();return}
   if(e.target===d&&!sucio&&!o.fijo){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)api.close()}});
  d.addEventListener("cancel",e=>{e.preventDefault();api.close()});
- d.showModal();return api}
+ d.showModal();try{const fa=document.activeElement;if(fa&&fa!==d&&d.contains(fa)&&fa.matches("button,a"))d.focus({preventScroll:true})}catch(e){}return api}
 function confirmar(texto,o){o=o||{};return new Promise(ok=>{let r=false;
  const m=modal(esc(o.titulo||"Confirmar"),`<div>${texto}</div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn ${o.peligro?"dg":""}" id="cfOk">${esc(o.ok||"Confirmar")}</button>`,onclose:()=>ok(r)});
  m.q("#cfOk").onclick=()=>{r=true;m.close()};setTimeout(()=>m.q("#cfOk").focus(),50)})}

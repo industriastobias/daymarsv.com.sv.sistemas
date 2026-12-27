@@ -107,7 +107,7 @@ function navBadge(k,n){const b=document.querySelector(`#bnav [data-p="${k}"] .nb
 
 /* ---------- diálogos ---------- */
 function modal(title,html,o){o=o||{};
- const d=document.createElement("dialog");if(o.big)d.className="big";
+ const d=document.createElement("dialog");if(o.big)d.className="big";d.tabIndex=-1;
  d.innerHTML=`<div class="dh"><h2>${title}</h2><button class="x" type="button" data-x aria-label="Cerrar">×</button></div><div class="db">${html}</div>${o.foot?`<div class="df">${o.foot}</div>`:""}`;
  document.body.appendChild(d);
  if(o.foot&&/data-x[^>]*>\s*Cerrar\s*</.test(o.foot)){const x=d.querySelector(".dh .x");if(x)x.remove()}
@@ -118,7 +118,7 @@ function modal(title,html,o){o=o||{};
  d.addEventListener("click",e=>{if(e.target.closest("[data-x]")){api.close();return}
   if(e.target===d&&!sucio&&!o.fijo){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)api.close()}});
  d.addEventListener("cancel",e=>{e.preventDefault();api.close()});
- d.showModal();return api}
+ d.showModal();try{const fa=document.activeElement;if(fa&&fa!==d&&d.contains(fa)&&fa.matches("button,a"))d.focus({preventScroll:true})}catch(e){}return api}
 function confirmar(texto,o){o=o||{};return new Promise(ok=>{let r=false;
  const m=modal(esc(o.titulo||"Confirmar"),`<div>${texto}</div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn ${o.peligro?"dg":""}" id="cfOk">${esc(o.ok||"Confirmar")}</button>`,onclose:()=>ok(r)});
  m.q("#cfOk").onclick=()=>{r=true;m.close()};setTimeout(()=>m.q("#cfOk").focus(),50)})}
@@ -187,20 +187,22 @@ function pintarInv(){
 
 /* ---------- detalle del producto ---------- */
 async function detalle(p){
- const filas=[["Categoría",p.cat||"N/A"],["Stock",p.stock+" unid."+(p.stock_minimo?` (mínimo ${p.stock_minimo})`:"")],["Precio",$$(p.precio_venta)],["Descuento",(p.descuento_pct||0)+"%"],["Precio final",$$(p.fin)]]
-  /* Costo, ganancia y margen no se muestran en el Punto de venta (pedido del dueño); siguen en Compra → Inventario */
-  .concat([["Valor del stock (precio final)",$$(p.fin*p.stock)],["Fecha",fdate(p.dia)],["Código de barras",p.codigo_barras||"N/A"]]);
- const m=modal(esc(p.nombre),`<div class="dgal"><div><img class="main" id="dgM" src="${esc(p.foto_url||"")}" alt=""><div class="th" id="dgT"></div></div>
-  <div><small style="color:var(--mute)">SKU: ${esc(p.codigo||"")}</small><table class="dt">${filas.map(f=>`<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td></tr>`).join("")}</table>
-  ${p.codigo_barras?`<img class="bcs" src="${bcUrl(p.codigo_barras)}" alt="" data-bar="${esc(p.codigo_barras)}" style="height:40px;margin-top:8px;cursor:pointer">`:""}</div></div>
-  <p style="white-space:pre-line">${esc(p.descripcion||"Sin descripción disponible.")}</p>`,
+ /* Ventana del producto compacta (pedido del dueño, 27 dic 2026): foto en la esquina, datos al lado y el resto en recuadros pequeños */
+ const dsc=+p.descuento_pct||0,cel=(l,v,c)=>`<div${c?` class="${c}"`:""}><span>${esc(l)}</span><b>${v}</b></div>`;
+ const m=modal(esc(p.nombre),`<div class="dx"><div class="dxf"><img class="main" id="dgM" src="${esc(p.foto_url||"")}" alt=""><div class="th" id="dgT"></div></div>
+  <div class="dxi"><small>SKU: ${esc(p.codigo||"")}</small><div class="dxp"><b>${$$(p.fin)}</b>${dsc>0?`<s>${$$(p.precio_venta)}</s><span class="dtag">−${dsc}%</span>`:""}</div>
+  <div class="dxs ${p.stock_minimo&&p.stock<=p.stock_minimo?"low":""}">Stock: ${p.stock} unid.${p.stock_minimo?` (mínimo ${p.stock_minimo})`:""}</div><div class="dxc">${esc(p.cat||"N/A")}</div></div></div>
+  <div class="dxg">${cel("Precio",$$(p.precio_venta))}${cel("Descuento",dsc+"%")}${cel("Valor del stock (precio final)",$$(p.fin*p.stock))}${cel("Fecha",esc(fdate(p.dia)))}
+  ${cel("Código de barras",esc(p.codigo_barras||"N/A")+(p.codigo_barras?`<img class="bcs" src="${bcUrl(p.codigo_barras)}" alt="" data-bar="${esc(p.codigo_barras)}">`:""),"w")}</div>
+  <p class="dxd">${esc(p.descripcion||"Sin descripción disponible.")}</p>`,
   {foot:`<button class="btn g" data-x>Cerrar</button><button class="btn" id="dgSell">Vender</button>`});
+ m.el.classList.add("dxm");
  m.q("#dgSell").onclick=()=>{m.close();abrirVenta(p)};
- m.el.addEventListener("click",e=>{const b=e.target.closest("[data-bar]");if(b)verBarras(b.dataset.bar);const t=e.target.closest("#dgT img");if(t)m.q("#dgM").src=t.src;if(e.target.id==="dgM")verImagen(e.target.src)});
+ m.el.addEventListener("click",e=>{const b=e.target.closest("[data-bar]");if(b)verBarras(b.dataset.bar);if(e.target.id==="dgM")verImagen(e.target.dataset.full||e.target.src)});
  try{const {data}=await db.from("producto_imagenes").select("url,thumb_url").eq("producto_id",p.real||p.id).order("orden");
-  if(data&&data.length){m.q("#dgM").src=data[0].url;if(data.length>1)m.q("#dgT").innerHTML=data.map(i=>`<img src="${esc(i.thumb_url||i.url)}" data-full="${esc(i.url)}" alt="">`).join("");
-   m.q("#dgT").addEventListener("click",e=>{const i=e.target.closest("img");if(i)m.q("#dgM").src=i.dataset.full})}
-  if(!p.foto_url&&!(data&&data.length))m.q("#dgM").remove()}catch(e){}}
+  if(data&&data.length){m.q("#dgM").src=data[0].thumb_url||data[0].url;m.q("#dgM").dataset.full=data[0].url;if(data.length>1)m.q("#dgT").innerHTML=data.map((i,k)=>`<img src="${esc(i.thumb_url||i.url)}" data-full="${esc(i.url)}" alt=""${k?"":' class="on"'}>`).join("");
+   m.q("#dgT").addEventListener("click",e=>{const i=e.target.closest("img");if(!i)return;const M=m.q("#dgM");M.src=i.src;M.dataset.full=i.dataset.full;m.q("#dgT").querySelectorAll("img").forEach(x=>x.classList.toggle("on",x===i))})}
+  if(!p.foto_url&&!(data&&data.length))m.q("#dgM").replaceWith(Object.assign(document.createElement("div"),{className:"main ph",textContent:inicial(p.nombre)}))}catch(e){}}
 
 /* ---------- editar precio / stock (administrador + contraseña) ---------- */
 async function editarPrecio(p){
@@ -710,14 +712,14 @@ async function abonarPend(v){
  const ch=[[deb,"Todo el saldo · "+$$(deb)]].concat([5,10,20].filter(x=>x<deb).map(x=>[x,"$"+x]));
  const m=modal("Abonar · "+(v.cliente_nombre||"Cliente"),`<div class="am abk"><div><span>Total</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Debe</span><b>${$$(deb)}</b></div></div>
   <label for="abM">¿Cuánto abona?</label><div class="ig"><span>$</span><input id="abM" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
-  <div class="qc" id="abC">${ch.map(([x,t])=>`<button type="button" data-x="${x}">${t}</button>`).join("")}</div>
+  <div class="qc" id="abC">${ch.map(([x,t])=>`<button type="button" data-amt="${x}">${t}</button>`).join("")}</div>
   <label style="margin-top:12px">Forma de pago</label><div class="tp pm" id="abP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div>
   <label for="abN">Nota <small>(opcional)</small></label><input id="abN" maxlength="200" placeholder="Ej. pagó en la tienda">
   <p class="hint" id="abR"></p><div class="err2" id="abE" role="alert"></div>
   ${hist?`<details class="abhs"><summary>Abonos anteriores</summary>${hist}</details>`:""}`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="abOk">Guardar abono</button>`});
  let pm="Efectivo";const M=m.q("#abM");
  const res=()=>{const x=r2(+M.value||0);m.q("#abR").textContent=x>0&&x<=deb?(x>=deb?"Con este abono queda pagado y la venta se completa.":"Después de este abono debe "+$$(r2(deb-x))+"."):""};
- m.q("#abC").addEventListener("click",e=>{const b=e.target.closest("[data-x]");if(!b)return;M.value=(+b.dataset.x).toFixed(2);res()});
+ m.q("#abC").addEventListener("click",e=>{const b=e.target.closest("[data-amt]");if(!b)return;M.value=(+b.dataset.amt).toFixed(2);res()});
  m.q("#abP").addEventListener("click",e=>{const b=e.target.closest("[data-pm]");if(!b)return;pm=b.dataset.pm;m.q("#abP").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
  M.addEventListener("input",res);setTimeout(()=>{try{M.focus()}catch(e){}},80);
  m.q("#abOk").onclick=async()=>{const x=r2(+M.value||0);

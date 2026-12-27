@@ -180,3 +180,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .tbtn:hover{background:var(--chip)}
 .tbtn svg{display:block}
 .tbtn [data-nfc]{top:-2px!important;right:-2px!important;border:2px solid var(--bg)}
+/* Sin el borde amarillo de «enfoque» en la parte que se desliza de las ventanas (se veía como una línea amarilla en el celular) */
+dialog:focus-visible,dialog div:focus-visible,dialog section:focus-visible,dialog form:focus-visible{outline:none}
+/* Bordes de enfoque más finos (pedido del dueño): al escribir, el campo solo se marca con una línea vino delgada */
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--wine);box-shadow:0 0 0 1px var(--wine)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;outline-offset:1px}
