@@ -160,6 +160,20 @@ const ymd=d=>d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.get
 const toast=t=>{const e=document.getElementById("toast");if(!e)return;e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),3000)};
 try{const th=localStorage.getItem("dms_th");if(th)document.documentElement.dataset.theme=th}catch(e){}
 const barraColor=()=>{try{const r=document.documentElement,dk=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;const m=document.querySelector('meta[name="theme-color"]');if(m&&!m.media)m.content=dk?"#141F55":"#6B2D3E"}catch(e){}};barraColor();try{new MutationObserver(barraColor).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});matchMedia("(prefers-color-scheme:dark)").addEventListener("change",barraColor)}catch(e){}
+/* App instalada en pantalla completa (Android): a veces, al cambiar de página, Chrome deja una franja arriba (zona de la cámara) hasta recargar.
+   Si este teléfono ya mostró la zona de la cámara y ahora no, se recarga UNA vez; si recargar no ayuda, no vuelve a intentarlo en esta sesión. */
+(function(){try{
+ if(!matchMedia("(display-mode: fullscreen)").matches||!matchMedia("(orientation: portrait)").matches)return;
+ const K="dms_cutout",G="dms_cut_rl";
+ const medir=()=>{const p=document.createElement("div");p.style.cssText="position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden;pointer-events:none";document.documentElement.appendChild(p);const v=parseFloat(getComputedStyle(p).paddingTop)||0;p.remove();return v};
+ const revisar=()=>{if(!matchMedia("(orientation: portrait)").matches)return;const v=medir();
+  if(v>0){localStorage.setItem(K,String(v));sessionStorage.removeItem(G);return}
+  if(!(+localStorage.getItem(K)>0))return;
+  const s=sessionStorage.getItem(G);if(s==="x")return;if(s==="1"){sessionStorage.setItem(G,"x");return}
+  sessionStorage.setItem(G,"1");location.reload()};
+ const ir=()=>setTimeout(revisar,400);
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ir);else ir();
+}catch(e){}})();
 const toggleTheme=()=>{const r=document.documentElement,dk=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dk?"light":"dark";try{localStorage.setItem("dms_th",r.dataset.theme)}catch(e){}};
 /* Iconos (líneas finas) y grupos del menú. ok = ya conectado a la base de datos · adm = solo administrador */
 const ICON={
