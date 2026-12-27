@@ -68,3 +68,9 @@ html[data-theme=dark] .rnm .pvc{background:rgba(201,151,63,.18);color:#e2b45a}
 @media(max-width:1199px){.rtb td:nth-child(2),.rtb th:nth-child(2),.rtb td:nth-child(8),.rtb th:nth-child(8){display:none}}
 @media(max-width:999px){.rtb td:nth-child(6),.rtb th:nth-child(6){display:none}.rtb td:nth-child(4){max-width:150px}.rtp2 small{display:none}.rtb td,.rtb th{padding-left:6px;padding-right:6px}.rac .btn{padding:4px 9px}}
 @media(max-width:879px){.rtb td:nth-child(5),.rtb th:nth-child(5){display:none}.rtb td:nth-child(4){max-width:130px}}
+/* Tabla con menos colores (pedido del dueño, 28 dic 2026): todo en el color normal; solo lo vencido en rojo */
+.rtb .t-ok,.rtb .t-wa,.rtb .t-bl{color:inherit!important;font-weight:inherit}
+.rtb td.t-wa,.rtb td.t-bl,.rtb td.t-ok{font-weight:600}
+.rtb td.r.t-bad{color:inherit!important}
+.rtb small.t-wa{color:var(--mute)!important;font-weight:400}
+.rsr b.pos,.rsr b.neg{color:inherit!important}
