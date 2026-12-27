@@ -47,15 +47,44 @@ table.xl{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
 .nod{color:var(--mute);text-align:center;padding:60px 0;font-size:14px}
 .pl{color:var(--wine);font-weight:600;text-decoration:none}.mp{color:var(--ok);font-weight:700}.mm{color:var(--bad);font-weight:700}
 .tbc input,.tbc select{width:auto!important}.tbc input[type=search]{flex:1 1 220px}
+
+/* Kardex «C · por producto» (28 dic 2026) */
+.kbus input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:15px;margin:0 0 8px}
+.ktp{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 8px}.ktp::-webkit-scrollbar{display:none}
+.ktp button{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--mute);border-radius:99px;padding:6px 12px;font:600 13px "DM Sans",sans-serif;cursor:pointer;min-height:34px}
+.ktp button span{background:var(--chip);color:var(--ink);border-radius:99px;padding:0 7px;font-size:12px}
+.ktp button.on{background:var(--wine);border-color:var(--wine);color:#fff}.ktp button.on span{background:rgba(255,255,255,.22);color:#fff}
+:root[data-theme="dark"] .ktp button.on{background:#C8577A;border-color:#C8577A}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ktp button.on{background:#C8577A;border-color:#C8577A}}
+.kfe{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.kpr{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 12px;font-size:14px;cursor:pointer;margin:0;color:var(--ink)}
+.kpr select{position:absolute;inset:0;opacity:0!important;cursor:pointer;width:100%!important;height:100%}
+.kdd{display:flex;gap:6px}.kdd input{padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;width:auto;min-width:0}
+.kgr{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;margin-bottom:24px}
+.kpc{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;color:var(--ink);font:inherit;cursor:pointer;min-height:0}
+.kpc img,.kpc i{width:42px;height:42px;border-radius:9px;object-fit:cover;flex:none;background:var(--chip)}
+.kpc .tx{flex:1;min-width:0}.kpc .tx>b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpc small{display:block;font-size:12px;color:var(--mute)}
+.kpc em{font-style:normal;font-weight:800;font-size:17px;text-align:right;flex:none;color:var(--ok)}.kpc em small{font-weight:500;font-size:10.5px}
+.kn{font-weight:700;font-size:13px;flex:none}
+.kpd{cursor:default;margin:8px 0 6px}.kvol{width:auto!important}
+.kdh{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-weight:700;margin:12px 4px 5px}
+.klst{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kmv{display:flex;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line)}.kmv:last-child{border:0}
+.kmv .tx{flex:1;min-width:0}.kmv .tx b{display:block;font-size:13.5px}.kmv small{display:block;font-size:12px;color:var(--mute)}
+.kic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:800;flex:none}
+.kic.e{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.kic.s{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}.kic.v{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}.kic.d{background:color-mix(in srgb,#4aa8d8 18%,transparent);color:#4aa8d8}
+.kq{text-align:right;font-weight:800;flex:none}.kq small{font-weight:500}
+@media(max-width:639px){.head{flex-wrap:nowrap!important;gap:10px}.head .back{flex:none;white-space:nowrap}.head>div:not(.hact){flex:1 1 auto;min-width:0}.head h1{white-space:nowrap}.head .hact{flex:0 0 auto!important;width:auto!important;margin-left:auto}.head .hact .btn{width:auto!important;min-height:36px;padding:6px 12px;font-size:14px}
+ .kgr{grid-template-columns:1fr}.kdd{width:100%}.kdd input{flex:1}}
 </style></head><body>
 <div class="shell hidden" id="app">
 <aside class="side" id="side" aria-label="Navegación principal"></aside>
 <main class="wide">
- <div class="head"><a class="back" href="almacenamiento.html">‹ Almacenamiento</a><div><h1>Kardex</h1></div><div class="hact"><button class="btn g" id="bCsv" type="button">Exportar CSV</button></div></div>
+ <div class="head"><a class="back" href="almacenamiento.html">‹ Almacenamiento</a><div><h1>Kardex</h1></div><div class="hact"><button class="btn g" id="bCsv" type="button" title="Exportar CSV">⇩ CSV</button></div></div>
  <div id="dash"><div class="nod">Cargando…</div></div>
 </main></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script src="js/app.js?v=202612281330"></script>
-<script src="js/kardex.js?v=202611181720"></script>
+<script src="js/app.js?v=202612281400"></script>
+<script src="js/kardex.js?v=202612281400"></script>
 </body></html>
