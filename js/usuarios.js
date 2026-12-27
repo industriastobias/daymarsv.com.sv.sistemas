@@ -109,6 +109,11 @@ async function accion(tipo,u){
  if(tipo==="rol"){const nr=u.rol==="admin"?"vendedor":"admin";
   if(!await pedirClave("Vas a cambiar el rol de "+u.nombre+" a "+(nr==="admin"?"administrador":"vendedor")+"."))return;
   const ok=await espera(async()=>{await rpc("cambiar_rol_usuario",{p_id:u.id,p_rol:nr});return true});if(ok){toast("Rol actualizado");await cargar();pintar()}return}
+ if(tipo==="del"){
+  const en=localStorage.getItem("dms_lang")==="en",qn=`<b>${esc(u.nombre)}</b>${u.email?" ("+esc(u.email)+")":""}`;
+  if(!await confirmar(en?`The account of ${qn} will be deleted. They will no longer be able to sign in and will disappear from Users.<br><br>Their sales, expenses and activity <b>are kept</b>. This cannot be undone.`:`Se eliminará la cuenta de ${qn}. Ya no podrá entrar y desaparece de Usuarios.<br><br>Sus ventas, gastos y actividad <b>se conservan</b>. Esto no se puede deshacer.`,{titulo:"Eliminar cuenta",ok:"Eliminar",peligro:true}))return;
+  if(!await pedirClave((en?"You are about to delete the account of ":"Vas a eliminar la cuenta de ")+u.nombre+"."))return;
+  const ok=await espera(async()=>{await rpc("eliminar_cuenta_equipo",{p_id:u.id});return true});if(ok){toast("Cuenta eliminada");await cargar();pintar()}return}
  if(tipo==="act"){
   if(!await confirmar(u.activo?`<b>${esc(u.nombre)}</b> ya no podrá entrar al sistema. Sus ventas se conservan.`:`<b>${esc(u.nombre)}</b> podrá volver a entrar.`,{titulo:u.activo?"Desactivar cuenta":"Activar cuenta",ok:u.activo?"Desactivar":"Activar",peligro:u.activo}))return;
   const ok=await espera(async()=>{await rpc("activar_usuario",{p_id:u.id,p_activo:!u.activo});return true});if(ok){toast(u.activo?"Cuenta desactivada":"Cuenta activada");await cargar();pintar()}}}
@@ -118,7 +123,8 @@ function masOpciones(u){const ok=puede(u),op=[];
  if(ok)op.push(["rol","Hacer "+(u.rol==="admin"?"vendedor":"administrador")]);
  op.push(["ses","Cerrar sesión"]);
  if(ok)op.push(["act",u.activo?"Desactivar cuenta":"Activar cuenta"]);
- const m=modal(esc(u.nombre),`<div class="mlist">${op.map(([k,t])=>`<button class="btn g" data-op="${k}"${k==="act"&&u.activo?' style="color:var(--bad)"':""}>${esc(t)}</button>`).join("")}</div>`);
+ if(ok&&u.id!==me.id)op.push(["del","Eliminar cuenta"]);
+ const m=modal(esc(u.nombre),`<div class="mlist">${op.map(([k,t])=>`<button class="btn g" data-op="${k}"${(k==="act"&&u.activo)||k==="del"?' style="color:var(--bad)"':""}>${esc(t)}</button>`).join("")}</div>`);
  m.el.addEventListener("click",e=>{const b=e.target.closest("[data-op]");if(!b)return;m.close();accion(b.dataset.op,u)})}
 $("uList").addEventListener("click",e=>{const b=e.target.closest("[data-pw],[data-perm],[data-mas]");if(!b)return;
  const id=b.dataset.pw||b.dataset.perm||b.dataset.mas,u=U.find(x=>x.id===id);if(!u)return;
