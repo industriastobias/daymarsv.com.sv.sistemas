@@ -24,13 +24,56 @@ async function cargar(){
   fetchAll(()=>db.from("fin_movimientos").select("*").gte("fecha",S.desde).lte("fecha",S.hasta).order("fecha",{ascending:false}).order("created_at",{ascending:false})),
   fetchAll(()=>db.from("capital_movs").select("tipo,monto,fecha").gte("fecha",S.desde).lte("fecha",S.hasta)).catch(()=>[]),
   fetchAll(()=>db.from("fin_cuentas").select("id,tipo,tercero,concepto,monto,abonado,estado,vence,fecha").order("vence",{ascending:true,nullsFirst:false})).catch(()=>[]),
-  fetchAll(()=>db.from("ventas").select("numero,cliente_nombre,pendiente_monto").eq("estado","pendiente").eq("tipo","cobro_pendiente")).catch(()=>[]),
+  fetchAll(()=>db.from("ventas").select("id,numero,cliente_nombre,cliente_id,total,abonado,pendiente_monto,estado,created_at").eq("estado","pendiente").eq("tipo","cobro_pendiente")).catch(()=>[]),
   fetchAll(()=>db.from("ventas").select("id,numero,created_at,total,cliente_nombre,metodo_pago").eq("estado","completada").gte("created_at",d0.toISOString()).lt("created_at",d1.toISOString()).order("created_at",{ascending:false})).catch(()=>[]),
   db.rpc("fin_ventas_mensuales",{p_desde:"2000-01-01",p_hasta:hoy()}),
   fetchAll(()=>db.from("fin_movimientos").select("tipo,monto,origen")),
   fetchAll(()=>db.from("capital_movs").select("tipo,monto")).catch(()=>[])]);
  if(v.error)throw new Error(v.error.message);
- S.V=v.data||[];S.M=m;S.K=k;S.C=c;S.PC=pc;S.VD=vd;S.T={V:tv.data||[],M:tm,K:tk}}
+ S.V=v.data||[];S.M=m;S.K=k;S.C=c;S.PC=pc;S.VD=vd;S.T={V:tv.data||[],M:tm,K:tk};
+ await cargarAbonos()}
+
+/* ---------- Abonos (opción A elegida por el dueño, 28 dic 2026): de pendientes de cobro, apartados/preventa y cuentas ---------- */
+async function cargarAbonos(){
+ const [va,ra,rs,cm,cl]=await Promise.all([
+  fetchAll(()=>db.from("venta_abonos").select("id,venta_id,monto,metodo,nota,created_at").order("created_at")).catch(()=>[]),
+  fetchAll(()=>db.from("reserva_abonos").select("id,reserva_id,monto,metodo,nota,created_at").order("created_at")).catch(()=>[]),
+  fetchAll(()=>db.from("reservas").select("id,numero,cliente_nombre,cliente_id,producto,precio_total,monto_pagado,preventa,estado,vence,created_at")).catch(()=>[]),
+  fetchAll(()=>db.from("fin_movimientos").select("id,fecha,monto,metodo,cuenta_id,created_at").not("cuenta_id","is",null)).catch(()=>[]),
+  fetchAll(()=>db.from("clientes").select("id,nombre")).catch(()=>[])]);
+ const vids=[...new Set(va.map(a=>a.venta_id))].filter(id=>!S.PC.some(v=>v.id===id));let vx=[];
+ for(let i=0;i<vids.length;i+=150){const r=await db.from("ventas").select("id,numero,cliente_nombre,cliente_id,total,abonado,pendiente_monto,estado,created_at").in("id",vids.slice(i,i+150));if(r.data)vx=vx.concat(r.data)}
+ S.VA=va;S.RA=ra;S.RS=rs;S.CM=cm;S.CL=cl;S.VX=S.PC.concat(vx);armarDeudas()}
+function armarDeudas(){
+ const D=[],agr=(d,ab,fIni,tIni)=>{ab=ab.slice().sort((a,b)=>String(a.f).localeCompare(String(b.f)));const sm=ab.reduce((t,a)=>t+a.m,0),ini=r2(d.abon-sm);
+  if(ini>0.004)ab.unshift({f:fIni,m:ini,met:tIni,ini:true});let q=d.total;ab.forEach(a=>{q=r2(q-a.m);a.queda=Math.max(0,q)});d.ab=ab;d.n=ab.filter(a=>!a.ini).length;D.push(d)};
+ S.C.forEach(c=>{const pag=c.tipo==="pagar";agr({k:"c",key:"c"+c.id,id:c.id,c,pag,quien:c.tercero,conc:c.concepto||(pag?"Deuda":"Cuenta por cobrar"),total:+c.monto,abon:+c.abonado,debe:r2(+c.monto-+c.abonado),vence:c.vence,pend:c.estado==="pendiente"},
+  S.CM.filter(a=>a.cuenta_id===c.id).map(a=>({f:a.created_at||a.fecha,dia:a.fecha,m:+a.monto,met:a.metodo||"Efectivo"})),c.created_at||c.fecha,"Abonos anteriores")});
+ S.VX.forEach(v=>{const pe=+v.pendiente_monto||0,ab=+v.abonado||0;agr({k:"v",key:"v"+v.id,id:v.id,v,pag:false,quien:v.cliente_nombre||"Cliente",cli:v.cliente_id,conc:"Venta #"+v.numero,total:r2(ab+pe),abon:ab,debe:pe,pend:v.estado==="pendiente"&&pe>0},
+  S.VA.filter(a=>a.venta_id===v.id).map(a=>({f:a.created_at,m:+a.monto,met:a.metodo,nota:a.nota})),v.created_at,"Pago al vender")});
+ S.RS.forEach(r=>{const t=+r.precio_total,ab=+r.monto_pagado||0;agr({k:"r",key:"r"+r.id,id:r.id,r,pag:false,quien:r.cliente_nombre||"Cliente",cli:r.cliente_id,conc:(r.preventa?"Preventa":"Apartado")+" #"+r.numero+(r.producto?" · "+r.producto:""),total:t,abon:ab,debe:Math.max(0,r2(t-ab)),vence:r.vence,pend:r.estado==="pendiente",cancel:r.estado==="cancelada"},
+  S.RA.filter(a=>a.reserva_id===r.id).map(a=>({f:a.created_at,m:+a.monto,met:a.metodo,nota:a.nota})),r.created_at,"Abono inicial")});
+ S.D=D}
+const cliDe=d=>{if(d.cli)return d.cli;const n=norm(d.quien);const c=(S.CL||[]).find(x=>norm(x.nombre)===n);return c&&c.id};
+const diaDe=a=>a.dia||ymd(new Date(a.f));
+function ventana(d){
+ const pc=d.total>0?Math.min(100,Math.round(d.abon/d.total*100)):0,cid=cliDe(d);
+ const L=d.ab.length?d.ab.slice().reverse().map(a=>`<div class="fab${a.ini?" ini":""}"><span>${fdate(diaDe(a))} · ${esc(a.met||"")}${a.nota&&!a.ini?" · "+esc(a.nota):""}<small>${a.queda>0?"Quedó "+$$(a.queda):"Pagó todo ✓"}</small></span><b>${$$(a.m)}</b></div>`).join(""):'<p class="hint" style="margin:4px 0">Sin abonos todavía.</p>';
+ const m=modal(esc(DAY.nom?DAY.nom(d.quien):d.quien)+" · "+esc(d.conc),`<div class="fk3"><div><span>Total</span><b>${$$(d.total)}</b></div><div><span>${d.pag?"Pagado":"Abonado"}</span><b class="pos">${$$(d.abon)}</b></div><div><span>${d.pag?"Debo":"Debe"}</span><b class="${d.debe>0?"neg":""}">${$$(d.debe)}</b></div></div>
+  <div class="fbar"><i style="width:${pc}%"></i></div>${d.cancel?'<p class="hint">Apartado cancelado.</p>':""}${d.vence&&d.pend?`<p class="hint" style="margin:4px 0">Vence ${fdate(d.vence)}</p>`:""}
+  <div class="fsec">${d.pag?"Pagos":"Abonos"}</div><div class="fabl">${L}</div>`,
+  {foot:`<button class="btn g" data-x>Cerrar</button>${cid?'<button class="btn g" id="fvCli">Ver cliente</button>':""}${d.pend?`<button class="btn" id="fvAb">${d.pag?"Abonar":"Abonar"}</button>`:""}`});
+ if(m.q("#fvCli"))m.q("#fvCli").onclick=()=>{location.href="clientes.html#c="+cid};
+ if(m.q("#fvAb"))m.q("#fvAb").onclick=()=>{m.close();abonar(d)}}
+function abonar(d){
+ if(d.k==="c")return abonarCuenta(d.c);
+ const sal=r2(d.debe);
+ const m=modal("Registrar abono",`<p style="margin-top:0"><b>${esc(d.quien)}</b> · ${esc(d.conc)} · debe ${$$(sal)}</p><div class="fg"><div><label>Monto ($)</label><input name="a" type="number" min="0.01" step="0.01" max="${sal}" value="${sal}" inputmode="decimal"></div><div><label>Forma de pago</label><select name="me"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></div><div class="full"><label>Nota <small>(opcional)</small></label><input name="n" maxlength="200"></div></div><div class="err2" id="vaE" role="alert"></div>`,
+  {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="vaOk">Guardar</button>'});
+ m.q("#vaOk").onclick=async()=>{const a=r2(Number(m.q("[name=a]").value)),me=m.q("[name=me]").value,no=m.q("[name=n]").value.trim()||null;
+  if(!(a>0)||a>sal+0.004){m.q("#vaE").textContent="El monto debe ser mayor a cero y no pasar de "+$$(sal);return}
+  const ok=await espera(async()=>{const r=d.k==="v"?await db.rpc("abonar_venta",{p_venta:d.id,p_monto:a,p_metodo:me,p_nota:no}):await db.from("reserva_abonos").insert({reserva_id:d.id,monto:a,metodo:me,nota:no});if(r.error)throw new Error(r.error.message);return true});
+  if(ok){m.close();toast("Abono guardado");await refrescar()}}}
 
 const sum=a=>a.reduce((t,x)=>t+(+x.monto||0),0);
 const esSal=m=>m.tipo!=="ingreso";
@@ -43,7 +86,7 @@ function calc(){
  const tPuse=sum(T.M.filter(m=>esSal(m)&&m.origen==="propio"))+sum(T.K.filter(k=>k.tipo==="inversion"));
  const queda=tIn-tSal,puse=S.q==="all"?tPuse:salP+inv,res=queda-tPuse;
  const debo=S.C.filter(c=>c.tipo==="pagar"&&c.estado==="pendiente").reduce((t,c)=>t+c.monto-c.abonado,0);
- const deben=S.C.filter(c=>c.tipo==="cobrar"&&c.estado==="pendiente").reduce((t,c)=>t+c.monto-c.abonado,0)+S.PC.reduce((t,v)=>t+(+v.pendiente_monto||0),0);
+ const deben=S.C.filter(c=>c.tipo==="cobrar"&&c.estado==="pendiente").reduce((t,c)=>t+c.monto-c.abonado,0)+S.PC.reduce((t,v)=>t+(+v.pendiente_monto||0),0)+(S.D||[]).filter(d=>d.k==="r"&&d.pend).reduce((t,d)=>t+d.debe,0);
  return {entro,salV,queda,puse,res,debo,deben}}
 
 function donut(items){
@@ -69,8 +112,13 @@ function pintar(){
  $("fBar").querySelectorAll("[data-q]").forEach(b=>b.classList.toggle("on",b.dataset.q===S.q));
  lista();informe()}
 
+function abonosPeriodo(){const q=norm($("mQ").value),R=[];
+ (S.D||[]).filter(d=>!d.pag).forEach(d=>d.ab.forEach(a=>{if(a.ini)return;const dia=diaDe(a);if(dia<S.desde||dia>S.hasta)return;if(q&&!norm(d.quien+" "+d.conc+" "+(a.met||"")).includes(q))return;R.push({d,a,dia,ts:new Date(a.f).getTime()})}));
+ return R.sort((x,y)=>y.ts-x.ts)}
 function lista(){
  const q=norm($("mQ").value),R=[];
+ if(S.f==="abo"){const A=abonosPeriodo();$("mSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.f));
+  $("mL").innerHTML=A.length?`<p class="hint" style="margin:0 0 8px">${A.length} abono${A.length===1?"":"s"} · ${$$(A.reduce((t,x)=>t+x.a.m,0))}</p>`+A.slice(0,200).map(({d,a,dia})=>`<div class="rw mv" data-dv="${d.key}"><div class="ti"><b>Abono · ${esc(DAY.nom?DAY.nom(d.quien):d.quien)}</b><small>${esc(d.conc)} · ${esc(a.met||"")} · ${fdate(dia)}</small><span class="ftag${a.queda>0?"":" ok"}">${d.cancel?"Apartado cancelado":a.queda>0?"Le queda "+$$(a.queda):"Pagó todo ✓"}</span></div><div class="am2"><b class="pos">+${$$(a.m)}</b></div></div>`).join(""):`<div class="empty">No hay abonos en este periodo.</div>`;return}
  S.M.forEach(m=>{const ent=m.tipo==="ingreso";const esV=ent&&/^venta/i.test(m.categoria||""),esP=!ent&&/salari|viátic|viatic/i.test(m.categoria||"");if(S.f==="in"&&(!ent||esV)||S.f==="ven"&&!esV||S.f==="out"&&(ent||esP)||S.f==="pers"&&!esP)return;if(q&&!norm((m.categoria||"")+" "+(m.descripcion||"")).includes(q))return;R.push({k:"m",m,ts:new Date(m.fecha+"T12:00:00-06:00").getTime()})});
  if(S.f==="all"||S.f==="ven")S.VD.forEach(v=>{if(q&&!norm("venta "+v.numero+" "+(v.cliente_nombre||"")+" "+(v.metodo_pago||"")).includes(q))return;R.push({k:"v",v,ts:new Date(v.created_at).getTime()})});
  R.sort((a,b)=>b.ts-a.ts);
@@ -105,19 +153,22 @@ function anotar(m){
 
 /* ---------- Deudas: lo que debo y lo que me deben ---------- */
 function deudas(){
- const P=S.C.filter(c=>c.estado==="pendiente"),pcs=S.PC.filter(v=>+v.pendiente_monto>0);
- $("dL").innerHTML=(!P.length&&!pcs.length?`<div class="empty">No hay deudas pendientes.</div>`:"")+P.map(c=>{const venc=c.vence&&c.vence<hoy(),pag=c.tipo==="pagar";return `<div class="rw dc ${pag?"d-o":"d-c"}"><div class="ti"><b>${pag?"Debo":"Me deben"} · ${esc(c.tercero)}</b><small>${esc(c.concepto||"")}${c.vence?" · vence "+fdate(c.vence):""}${venc?' · <span class="neg">vencida</span>':""}</small></div><div class="am2"><b class="${pag?"neg":"pos"}">${$$(c.monto-c.abonado)}</b><small>de ${$$(c.monto)}</small></div><button class="btn sm" data-ab="${c.id}">${pag?"Abonar":"Cobrar"}</button>${ESP?`<button class="btn g sm" data-ed="${c.id}">Editar</button>`:""}</div>`}).join("")
- +pcs.map(v=>`<div class="rw dc"><div class="ti"><b>Me deben · ${esc(v.cliente_nombre||"Cliente")}</b><small>Venta #${v.numero} con cobro pendiente</small></div><div class="am2"><b class="pos">${$$(+v.pendiente_monto)}</b></div></div>`).join("")}
+ const P=(S.D||[]).filter(d=>d.pend&&(d.k!=="c"||d.c.estado==="pendiente"));
+ $("dL").innerHTML=!P.length?`<div class="empty">No hay deudas pendientes.</div>`:P.map(d=>{const venc=d.vence&&d.vence<hoy(),pc=d.total>0?Math.min(100,Math.round(d.abon/d.total*100)):0;
+  return `<div class="rw dc ${d.pag?"d-o":"d-c"}" data-dv="${d.key}"><div class="ti"><b>${d.pag?"Debo":"Me deben"} · ${esc(d.k==="c"?d.quien:(DAY.nom?DAY.nom(d.quien):d.quien))}</b><small>${esc(d.conc)}${d.k==="v"?" · cobro pendiente":""}${d.vence?" · vence "+fdate(d.vence):""}${venc?' · <span class="neg">vencida</span>':""}</small><div class="fbar"><i style="width:${pc}%"></i></div><small>${d.abon>0?`${d.pag?"Pagaste":"Abonó"} ${$$(d.abon)} de ${$$(d.total)}${d.n?" · "+d.n+(d.n===1?" abono":" abonos"):""}`:(d.pag?"Sin pagos todavía":"Sin abonos todavía")}</small></div><div class="am2"><b class="${d.pag?"neg":"pos"}">${$$(d.debe)}</b></div>${d.k==="c"?`<button class="btn sm" data-ab="${d.c.id}">${d.pag?"Abonar":"Cobrar"}</button>${ESP?`<button class="btn g sm" data-ed="${d.c.id}">Editar</button>`:""}`:`<button class="btn sm" data-abd="${d.key}">Abonar</button>`}</div>`}).join("")}
 $("dL").addEventListener("click",e=>{const be=e.target.closest("[data-ed]");if(be){if(!ESP)return;const c=S.C.find(x=>x.id===be.dataset.ed);if(!c)return;
  const d=modal("Editar deuda",`<div class="fg"><div class="full"><label>¿A quién?</label><input name="t" maxlength="80" value="${esc(c.tercero||"")}"></div><div><label>Monto total ($)</label><input name="m" type="number" min="0.01" step="0.01" inputmode="decimal" value="${c.monto}"></div><div><label>Vence <small>(opcional)</small></label><input name="v" type="date" value="${c.vence||""}"></div><div class="full"><label>Nota <small>(opcional)</small></label><input name="c" maxlength="120" value="${esc(c.concepto||"")}"></div></div><p class="hint">Ya se ha abonado ${$$(c.abonado)}.</p><div class="err2" id="edE" role="alert"></div>`,{foot:'<button class="btn g" id="edDel" style="color:var(--bad);margin-right:auto">Eliminar</button><button class="btn g" data-x>Cancelar</button><button class="btn" id="edOk">Guardar</button>'});
  const g=n=>d.q(`[name=${n}]`).value.trim();
  d.q("#edOk").onclick=async()=>{const mo=r2(Number(g("m")));if(!g("t")){d.q("#edE").textContent="Escribe a quién.";return}if(!(mo>0)||mo<c.abonado){d.q("#edE").textContent="El monto debe ser mayor a cero y no menor a lo ya abonado ("+$$(c.abonado)+").";return}
   const ok=await espera(async()=>{const upd={tercero:g("t"),monto:mo,vence:g("v")||null,concepto:g("c")||null};if(mo<=c.abonado+0.004)upd.estado="pagada";const {error}=await db.from("fin_cuentas").update(upd).eq("id",c.id);if(error)throw new Error(error.message);return true});if(ok){d.close();toast("Guardado");await refrescar()}};
  d.q("#edDel").onclick=async()=>{if(!await pedirClave("Vas a eliminar esta deuda."))return;const ok=await espera(async()=>{const {error}=await db.from("fin_cuentas").delete().eq("id",c.id);if(error)throw new Error(error.message);return true});if(ok){d.close();toast("Eliminada");await refrescar()}};return}
- const b=e.target.closest("[data-ab]");if(!b)return;const c=S.C.find(x=>x.id===b.dataset.ab);if(!c)return;const sal=r2(c.monto-c.abonado),pag=c.tipo==="pagar";
+ const bd=e.target.closest("[data-abd]");if(bd){const d=S.D.find(x=>x.key===bd.dataset.abd);if(d)abonar(d);return}
+ const b=e.target.closest("[data-ab]");if(!b){const r=e.target.closest("[data-dv]");if(r){const d=S.D.find(x=>x.key===r.dataset.dv);if(d)ventana(d)}return}
+ const c=S.C.find(x=>x.id===b.dataset.ab);if(c)abonarCuenta(c)});
+function abonarCuenta(c){const sal=r2(c.monto-c.abonado),pag=c.tipo==="pagar";
  const d=modal(pag?"Abonar a la deuda":"Registrar cobro",`<p style="margin-top:0"><b>${esc(c.tercero)}</b> · saldo ${$$(sal)}</p><label>Monto ($)</label><input name="a" type="number" min="0.01" step="0.01" max="${sal}" value="${sal}" inputmode="decimal"><p class="hint">${pag?"Se anota como salida de las ventas.":"Se anota como entrada."}</p><div class="err2" id="abE" role="alert"></div>`,{foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="abOk">Guardar</button>'});
  d.q("#abOk").onclick=async()=>{const a=r2(Number(d.q("[name=a]").value));if(!(a>0)||a>sal){d.q("#abE").textContent="El monto debe ser mayor a cero y no pasar de "+$$(sal);return}
-  const ok=await espera(async()=>{const {error}=await db.rpc("abonar_cuenta",{p_id:c.id,p_monto:a});if(error)throw new Error(error.message);return true});if(ok){d.close();toast("Guardado");await refrescar()}}});
+  const ok=await espera(async()=>{const {error}=await db.rpc("abonar_cuenta",{p_id:c.id,p_monto:a});if(error)throw new Error(error.message);return true});if(ok){d.close();toast("Guardado");await refrescar()}}}
 $("dNew").onclick=()=>{let pag=true;
  const d=modal("Nueva deuda",`<div class="tp" id="dT"><button type="button" data-p="1" class="on">Yo debo</button><button type="button" data-p="0">Me deben</button></div><div class="fg"><div class="full"><label>¿A quién?</label><input name="t" maxlength="80"></div><div><label>Monto ($)</label><input name="m" type="number" min="0.01" step="0.01" inputmode="decimal"></div><div><label>Vence <small>(opcional)</small></label><input name="v" type="date"></div><div class="full"><label>Nota <small>(opcional)</small></label><input name="c" maxlength="120"></div></div><div class="err2" id="dE" role="alert"></div>`,{foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="dOk">Guardar</button>'});
  d.q("#dT").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;pag=b.dataset.p==="1";d.el.querySelectorAll("#dT button").forEach(x=>x.classList.toggle("on",x===b))});
@@ -152,8 +203,8 @@ $("aNew").onclick=()=>anotar();
 $("fBar").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;S.q=b.dataset.q;refrescar()});
 $("mSg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){S.f=b.dataset.t;lista()}});
 $("mQ").addEventListener("input",deb(lista,150));
-$("mL").addEventListener("click",e=>{if(!ESP)return;const r=e.target.closest("[data-id]");if(r)anotar(S.M.find(x=>x.id===r.dataset.id))});
-$("mXls").onclick=()=>excel("finanzas-movimientos",[{n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.VD.map(v=>[String(v.created_at).slice(0,10),"Entró","Venta #"+v.numero,v.cliente_nombre||"",+v.total,""]).concat(S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Mi bolsillo / tarjeta":"De las ventas")]))}]);
+$("mL").addEventListener("click",e=>{const rv=e.target.closest("[data-dv]");if(rv){const d=S.D.find(x=>x.key===rv.dataset.dv);if(d)ventana(d);return}if(!ESP)return;const r=e.target.closest("[data-id]");if(r)anotar(S.M.find(x=>x.id===r.dataset.id))});
+$("mXls").onclick=()=>S.f==="abo"?excel("finanzas-abonos",[{n:"Abonos",c:[["Fecha",12],["Cliente",26],["Concepto",34],["Forma de pago",16],["Abono",12,"money"],["Le queda",12,"money"]],f:abonosPeriodo().map(({d,a,dia})=>[dia,d.quien,d.conc,a.met||"",a.m,a.queda])}]):excel("finanzas-movimientos",[{n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.VD.map(v=>[String(v.created_at).slice(0,10),"Entró","Venta #"+v.numero,v.cliente_nombre||"",+v.total,""]).concat(S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Mi bolsillo / tarjeta":"De las ventas")]))}]);
 const IC={res:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mov:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',cue:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'};
 UI.pestanas([["res","Resumen",IC.res],["mov","Movimientos",IC.mov],["cue","Deudas",IC.cue],["inf","Informes",IC.inf]],k=>{$("fBar").classList.toggle("hidden",k==="cue");$("dNew").classList.toggle("hidden",k!=="cue")});
 await refrescar();
