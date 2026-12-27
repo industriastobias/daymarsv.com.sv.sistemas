@@ -219,43 +219,103 @@ $("iXls").onclick=()=>{const c=calc();excel("finanzas-informe",[
 async function refrescar(){await espera(async()=>{await cargar();return true});pintar()}
 $("aNew").onclick=()=>anotar();
 /* Cuentas de banco para transferencias · opción «C · botón 🏦» elegida por el dueño (28 dic 2026).
-   Se guardan en config_negocio.cuentas_banco; las cambia el dueño o un principal; cualquiera en Finanzas las copia. */
+   Se guardan en config_negocio.cuentas_banco ([{banco,tipo,numero,titular,logo}]) y cuentas_contacto ({correo,whatsapp});
+   las cambia el dueño o un principal; cualquiera en Finanzas las copia. El logo de cada banco lo sube el dueño (imagen pequeña guardada en la lista).
+   «Imagen» arma «Cuentas oficiales de DAYMAR JEWELRY» (diseño «A · encabezado vino», elegido por el dueño). */
 const BCOL=["#1f6f43","#1d4ea8","#6B2D3E","#C9973F","#d9822b","#4a6fa5"];
 const bcol=t=>{let h=0;for(const ch of String(t||"B"))h=(h*31+ch.charCodeAt(0))>>>0;return BCOL[h%BCOL.length]};
-const txtCuenta=c=>[c.banco+(c.tipo?" · Cuenta "+c.tipo.toLowerCase():""),"N.º "+c.numero,c.titular?"A nombre de: "+c.titular:""].filter(Boolean).join("\n");
+const tipoTxt=c=>c.tipo?(c.tipo==="Otra"?"":"Cuenta de "+(c.tipo==="Ahorro"?"ahorro":c.tipo.toLowerCase())):"";
+const txtCuenta=c=>[c.banco+(tipoTxt(c)?" · "+tipoTxt(c):""),"N.º "+c.numero,c.titular?"A nombre de: "+c.titular:""].filter(Boolean).join("\n");
 async function copiarT(t,ok){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e2){}a.remove()}toast(ok)}
-async function leerBancos(){const {data,error}=await db.from("config_negocio").select("cuentas_banco").eq("id",1).maybeSingle();if(error)throw error;return Array.isArray(data&&data.cuentas_banco)?data.cuentas_banco:[]}
-async function guardarBancos(L){const {error}=await db.from("config_negocio").update({cuentas_banco:L}).eq("id",1);if(error)throw new Error(/cuentas_banco/.test(error.message)?"Falta actualizar la base de datos. Intenta de nuevo en unos minutos.":error.message)}
+async function leerBancos(){const {data,error}=await db.from("config_negocio").select("cuentas_banco,cuentas_contacto").eq("id",1).maybeSingle();if(error)throw error;
+ return {L:Array.isArray(data&&data.cuentas_banco)?data.cuentas_banco:[],K:(data&&data.cuentas_contacto)||{}}}
+async function guardarBancos(o){const {error}=await db.from("config_negocio").update(o).eq("id",1);if(error)throw new Error(/cuentas_/.test(error.message)?"Falta actualizar la base de datos. Intenta de nuevo en unos minutos.":error.message)}
+/* logo del banco: la imagen que elige el dueño se reduce a 120 px (fondo blanco) para guardarla dentro de la lista */
+const leerLogo=file=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=120,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,S,S);
+ const r=Math.min(S/im.width,S/im.height)*.92;x.drawImage(im,(S-im.width*r)/2,(S-im.height*r)/2,im.width*r,im.height*r);URL.revokeObjectURL(u);ok(c.toDataURL("image/png"))};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("No se pudo leer la imagen"))};im.src=u});
+const logoH=(c,cls)=>c.logo?`<img class="${cls} bkimg" src="${esc(c.logo)}" alt="">`:`<span class="${cls}" style="background:${bcol(c.banco)}">${esc((c.banco||"B").trim()[0].toUpperCase())}</span>`;
+/* Imagen «Cuentas oficiales de DAYMAR JEWELRY» dibujada en canvas (funciona igual en iPhone, Android y computadora) */
+async function imagenCuentas(L,K){
+ const W=640,KK=2,P=24,fam='"DM Sans",Arial,sans-serif',tit='"Bricolage Grotesque","DM Sans",Arial,sans-serif';
+ const cargar=u=>new Promise(ok=>{if(!u)return ok(null);const im=new Image();const t=setTimeout(()=>ok(null),4000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);ok(null)};im.src=u});
+ try{await document.fonts.load("700 26px 'Bricolage Grotesque'")}catch(e){}
+ const [lg,...lgs]=await Promise.all([cargar("logo.png"),...L.map(c=>cargar(c.logo))]);
+ const cont=[K.whatsapp?"WhatsApp "+K.whatsapp:"",K.correo||""].filter(Boolean);
+ const HH=250,CH=118,H=HH+P+L.length*(CH+12)+(cont.length?60:24)+40,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
+ const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ const cut=(t,mw)=>{t=String(t);if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+"…").width>mw)t=t.slice(0,-1);return t+"…"};
+ x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#6B2D3E";x.fillRect(0,0,W,HH);x.textAlign="center";x.textBaseline="alphabetic";
+ const ls=96,lx=(W-ls)/2,ly=26;rr(lx-3,ly-3,ls+6,ls+6,20);x.fillStyle="#C9973F";x.fill();x.save();rr(lx,ly,ls,ls,17);x.clip();
+ if(lg)x.drawImage(lg,lx,ly,ls,ls);else{x.fillStyle="#6B2D3E";x.fillRect(lx,ly,ls,ls)}x.restore();
+ x.fillStyle="#F3ECE0";x.font="700 26px "+tit;x.fillText("Cuentas oficiales de",W/2,ly+ls+44);x.fillText("DAYMAR JEWELRY",W/2,ly+ls+76);
+ x.fillStyle="#e2b45a";x.font="700 13px "+fam;try{x.letterSpacing="2px"}catch(e){}x.fillText("PAGOS POR TRANSFERENCIA",W/2,ly+ls+104);try{x.letterSpacing="0px"}catch(e){}
+ x.textAlign="left";let y=HH+P;
+ L.forEach((c,i)=>{rr(P,y,W-P*2,CH,14);x.fillStyle="#fff";x.fill();x.strokeStyle="#eadfe3";x.lineWidth=1.2;x.stroke();
+  const s=56,ix=P+16,iy=y+(CH-s)/2,im=lgs[i];
+  x.save();rr(ix,iy,s,s,12);x.clip();if(im){x.fillStyle="#fff";x.fillRect(ix,iy,s,s);x.drawImage(im,ix,iy,s,s)}else{x.fillStyle=bcol(c.banco);x.fillRect(ix,iy,s,s);x.fillStyle="#fff";x.font="800 24px "+fam;x.textAlign="center";x.fillText((c.banco||"B").trim()[0].toUpperCase(),ix+s/2,iy+s/2+9);x.textAlign="left"}x.restore();
+  if(im){rr(ix,iy,s,s,12);x.strokeStyle="#eadfe3";x.stroke()}
+  const tx=ix+s+16,mw=W-P*2-(tx-P)-16;
+  x.fillStyle="#8a7a80";x.font="700 12.5px "+fam;x.fillText(cut((c.banco+(tipoTxt(c)?" · "+tipoTxt(c):"")).toUpperCase(),mw),tx,y+34);
+  x.fillStyle="#2a1a20";x.font="700 25px "+fam;x.fillText(cut(c.numero,mw),tx,y+68);
+  x.fillStyle="#6a5a60";x.font="400 14px "+fam;if(c.titular)x.fillText(cut("A nombre de: "+c.titular,mw),tx,y+94);
+  y+=CH+12});
+ x.textAlign="center";y+=14;
+ if(cont.length){x.fillStyle="#6B2D3E";x.font="700 15px "+fam;x.fillText("Envíanos tu comprobante",W/2,y);x.fillStyle="#6a5a60";x.font="400 14px "+fam;x.fillText(cont.join("  ·  "),W/2,y+22);y+=46}
+ x.fillStyle="#9a8a90";x.font="400 12.5px "+fam;x.fillText("Solo usamos estas cuentas oficiales · ¡Gracias por tu compra!",W/2,y+6);
+ return new Promise(ok=>cv.toBlob(ok,"image/png"))}
+async function copiarImagen(gen){
+ let copiado=false;
+ if(navigator.clipboard&&window.ClipboardItem&&isSecureContext){try{await Promise.race([navigator.clipboard.write([new ClipboardItem({"image/png":gen})]),new Promise((_,ko)=>setTimeout(()=>ko(new Error("tiempo")),10000))]);copiado=true}catch(e){console.warn("copiar imagen:",e)}}
+ if(copiado){toast("Imagen de las cuentas copiada");return}
+ let b;try{b=await gen}catch(e){toast("No se pudo generar la imagen. Intenta de nuevo.");return}
+ const f=new File([b],"cuentas-daymar.png",{type:"image/png"});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});toast("Imagen lista para compartir");return}}catch(e){if(e&&e.name==="AbortError")return}
+ const a=document.createElement("a");a.download="cuentas-daymar.png";a.href=URL.createObjectURL(b);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("La imagen fue descargada; puedes compartirla")}
 async function bancos(){
- let L;try{L=await leerBancos()}catch(e){toast("No se pudieron cargar las cuentas: "+e.message);return}
- const m=modal("Cuentas para transferencia",'<div id="bkB"></div>',{foot:'<button class="btn g" id="bkAll" type="button">📋 Copiar todas</button><button class="btn bkwa" id="bkWa" type="button">WhatsApp</button>'});
+ let L,K;try{({L,K}=await leerBancos())}catch(e){toast("No se pudieron cargar las cuentas: "+e.message);return}
+ const m=modal("Cuentas para transferencia",'<div id="bkB"></div>',{foot:'<button class="btn g" id="bkAll" type="button">📋 Copiar</button><button class="btn g" id="bkImg" type="button">🖼️ Imagen</button><button class="btn bkwa" id="bkWa" type="button">WhatsApp</button>'});
  m.el.classList.add("bkm");
- const pinta=()=>{const vac=!L.length;
+ const pinta=()=>{const vac=!L.length,cont=[K.whatsapp?"WhatsApp "+K.whatsapp:"",K.correo||""].filter(Boolean).join(" · ");
   m.q("#bkB").innerHTML=(vac?'<p class="hint" style="margin:0 0 10px">Todavía no hay cuentas. Agrega las cuentas donde tus clientes te pueden transferir.</p>':`<p class="hint" style="margin:0 0 6px">${ESP?"Toca ⧉ para copiar el número · toca el nombre para editar":"Toca ⧉ para copiar el número"}</p>`)+
-   L.map((c,i)=>`<div class="bkr"><span class="bklg" style="background:${bcol(c.banco)}">${esc((c.banco||"B").trim()[0].toUpperCase())}</span><span class="bkt"${ESP?` data-ed="${i}" role="button" tabindex="0"`:""}><b>${esc(c.banco)}${c.tipo?" · "+esc(c.tipo):""}</b><small>${esc(c.numero)}${c.titular?" · "+esc(c.titular):""}</small></span><button class="bkcp" type="button" data-cp="${i}" title="Copiar número" aria-label="Copiar número">⧉</button></div>`).join("")+
+   L.map((c,i)=>`<div class="bkr">${logoH(c,"bklg")}<span class="bkt"${ESP?` data-ed="${i}" role="button" tabindex="0"`:""}><b>${esc(c.banco)}${c.tipo&&c.tipo!=="Otra"?" · "+esc(c.tipo):""}</b><small>${esc(c.numero)}${c.titular?" · "+esc(c.titular):""}</small></span><button class="bkcp" type="button" data-cp="${i}" title="Copiar número" aria-label="Copiar número">⧉</button></div>`).join("")+
+   (cont||ESP?`<div class="bkct"><span>✉️ ${cont?esc(cont):"Sin correo ni WhatsApp"}</span>${ESP?'<button type="button" id="bkCt">Cambiar</button>':""}</div>`:"")+
    (ESP?'<button class="bkadd" type="button" id="bkAdd">+ Agregar cuenta</button>':(vac?'<p class="hint">Pídele al dueño que las agregue.</p>':""));
-  m.q("#bkAll").disabled=vac;m.q("#bkWa").disabled=vac};
- const todas=()=>"Cuentas para transferencia:\n\n"+L.map(txtCuenta).join("\n\n");
+  ["#bkAll","#bkImg","#bkWa"].forEach(s=>m.q(s).disabled=vac)};
+ const todas=()=>{const cont=[K.whatsapp?"WhatsApp: "+K.whatsapp:"",K.correo?"Correo: "+K.correo:""].filter(Boolean);
+  return "Cuentas oficiales de DAYMAR JEWELRY:\n\n"+L.map(txtCuenta).join("\n\n")+(cont.length?"\n\nEnvíanos tu comprobante\n"+cont.join("\n"):"")};
  m.el.addEventListener("click",e=>{const cp=e.target.closest("[data-cp]");if(cp){const c=L[+cp.dataset.cp];copiarT(c.numero,"Número copiado: "+c.numero);return}
   const ed=e.target.closest("[data-ed]");if(ed){editar(+ed.dataset.ed);return}
-  if(e.target.closest("#bkAdd"))editar(-1)});
+  if(e.target.closest("#bkAdd"))editar(-1);if(e.target.closest("#bkCt"))contacto()});
  m.el.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.ed!=null)editar(+e.target.dataset.ed)});
  m.q("#bkAll").onclick=()=>copiarT(todas(),"Cuentas copiadas");
  m.q("#bkWa").onclick=()=>window.open("https://wa.me/?text="+encodeURIComponent(todas()),"_blank");
- function editar(i){const c=i>=0?L[i]:{banco:"",tipo:"Ahorro",numero:"",titular:""};
-  const f=modal(i>=0?"Editar cuenta":"Nueva cuenta de banco",`<label class="fl">Banco<input id="bkN" maxlength="60" placeholder="Nombre del banco" value="${esc(c.banco)}"></label>
-   <label class="fl">Tipo de cuenta<select id="bkT" data-nosb>${["Ahorro","Corriente","Otra"].map(t=>`<option${t===c.tipo?" selected":""}>${t}</option>`).join("")}</select></label>
+ /* la imagen se prepara mientras se pide copiar: Safari (iPhone) solo deja copiar si la copia se pide al tocar el botón */
+ m.q("#bkImg").onclick=()=>{const gen=imagenCuentas(L,K).then(b=>{if(!b)throw new Error("No se pudo generar la imagen");return b});gen.catch(()=>{});copiarImagen(gen)};
+ function contacto(){
+  const f=modal("Contacto en la imagen",`<label class="fl">WhatsApp<input id="bkW" maxlength="30" inputmode="tel" value="${esc(K.whatsapp||"")}"></label>
+   <label class="fl">Correo<input id="bkE" maxlength="80" type="email" value="${esc(K.correo||"")}"></label><p class="hint">Salen al pie de la imagen y del mensaje: «Envíanos tu comprobante».</p>`,
+   {foot:'<button class="btn g" data-x type="button">Cancelar</button><button class="btn" id="bkOk" type="button">Guardar</button>'});
+  f.el.classList.add("bkf");
+  f.q("#bkOk").onclick=async()=>{const K2={whatsapp:f.q("#bkW").value.trim(),correo:f.q("#bkE").value.trim()};
+   const ok=await espera(async()=>{await guardarBancos({cuentas_contacto:K2});return true},"Guardando…");if(ok){K=K2;f.close();pinta();toast("Contacto guardado")}}}
+ function editar(i){const c=i>=0?L[i]:{banco:"",tipo:"Ahorro",numero:"",titular:"",logo:null};let logo=c.logo||null;
+  const f=modal(i>=0?"Editar cuenta":"Nueva cuenta de banco",`<div class="bklo"><button type="button" id="bkLg" class="bklb" title="Logo del banco"></button><div><b>Logo del banco</b><small>Toca el cuadro y elige la imagen del logo</small><button type="button" class="bkq" id="bkLq">Quitar logo</button></div><input type="file" id="bkLf" accept="image/*" hidden></div>
+   <label class="fl">Banco<input id="bkN" maxlength="60" placeholder="Nombre del banco" value="${esc(c.banco)}"></label>
+   <label class="fl">Tipo de cuenta<select id="bkT" data-nosb>${["Ahorro","Corriente","Otra"].map(t=>`<option value="${t}"${t===c.tipo?" selected":""}>${t}</option>`).join("")}</select></label>
    <label class="fl">Número de cuenta<input id="bkU" maxlength="40" inputmode="numeric" autocomplete="off" value="${esc(c.numero)}"></label>
    <label class="fl">A nombre de<input id="bkH" maxlength="80" placeholder="Titular de la cuenta" value="${esc(c.titular||"")}"></label>
    <p class="hint">Solo el número para recibir transferencias. Nunca escribas contraseñas, PIN ni datos de tarjetas.</p>`,
    {foot:`${i>=0?'<button class="btn g dn" id="bkDel" type="button">Eliminar</button>':""}<button class="btn g" data-x type="button">Cancelar</button><button class="btn" id="bkOk" type="button">Guardar</button>`});
   f.el.classList.add("bkf");
-  f.q("#bkOk").onclick=async()=>{const n={banco:f.q("#bkN").value.trim(),tipo:f.q("#bkT").value,numero:f.q("#bkU").value.trim(),titular:f.q("#bkH").value.trim()};
+  const pl=()=>{f.q("#bkLg").innerHTML=logo?`<img src="${esc(logo)}" alt="">`:"+";f.q("#bkLq").hidden=!logo};pl();
+  f.q("#bkLg").onclick=()=>f.q("#bkLf").click();f.q("#bkLq").onclick=()=>{logo=null;pl()};
+  f.q("#bkLf").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;try{logo=await leerLogo(fl);pl()}catch(e){toast(e.message)}};
+  f.q("#bkOk").onclick=async()=>{const n={banco:f.q("#bkN").value.trim(),tipo:f.q("#bkT").value,numero:f.q("#bkU").value.trim(),titular:f.q("#bkH").value.trim(),logo};
    if(!n.banco||!n.numero){toast("Escribe el banco y el número de cuenta");return}
    const L2=L.slice();if(i>=0)L2[i]=n;else L2.push(n);
-   const ok=await espera(async()=>{await guardarBancos(L2);return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta guardada")}};
+   const ok=await espera(async()=>{await guardarBancos({cuentas_banco:L2});return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta guardada")}};
   const d=f.q("#bkDel");if(d)d.onclick=async()=>{if(!await UI.confirmar("Se quitará la cuenta de "+esc(c.banco)+" de la lista.",{titulo:"Eliminar cuenta",ok:"Eliminar",peligro:true}))return;
-   const L2=L.filter((_,k)=>k!==i);const ok=await espera(async()=>{await guardarBancos(L2);return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta eliminada")}}}
+   const L2=L.filter((_,k)=>k!==i);const ok=await espera(async()=>{await guardarBancos({cuentas_banco:L2});return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta eliminada")}}}
  pinta()}
 $("bBank").onclick=bancos;
 $("fBar").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;S.q=b.dataset.q;refrescar()});
