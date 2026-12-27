@@ -161,18 +161,31 @@ const toast=t=>{const e=document.getElementById("toast");if(!e)return;e.textCont
 try{const th=localStorage.getItem("dms_th");if(th)document.documentElement.dataset.theme=th}catch(e){}
 const barraColor=()=>{try{const r=document.documentElement,dk=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;const m=document.querySelector('meta[name="theme-color"]');if(m&&!m.media)m.content=dk?"#141F55":"#6B2D3E"}catch(e){}};barraColor();try{new MutationObserver(barraColor).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});matchMedia("(prefers-color-scheme:dark)").addEventListener("change",barraColor)}catch(e){}
 /* App instalada en pantalla completa (Android): a veces, al cambiar de página, Chrome deja una franja arriba (zona de la cámara) hasta recargar.
-   Si este teléfono ya mostró la zona de la cámara y ahora no, se recarga UNA vez; si recargar no ayuda, no vuelve a intentarlo en esta sesión. */
+   1) Al abrir cada página se vuelve a avisar a Chrome que use la zona de la cámara (viewport-fit=cover).
+   2) Si este teléfono ya mostró la zona de la cámara y ahora no, se recarga UNA vez; si recargar no ayuda, no vuelve a intentarlo en esta sesión.
+   3) DIAGNÓSTICO TEMPORAL (28 dic 2026): letrero pequeño abajo con lo que reporta el teléfono; tocarlo lo oculta. Quitarlo cuando quede resuelto. */
 (function(){try{
- if(!matchMedia("(display-mode: fullscreen)").matches||!matchMedia("(orientation: portrait)").matches)return;
- const K="dms_cutout",G="dms_cut_rl";
+ if(!matchMedia("(display-mode: fullscreen)").matches)return;
+ const K="dms_cutout",G="dms_cut_rl",port=()=>matchMedia("(orientation: portrait)").matches;
  const medir=()=>{const p=document.createElement("div");p.style.cssText="position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden;pointer-events:none";document.documentElement.appendChild(p);const v=parseFloat(getComputedStyle(p).paddingTop)||0;p.remove();return v};
- const revisar=()=>{if(!matchMedia("(orientation: portrait)").matches)return;const v=medir();
+ const vp=()=>{const m=document.querySelector('meta[name="viewport"]');if(!m)return;const c=m.getAttribute("content")||"";if(!/viewport-fit=cover/.test(c))return;
+  m.setAttribute("content",c.replace(/,?\s*viewport-fit=cover/,""));requestAnimationFrame(()=>requestAnimationFrame(()=>m.setAttribute("content",c)))};
+ let diag=null;const log=[];
+ const ver=et=>{const v=medir();log.push(et+":"+v+"/"+innerHeight);if(log.length>6)log.shift();
+  if(localStorage.getItem("dms_diag")==="0")return v;
+  if(!diag&&document.body){diag=document.createElement("div");diag.className="notr";diag.style.cssText="position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:99999;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.72);padding:5px 8px;border-radius:8px;max-width:94vw";
+   diag.onclick=()=>{diag.remove();localStorage.setItem("dms_diag","0")};document.body.appendChild(diag)}
+  if(diag)diag.textContent="diag2 · "+(location.pathname.split("/").pop()||"-")+" · pantalla "+screen.width+"x"+screen.height+" · guardado "+(localStorage.getItem(K)||"-")+" · recarga "+(sessionStorage.getItem(G)||"-")+" · "+log.join(" ");
+  return v};
+ const revisar=()=>{const v=ver("a");if(!port())return;
   if(v>0){localStorage.setItem(K,String(v));sessionStorage.removeItem(G);return}
   if(!(+localStorage.getItem(K)>0))return;
-  const s=sessionStorage.getItem(G);if(s==="x")return;if(s==="1"){sessionStorage.setItem(G,"x");return}
+  const s=sessionStorage.getItem(G);if(s==="x")return;if(s==="1"){sessionStorage.setItem(G,"x");ver("x");return}
   sessionStorage.setItem(G,"1");location.reload()};
- const ir=()=>setTimeout(revisar,400);
+ const ir=()=>{vp();setTimeout(revisar,700);setTimeout(()=>ver("b"),1800);setTimeout(()=>ver("c"),4000)};
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ir);else ir();
+ addEventListener("pageshow",e=>{if(e.persisted){vp();setTimeout(()=>ver("p"),700)}});
+ addEventListener("resize",()=>setTimeout(()=>ver("r"),100));
 }catch(e){}})();
 const toggleTheme=()=>{const r=document.documentElement,dk=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dk?"light":"dark";try{localStorage.setItem("dms_th",r.dataset.theme)}catch(e){}};
 /* Iconos (líneas finas) y grupos del menú. ok = ya conectado a la base de datos · adm = solo administrador */
