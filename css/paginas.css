@@ -234,3 +234,12 @@ details.pan>summary{cursor:pointer;font-weight:700;color:var(--wine)}details.pan
  .fs .head .fact.hact{margin:0 0 0 auto;flex:none;width:auto;order:9}.fs .head .fact .btn{flex:none;width:auto}.fs .head .fact .btn{min-height:36px;padding:6px 14px;font-size:14px}
  .fsum b{font-size:15px}.fsum>div{padding:7px 9px}
 }
+
+/* Finanzas · CxC / CxP (filtros) */
+.fcx{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;scrollbar-width:none}.fcx::-webkit-scrollbar{display:none}
+.fcx button{flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:0}
+.fcx button b{font-size:13px}.fcx button.on{background:#6B2D3E;border-color:#6B2D3E;color:#fff}
+:root[data-theme="dark"] .fcx button.on{background:#C8577A;border-color:#C8577A}
+#dFx .fcx{width:100%;min-width:0}
+#dFx .fcx button{height:auto;border-radius:999px!important;width:auto}
+#dL>.empty{grid-column:1/-1}
