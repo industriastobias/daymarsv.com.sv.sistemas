@@ -20,7 +20,7 @@ const resumen=v=>{const L=its(v);if(!L.length)return "Venta";const a=L.slice(0,2
 const dr=(a,b)=>{const [y1,m1,d1]=a.split("-").map(Number),[y2,m2,d2]=b.split("-").map(Number);return [new Date(y1,m1-1,d1).toISOString(),new Date(y2,m2-1,d2+1).toISOString()]};
 async function cargar(){
  const d=$("vD").value,h=$("vH").value;
- V=await fetchAll(()=>{let s=db.from("ventas").select("*,profiles(nombre),venta_items(id,nombre,cantidad,precio_unit,productos(foto_url))").order("created_at",{ascending:false});
+ V=await fetchAll(()=>{let s=db.from("ventas").select("*,profiles(nombre),venta_items(id,nombre,codigo,foto_url,cantidad,precio_unit,productos(foto_url,codigo))").order("created_at",{ascending:false});
   if(d&&h){const r=dr(d,h);s=s.gte("created_at",r[0]).lt("created_at",r[1])}return s});
  const us=[...new Map(V.filter(v=>v.usuario_id&&v.profiles).map(v=>[v.usuario_id,v.profiles.nombre])).entries()],cur=$("vU").value;
  $("vU").innerHTML='<option value="">Todos</option>'+us.map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join("");$("vU").value=us.some(x=>x[0]===cur)?cur:""}
@@ -58,7 +58,8 @@ function detalle(v){
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span><span class="bd wa">${esc(TIPO[v.tipo]||"Venta normal")}</span></div>
   ${lin||'<div class="empty">Sin productos.</div>'}
   <div style="margin-top:8px"><div class="vtt"><span>Subtotal</span><span>${$$(v.subtotal)}</span></div>${+v.descuento_pct?`<div class="vtt"><span>Descuento</span><span>${+v.descuento_pct}%</span></div>`:""}${Math.abs(extra)>0.004&&!+v.descuento_pct?`<div class="vtt"><span>Envío, comisión u otros</span><span>${extra>0?"+":"−"}${$$(Math.abs(extra))}</span></div>`:""}<div class="vtt g"><span>Total</span><span>${$$(v.total)}</span></div></div></div>`,
-  {foot:`<button class="btn g" data-x>Cerrar</button>${ADM&&v.estado==="completada"?`<a class="btn g" href="devoluciones.html#v=${v.id}">Devolver o cambiar</a>`:""}`})}
+  {foot:`<button class="btn g" data-x>Cerrar</button>${ADM&&v.estado==="completada"?`<a class="btn g" href="devoluciones.html#v=${v.id}">Devolver o cambiar</a>`:""}${window.VentaImg?'<button class="btn" id="vdIm">Copiar imagen</button>':""}`});
+ const bi=m.q&&m.q("#vdIm");if(bi)bi.onclick=()=>VentaImg.copiar(v)}
 function excel(){
  const L=filtradas();if(!L.length)return toast("No hay ventas para exportar");
  UI.excel("historial-ventas",[{n:"Ventas",c:[["N.º",8],["Fecha",12],["Hora",9],["Cliente",24],["Productos",48],["Unidades",9],["Pago",14],["Tipo",18],["Estado",13],["Vendedor",18],["Subtotal",12,"money"],["Total",12,"money"]],
