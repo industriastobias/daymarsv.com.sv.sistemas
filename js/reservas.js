@@ -24,11 +24,15 @@ function filtradas(){
  return L}
 function pintar(){
  const A=R.filter(r=>!r.cancelada_en),pe=A.filter(r=>r.estado==="pendiente"),ve=A.filter(r=>st(r)==="vencida"),pen=A.filter(r=>st(r)==="porentregar"),rec=A.reduce((s,r)=>s+ +r.monto_pagado,0),cob=pe.reduce((s,r)=>s+saldo(r),0);
- $("rK").innerHTML=`<div><span>Reservas activas</span><b>${A.length}</b></div><div><span>Pendientes de pago</span><b>${pe.length}</b></div><div><span>Vencidas</span><b class="${ve.length?"neg":""}">${ve.length}</b></div><div><span>Por entregar</span><b>${pen.length}</b></div><div><span>Recaudado</span><b class="pos">${M(rec)}</b></div><div><span>Por cobrar</span><b class="${cob>0?"neg":""}">${M(cob)}</b></div>`;
+ /* Reservas «B · resumen en una tarjeta» (elegido por el dueño, 28 dic 2026) */
+ const pct=rec+cob>0?Math.round(rec/(rec+cob)*100):0;
+ $("rK").innerHTML=`<div class="rsr"><div><span>Recaudado</span><b class="pos">${M(rec)}</b></div><div><span>Por cobrar</span><b class="${cob>0?"neg":""}">${M(cob)}</b></div><div><span>Activas</span><b>${A.length}</b></div></div><div class="rbar" title="${pct}%"><i style="width:${priv?0:pct}%"></i></div>`;
+ const cnt={activas:A.length,"":R.length};R.forEach(r=>{const e=st(r);cnt[e]=(cnt[e]||0)+1});
+ $("rSg").querySelectorAll("button").forEach(b=>{if(!b.dataset.t)b.dataset.t=b.textContent;b.innerHTML=esc(b.dataset.t)+`<span>${cnt[b.dataset.e]||0}</span>`;b.classList.toggle("vc",b.dataset.e==="vencida"&&!!cnt.vencida)});
  $("rSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.e===estado));
  const cats=[...new Set(R.flatMap(r=>r.categorias||[]))].sort(),cur=$("rC").value;
  $("rC").innerHTML='<option value="">Todas</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join("");$("rC").value=cats.includes(cur)?cur:"";
- $("rEye").textContent=priv?"Mostrar montos":"Ocultar montos";$("rEye").setAttribute("aria-pressed",priv);
+ $("rEye").textContent=priv?"Mostrar montos":"Ocultar montos";etiquetas();$("rEye").setAttribute("aria-pressed",priv);
  const L=filtradas(),V=L.slice(0,lim);
  $("rL").innerHTML=V.length?V.map(fila).join(""):`<div class="empty card">${R.length?"Ninguna reserva coincide con los filtros.":"Aún no hay reservas. Toca “Nueva reserva” para crear la primera."}</div>`;
  $("rMas").classList.toggle("hidden",L.length<=lim);$("rMas").textContent=`Ver más (${L.length-lim})`}
@@ -161,6 +165,13 @@ $("rL").addEventListener("click",e=>{
  const a=e.target.closest("[data-a]");if(!a)return;const k=a.dataset.a;
  if(k==="abono")abonar(r);else if(k==="wa")whatsapp(r);else if(k==="edit")form(r);else if(k==="dup")form({...r,id:null,monto_pagado:0,imagen_path:null},true);else if(k==="del")eliminar(r);else if(k==="abonos")verAbonos(r);else if(k==="ent")entregar(r);else if(k==="can")cancelar(r);else if(k==="react")reactivar(r)});
 $("rNew").onclick=()=>form();
+function etiquetas(){const c=$("rC"),o=$("rO"),d=$("rD").value,h=$("rH").value,f=x=>x?x.slice(8,10)+"/"+x.slice(5,7):"";
+ $("rCt").textContent=c.value?c.value:"Categoría: Todas";$("rOt").textContent=({reciente:"Recientes",fecha:"Por fecha",saldo:"Mayor saldo",nombre:"A–Z"})[o.value]||"Recientes";
+ $("rFt").textContent=d||h?(f(d)||"…")+" → "+(f(h)||"…"):"Fechas";$("rFe").classList.toggle("on",!!(d||h))}
+$("rFe").onclick=()=>$("rFd").classList.toggle("hidden");
+$("rFx").onclick=()=>{$("rD").value="";$("rH").value="";$("rFd").classList.add("hidden");lim=30;pintar()};
+$("rMore").onclick=e=>{e.stopPropagation();const p=$("rPop"),o=p.classList.toggle("hidden");$("rMore").setAttribute("aria-expanded",!o)};
+document.addEventListener("click",e=>{if(!e.target.closest(".rmw"))$("rPop").classList.add("hidden")});
 $("rEye").onclick=()=>{priv=!priv;LS("dms_res_priv",priv?"1":"0");pintar()};
 $("rSg").onclick=e=>{const b=e.target.closest("button");if(!b)return;estado=b.dataset.e;lim=30;pintar()};
 ["rC","rD","rH","rO"].forEach(i=>$(i).addEventListener("change",()=>{lim=30;pintar()}));

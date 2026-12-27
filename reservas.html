@@ -6,25 +6,25 @@
 <link rel="stylesheet" href="css/estilo.css?v=202612280300">
 <link rel="stylesheet" href="css/compra.css?v=202611212200">
 <link rel="stylesheet" href="css/almacen.css?v=202612271930">
-<link rel="stylesheet" href="css/reservas.css?v=202611211300"><link rel="stylesheet" href="css/paginas.css?v=202612281130"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=4"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=4"><link rel="manifest" href="manifest.webmanifest?v=202612280200"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DAYMARSV"></head><body>
+<link rel="stylesheet" href="css/reservas.css?v=202612281430"><link rel="stylesheet" href="css/paginas.css?v=202612281130"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=4"><link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=4"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=4"><link rel="manifest" href="manifest.webmanifest?v=202612280200"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DAYMARSV"></head><body>
 <div class="shell hidden" id="app">
 <aside class="side" id="side" aria-label="Navegación principal"></aside>
 <main class="wide">
  <div class="head">
   <a class="back" href="menu.html">‹ Menú</a>
   <div><h1>Reservas</h1><small>Apartados de clientes y sus abonos</small></div>
-  <div class="hact"><a class="btn g" href="cotizacion.html">Cotización</a><button class="btn g" id="rEye" type="button" aria-pressed="false">Ocultar montos</button><button class="btn" id="rNew" type="button">Nueva reserva</button></div>
+  <div class="hact"><button class="btn" id="rNew" type="button">+ Nueva</button><span class="rmw"><button class="btn g rdots" id="rMore" type="button" aria-label="Más opciones" aria-expanded="false">⋯</button><span class="rpop hidden" id="rPop"><a href="cotizacion.html">Cotización</a><button id="rEye" type="button" aria-pressed="false">Ocultar montos</button></span></span></div>
  </div>
  <nav class="bnav" id="bnav" aria-label="Secciones"></nav>
- <div class="kp" id="rK" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"></div>
- <div class="seg2" id="rSg" style="overflow-x:auto"><button data-e="activas" class="on">Activas</button><button data-e="pendiente">Pendientes</button><button data-e="vencida">Vencidas</button><button data-e="porentregar">Por entregar</button><button data-e="entregada">Entregadas</button><button data-e="cancelada">Canceladas</button><button data-e="">Todas</button></div>
- <div class="fl" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
-  <div class="full"><label for="rQ">Buscar</label><input id="rQ" type="search" placeholder="Cliente, teléfono, producto o nota" autocomplete="off"></div>
-  <div><label for="rC">Categoría</label><select id="rC"><option value="">Todas</option></select></div>
-  <div><label for="rD">Desde</label><input id="rD" type="date"></div>
-  <div><label for="rH">Hasta</label><input id="rH" type="date"></div>
-  <div><label for="rO">Ordenar por</label><select id="rO"><option value="reciente">Más recientes</option><option value="fecha">Fecha de la reserva</option><option value="saldo">Mayor saldo</option><option value="nombre">Cliente A–Z</option></select></div>
+ <div class="rsum" id="rK"></div>
+ <div class="rchp" id="rSg"><button data-e="activas" class="on">Activas</button><button data-e="pendiente">Pend. pago</button><button data-e="vencida">Vencidas</button><button data-e="porentregar">Por entregar</button><button data-e="entregada">Entregadas</button><button data-e="cancelada">Canceladas</button><button data-e="">Todas</button></div>
+ <div class="rbus"><input id="rQ" type="search" placeholder="Cliente, teléfono, producto o nota" autocomplete="off" aria-label="Buscar"></div>
+ <div class="rfl">
+  <label class="rpk"><span id="rCt">Categoría: Todas</span> ▾<select id="rC" data-nosb aria-label="Categoría"><option value="">Todas</option></select></label>
+  <button class="rpk" id="rFe" type="button">📅 <span id="rFt">Fechas</span> ▾</button>
+  <label class="rpk"><span id="rOt">Recientes</span> ▾<select id="rO" data-nosb aria-label="Ordenar por"><option value="reciente">Más recientes</option><option value="fecha">Fecha de la reserva</option><option value="saldo">Mayor saldo</option><option value="nombre">Cliente A–Z</option></select></label>
  </div>
+ <div class="rfd hidden" id="rFd"><label>Desde<input id="rD" type="date"></label><label>Hasta<input id="rH" type="date"></label><button class="btn g" id="rFx" type="button" aria-label="Quitar fechas" title="Quitar fechas">✕</button></div>
  <div id="rL"></div>
  <div class="ctl"><span class="grow"></span><button class="btn g hidden" id="rMas" type="button">Ver más</button><span class="grow"></span></div>
 </main>
@@ -32,7 +32,7 @@
 <div class="ov" id="ov"><div><span class="spin"></span><span id="ovT">Procesando…</span></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script src="js/app.js?v=202612281400"></script>
+<script src="js/app.js?v=202612281430"></script>
 <script src="js/comun.js?v=202612271450"></script>
-<script src="js/reservas.js?v=202611211300"></script>
+<script src="js/reservas.js?v=202612281430"></script>
 </body></html>
