@@ -64,7 +64,7 @@ const espera=async(fn,txt)=>{const o=$("ov"),casa=o.parentNode,sig=o.nextSibling
  const soltar=()=>{o.classList.remove("on","endlg");if(dl&&o.parentNode!==casa)casa.insertBefore(o,sig&&sig.parentNode===casa?sig:null)};
  /* si algo tarda demasiado, la pantalla de espera se quita sola para que la app no quede bloqueada */
  const guardia=setTimeout(()=>{soltar();toast("Está tardando más de lo normal. Revisa tu conexión e intenta de nuevo.")},35000);
- try{return await fn()}catch(e){console.error(e);toast(/abort/i.test(e&&e.name||"")||/abort/i.test(e&&e.message||"")?"La conexión tardó demasiado. Intenta de nuevo.":(e.message||"Ocurrió un error"));snd("err");return undefined}finally{clearTimeout(guardia);soltar()}};
+ try{return await fn()}catch(e){console.error(e);toast(/abort/i.test(e&&e.name||"")||/abort/i.test(e&&e.message||"")?"La conexión tardó demasiado. Intenta de nuevo.":/failed to fetch|networkerror|load failed/i.test(e&&e.message||"")?"Se perdió la conexión con el sistema. Revisa tu internet, recarga y mira si quedó guardado antes de intentar de nuevo.":(e.message||"Ocurrió un error"));snd("err");return undefined}finally{clearTimeout(guardia);soltar()}};
 const lib=url=>lib.c[url]||(lib.c[url]=new Promise((ok,ko)=>{const s=document.createElement("script");s.src=url;s.onload=ok;s.onerror=()=>ko(new Error("No se pudo cargar una librería. Revisa tu conexión."));document.head.appendChild(s)}));lib.c={};
 
 const S={prods:[],byId:new Map(),filt:[],page:1,size:1000,view:LS("dms_vw")||(matchMedia("(min-width:800px)").matches?"table":"cards"),

@@ -20,7 +20,7 @@ const espera=async(fn,txt)=>{const o=$("ov"),casa=o&&o.parentNode,sig=o&&o.nextS
  const soltar=()=>{if(!o)return;o.classList.remove("on","endlg");if(dl&&casa&&o.parentNode!==casa)casa.insertBefore(o,sig&&sig.parentNode===casa?sig:null)};
  /* si algo tarda demasiado, la pantalla de espera se quita sola para que la app no quede bloqueada */
  const guardia=setTimeout(()=>{soltar();toast("Está tardando más de lo normal. Revisa tu conexión e intenta de nuevo.")},35000);
- try{return await fn()}catch(e){console.error(e);toast(/abort/i.test(e&&e.name||"")||/abort/i.test(e&&e.message||"")?"La conexión tardó demasiado. Intenta de nuevo.":(e.message||"Ocurrió un error"));return undefined}finally{clearTimeout(guardia);soltar()}};
+ try{return await fn()}catch(e){console.error(e);toast(/abort/i.test(e&&e.name||"")||/abort/i.test(e&&e.message||"")?"La conexión tardó demasiado. Intenta de nuevo.":/failed to fetch|networkerror|load failed/i.test(e&&e.message||"")?"Se perdió la conexión con el sistema. Revisa tu internet, recarga y mira si quedó guardado antes de intentar de nuevo.":(e.message||"Ocurrió un error"));return undefined}finally{clearTimeout(guardia);soltar()}};
 function modal(title,html,o){o=o||{};
  const d=document.createElement("dialog");if(o.big)d.className="big";d.tabIndex=-1;
  d.innerHTML=`<div class="dh"><h2>${title}</h2><button class="x" type="button" data-x aria-label="Cerrar">×</button></div><div class="db">${html}</div>${o.foot?`<div class="df">${o.foot}</div>`:""}`;
