@@ -60,9 +60,14 @@ async function bx(env, metodo, ruta, cuerpo) {
     const t = await token(env, i > 0);
     const r = await fetch(base(env) + ruta, { method: metodo, headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Accept: 'application/json' }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
     if (r.status === 401 && i === 0) continue;
-    const d = await r.json().catch(() => ({}));
+    const txt = await r.text().catch(() => '');
+    let d = {}; try { d = JSON.parse(txt); } catch (e) {}
     if (!r.ok) {
-      const m = Array.isArray(d.message) ? d.message.join(' · ') : (d.message || ('Boxful respondió ' + r.status));
+      /* Queda en el registro del Worker (Observability) para revisar errores; no incluye datos de acceso */
+      console.log(JSON.stringify({ boxful_error: r.status, metodo, ruta, respuesta: txt.slice(0, 800) }));
+      let m = Array.isArray(d.message) ? d.message.join(' · ') : (typeof d.message === 'string' ? d.message : (d.error && typeof d.error === 'string' ? d.error : ''));
+      if (r.status >= 500) m = 'Boxful o la paquetería tuvo un problema (código ' + r.status + ')' + (m ? ': ' + m : '') + '. Prueba con otra paquetería o intenta de nuevo en unos minutos.';
+      else if (!m) m = 'Boxful respondió ' + r.status;
       throw Object.assign(new Error(m), { st: r.status >= 500 ? 502 : r.status });
     }
     return d;
