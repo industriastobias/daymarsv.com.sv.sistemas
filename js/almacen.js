@@ -727,24 +727,25 @@ function cardPend(v){
 
 /* ---------- Guías de envío con Boxful (migración 108, diseño «B · paso a paso») ---------- */
 const BX=window.BOXFUL?window.BOXFUL({modal,espera,rpc,toast,esc,$$,db,nom,fdate,ftime}):null;
-const envChip=v=>{const e=S.env&&S.env[v.id];return e?`<button type="button" class="bxchip" data-a="vguia" data-v="${v.id}" title="Ver guía">📦 ${esc(e.courier||"Boxful")} · ${e.datos&&e.datos.sin_numero?"sin número aún":esc(e.guia)}${e.entorno==="prueba"?" · prueba":""}<span>${esc(e.estado||"")}</span></button>`:""};
-async function guiaPend(v){
+const envChip=v=>{const e=S.env&&S.env[v.id];return e?`<button type="button" class="bxchip${+e.estado_codigo===5?" bxcx":""}" data-a="vguia" data-v="${v.id}" title="Ver guía">📦 ${esc(e.courier||"Boxful")} · ${e.datos&&e.datos.sin_numero?"sin número aún":esc(e.guia)}${e.entorno==="prueba"?" · prueba":""}<span>${esc(e.estado||"")}</span></button>`:""};
+async function guiaPend(v,a){
  if(!BX){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
  const e=S.env&&S.env[v.id];
  const cli=await (async()=>{const c={nombre:v.cliente_nombre};
   try{if(v.cliente_id){const {data}=await db.from("clientes").select("telefono,correo,direccion").eq("id",v.cliente_id).maybeSingle();if(data)Object.assign(c,data)}}catch(x){}
   try{const {data}=await db.from("pedidos_linea").select("cliente_telefono,cliente_correo,cliente_direccion").eq("venta_id",v.id).limit(1);const p=data&&data[0];if(p){c.telefono=c.telefono||p.cliente_telefono;c.correo=c.correo||p.cliente_correo;c.direccion=c.direccion||p.cliente_direccion}}catch(x){}
   return c})();
- if(e)return BX.ver(e,{tel:cli.telefono});
+ const recarga=async()=>{await cargarPend();pintarPend()};
+ if(e&&(a==="vguia"||+e.estado_codigo!==5))return BX.ver(e,{tel:cli.telefono,admin:ADM,onChange:recarga});
  if(!soloAdmin())return;
  let correoNegocio="",negocio={};try{const {data}=await db.from("config_negocio").select("correo,direccion,telefono").eq("id",1).maybeSingle();negocio=data||{};correoNegocio=negocio.correo||""}catch(x){}
- BX.crear(v,{cli,correoNegocio,negocio,onSaved:async()=>{await cargarPend();pintarPend()}})}
+ BX.crear(v,{cli,correoNegocio,negocio,onSaved:recarga})}
 function opcionesPend(v){
  const t=v.tipo,b=(a,txt,c)=>`<button type="button" class="btn ${c||"g"}" data-a="${a}" data-v="${v.id}">${txt}</button>`;
  /* Opciones como menú desplegable (pedido del dueño, 28 dic 2026): número arriba con Copiar número / Copiar enlace / WhatsApp, «Estado del pedido» se despliega y el resto va en lista */
  const it=(a,ic,txt,c)=>`<button type="button" class="omi${c?" "+c:""}" data-a="${a}" data-v="${v.id}"><span class="oic">${ic}</span><span>${txt}</span></button>`;
  const acc=[];
- if(ADM&&BX&&t!=="cobro_pendiente"&&v.estado==="pendiente")acc.push(it("guia","📦",S.env&&S.env[v.id]?"Ver guía Boxful":"Crear guía Boxful"));
+ if(ADM&&BX&&t!=="cobro_pendiente"&&v.estado==="pendiente")acc.push(it("guia","📦",S.env&&S.env[v.id]&&+S.env[v.id].estado_codigo!==5?"Ver guía Boxful":"Crear guía Boxful"));
  if(t==="cobro_pendiente")acc.push(it("rem","🔔","Recordatorio de pago"));
  else if(t==="cod"&&v.entregado_en)acc.push(it("noent","↩︎","Deshacer entrega"));
  else if(t==="cod")acc.push(it("edit","✎","Editar"),it("ent","✓","Marcar entregado"));
@@ -793,7 +794,7 @@ async function accionPend(a,id){
  if(a==="cpcod"){try{await navigator.clipboard.writeText(numPed(v.codigo));toast("Número copiado: "+numPed(v.codigo))}catch(e){await DAY.input("Copia este número",numPed(v.codigo),{titulo:"Número de pedido"})}return}
  if(a.startsWith("seg:")){const k=a.slice(4)===v.seguimiento?"":a.slice(4);
   const ok=await espera(async()=>{await rpc("venta_seguimiento",{p_id:id,p_seg:k});return true},"Guardando…");if(ok){toast(k?"Marcado: "+SEGV[k]:"Seguimiento quitado");await cargarPend();pintarPend()}return}
- if(a==="guia"||a==="vguia")return guiaPend(v);
+ if(a==="guia"||a==="vguia")return guiaPend(v,a);
  if(a==="rem")return recordatorio(v);
  if(a==="abono")return abonarPend(v);
  if(a==="edit")return editarPedido(v);

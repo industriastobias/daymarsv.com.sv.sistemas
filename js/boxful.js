@@ -144,8 +144,22 @@ window.BOXFUL=function(H){
   if(s&&s.status!=null&&(String(s.status)!==String(e.estado_codigo))){const d=ESTADO[s.status]||((s.statusHistory||[]).slice(-1)[0]||{}).statusDescription||e.estado;e.estado=d;e.estado_codigo=+s.status;try{await rpc("envio_estado",{p_id:e.id,p_estado:d,p_codigo:+s.status})}catch(x){}}
   const hi=(s&&s.statusHistory||[]).map(h=>`<div class="bxh"><i></i><span>${esc(h.statusDescription||ESTADO[h.status]||"")}</span><small>${esc(fdate(h.date||h.createdAt))}</small></div>`).join("");
   const url=e.tracking_url||(s&&s.trackingUrl)||"";
-  modal("Guía "+esc(e.guia),`<div class="bxok"><small>${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><span class="bd ${+e.estado_codigo===4?"ok":[5,6,7,8,9,10].includes(+e.estado_codigo)?"or":"bl2"}">${esc(e.estado||"Creado en sistema")}</span></div>${aun?`<p class="hint" style="text-align:center">Boxful todavía no le asigna número a esta guía. Vuelve a abrirla en un rato o búscala en el panel de Boxful.</p>`:""}
+  const puedeCan=!!ctx.admin&&!aun&&![4,5,9].includes(+e.estado_codigo);
+  const mv=modal("Guía "+esc(e.guia),`<div class="bxok"><small>${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><span class="bd ${+e.estado_codigo===4?"ok":[5,6,7,8,9,10].includes(+e.estado_codigo)?"or":"bl2"}">${esc(e.estado||"Creado en sistema")}</span></div>${aun?`<p class="hint" style="text-align:center">Boxful todavía no le asigna número a esta guía. Vuelve a abrirla en un rato o búscala en el panel de Boxful.</p>`:""}
    ${e.cod?`<p class="hint" style="text-align:center">Cobrar al entregar: <b>${$$(e.cod_monto)}</b></p>`:""}${hi?`<div class="bxsec">Seguimiento</div>${hi}`:""}
-   <div class="bxa">${e.label_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.label_url)}">🖨 Etiqueta</a>`:""}${url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(url)}">📍 Rastrear</a>`:""}<a class="btn g" target="_blank" rel="noopener" href="${esc(wa(ctx.tel||(e.datos&&e.datos.tel),msg(e.cliente_nombre,Object.assign({},e,{tracking_url:url}))))}">💬 WhatsApp</a></div>`,{foot:`<button class="btn" data-x>Cerrar</button>`}).el.classList.add("bxm")}
+   <div class="bxa">${e.label_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.label_url)}">🖨 Etiqueta</a>`:""}${url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(url)}">📍 Rastrear</a>`:""}<a class="btn g" target="_blank" rel="noopener" href="${esc(wa(ctx.tel||(e.datos&&e.datos.tel),msg(e.cliente_nombre,Object.assign({},e,{tracking_url:url}))))}">💬 WhatsApp</a></div>`,{foot:`${puedeCan?`<button class="btn g bxcan" type="button" id="bxCan">Cancelar guía</button>`:""}<button class="btn" data-x>Cerrar</button>`});mv.el.classList.add("bxm");
+  if(puedeCan)mv.q("#bxCan").onclick=()=>cancelar(e,ctx,mv)}
+ /* Boxful no tiene opción para cancelar guías desde otro sistema: se abre su panel para cancelarla ahí y luego se marca aquí */
+ async function cancelar(e,ctx,mv){
+  const A=window.DAY&&DAY.ask?DAY.ask:(t=>Promise.resolve(confirm(t)));
+  const EN=(()=>{try{return localStorage.getItem("dms_lang")==="en"}catch(x){return false}})();
+  if(!await A(EN?"Boxful doesn't allow cancelling labels from other systems. I'll open your Boxful panel: find label "+e.guia+" (already copied) and cancel it there.\n\nThen come back here to mark it as cancelled.":"Boxful no deja cancelar guías desde otro sistema. Te abro tu panel de Boxful: busca la guía "+e.guia+" (ya quedó copiada) y cancélala ahí.\n\nDespués vuelve aquí para marcarla como cancelada.",{titulo:"Cancelar guía",ok:"Abrir Boxful",no:"Volver"}))return;
+  try{navigator.clipboard.writeText(String(e.guia))}catch(x){}
+  window.open("https://app.goboxful.com","_blank","noopener");
+  if(!await A(EN?"Did you already cancel label "+e.guia+" in Boxful?\n\nWhen you confirm, the order has no label and you can create another one.":"¿Ya cancelaste la guía "+e.guia+" en Boxful?\n\nAl confirmar, el pedido queda sin guía y puedes crear otra.",{titulo:"Cancelar guía",ok:"Sí, ya la cancelé",no:"Todavía no",peligro:true}))return;
+  const ok=await espera(()=>rpc("envio_estado",{p_id:e.id,p_estado:ESTADO[5],p_codigo:5}),"Guardando…");
+  if(ok===undefined||ok===false)return;
+  e.estado=ESTADO[5];e.estado_codigo=5;toast("Guía marcada como cancelada");try{mv.close()}catch(x){}
+  if(ctx.onChange)ctx.onChange()}
  return {crear,ver,ESTADO}};
 })();

@@ -649,3 +649,5 @@ dialog.pdm .po{border:0;box-shadow:none;background:none;padding:0;margin:0}
 .mllb{width:100%;margin:6px 0 8px;border-style:dashed!important}
 .mi.mlbi .ph{background:linear-gradient(135deg,#C9973F,#e2b45a);color:#fff}
 .mi.mlbi .mlbq{font-size:13px;color:var(--mute);margin-right:6px}
+/* Cancelar guía Boxful (28 dic 2026) */
+dialog.bxm .bxcan{color:#B3261E;border-color:#e7b9b5}.bxchip.bxcx{color:var(--mute);text-decoration:line-through}.bxchip.bxcx span{text-decoration:none}
