@@ -221,7 +221,7 @@ $("aNew").onclick=()=>anotar();
 /* Cuentas de banco para transferencias · opción «C · botón 🏦» elegida por el dueño (28 dic 2026).
    Se guardan en config_negocio.cuentas_banco ([{banco,tipo,numero,titular,logo}]) y cuentas_contacto ({correo,whatsapp});
    las cambia el dueño o un principal; cualquiera en Finanzas las copia. El logo de cada banco lo sube el dueño (imagen pequeña guardada en la lista).
-   «Imagen» arma «Cuentas oficiales de DAYMAR JEWELRY» (diseño «A · encabezado vino», elegido por el dueño). */
+   «Imagen» arma «Cuentas oficiales de DAYMAR JEWELRY» (diseño «3 · tarjetas de banco», elegido por el dueño). */
 const BCOL=["#1f6f43","#1d4ea8","#6B2D3E","#C9973F","#d9822b","#4a6fa5"];
 const bcol=t=>{let h=0;for(const ch of String(t||"B"))h=(h*31+ch.charCodeAt(0))>>>0;return BCOL[h%BCOL.length]};
 const tipoTxt=c=>c.tipo?(c.tipo==="Otra"?"":"Cuenta de "+(c.tipo==="Ahorro"?"ahorro":c.tipo.toLowerCase())):"";
@@ -233,35 +233,46 @@ async function guardarBancos(o){const {error}=await db.from("config_negocio").up
 /* logo del banco: la imagen que elige el dueño se reduce a 120 px (fondo blanco) para guardarla dentro de la lista */
 const leerLogo=file=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=120,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,S,S);
  const r=Math.min(S/im.width,S/im.height)*.92;x.drawImage(im,(S-im.width*r)/2,(S-im.height*r)/2,im.width*r,im.height*r);URL.revokeObjectURL(u);ok(c.toDataURL("image/png"))};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("No se pudo leer la imagen"))};im.src=u});
-const logoH=(c,cls)=>c.logo?`<img class="${cls} bkimg" src="${esc(c.logo)}" alt="">`:`<span class="${cls}" style="background:${bcol(c.banco)}">${esc((c.banco||"B").trim()[0].toUpperCase())}</span>`;
-/* Imagen «Cuentas oficiales de DAYMAR JEWELRY» dibujada en canvas (funciona igual en iPhone, Android y computadora) */
+const logoH=(c,cls)=>c.logo?`<img class="${cls} bkimg" src="${esc(c.logo)}" alt="" style="background:${esc(c.color||"#fff")}">`:`<span class="${cls}" style="background:${esc(c.color||bcol(c.banco))}">${esc((c.banco||"B").trim()[0].toUpperCase())}</span>`;
+/* Imagen «Cuentas oficiales de DAYMAR JEWELRY» · diseño «3 · tarjetas de banco» elegido por el dueño (28 dic 2026).
+   Cada cuenta es una tarjeta con el color del banco (c.color) y su logo (c.logo: ancho = se dibuja tal cual; cuadrado = en un recuadro blanco con el nombre al lado). Dibujada en canvas. */
+const oscuro=(h,f)=>{const n=parseInt(String(h||"#6B2D3E").replace("#",""),16);if(isNaN(n))return "#3a1520";const c=k=>Math.round(((n>>k)&255)*(1-f));return "rgb("+c(16)+","+c(8)+","+c(0)+")"};
 async function imagenCuentas(L,K){
- const W=640,KK=2,P=24,fam='"DM Sans",Arial,sans-serif',tit='"Bricolage Grotesque","DM Sans",Arial,sans-serif';
+ const W=640,KK=2,P=24,fam='"DM Sans",Arial,sans-serif';
  const cargar=u=>new Promise(ok=>{if(!u)return ok(null);const im=new Image();const t=setTimeout(()=>ok(null),4000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);ok(null)};im.src=u});
- try{await document.fonts.load("700 26px 'Bricolage Grotesque'")}catch(e){}
  const [lg,...lgs]=await Promise.all([cargar("logo.png"),...L.map(c=>cargar(c.logo))]);
- const cont=[K.whatsapp?"WhatsApp "+K.whatsapp:"",K.correo||""].filter(Boolean);
- const HH=250,CH=118,H=HH+P+L.length*(CH+12)+(cont.length?60:24)+40,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
+ const CH=196,GAP=14,HH=104,FH=(K.whatsapp||K.correo)?86:0,H=P+HH+L.length*(CH+GAP)+FH+40,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
  const cut=(t,mw)=>{t=String(t);if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+"…").width>mw)t=t.slice(0,-1);return t+"…"};
- x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#6B2D3E";x.fillRect(0,0,W,HH);x.textAlign="center";x.textBaseline="alphabetic";
- const ls=96,lx=(W-ls)/2,ly=26;rr(lx-3,ly-3,ls+6,ls+6,20);x.fillStyle="#C9973F";x.fill();x.save();rr(lx,ly,ls,ls,17);x.clip();
- if(lg)x.drawImage(lg,lx,ly,ls,ls);else{x.fillStyle="#6B2D3E";x.fillRect(lx,ly,ls,ls)}x.restore();
- x.fillStyle="#F3ECE0";x.font="700 26px "+tit;x.fillText("Cuentas oficiales de",W/2,ly+ls+44);x.fillText("DAYMAR JEWELRY",W/2,ly+ls+76);
- x.fillStyle="#e2b45a";x.font="700 13px "+fam;try{x.letterSpacing="2px"}catch(e){}x.fillText("PAGOS POR TRANSFERENCIA",W/2,ly+ls+104);try{x.letterSpacing="0px"}catch(e){}
- x.textAlign="left";let y=HH+P;
- L.forEach((c,i)=>{rr(P,y,W-P*2,CH,14);x.fillStyle="#fff";x.fill();x.strokeStyle="#eadfe3";x.lineWidth=1.2;x.stroke();
-  const s=56,ix=P+16,iy=y+(CH-s)/2,im=lgs[i];
-  x.save();rr(ix,iy,s,s,12);x.clip();if(im){x.fillStyle="#fff";x.fillRect(ix,iy,s,s);x.drawImage(im,ix,iy,s,s)}else{x.fillStyle=bcol(c.banco);x.fillRect(ix,iy,s,s);x.fillStyle="#fff";x.font="800 24px "+fam;x.textAlign="center";x.fillText((c.banco||"B").trim()[0].toUpperCase(),ix+s/2,iy+s/2+9);x.textAlign="left"}x.restore();
-  if(im){rr(ix,iy,s,s,12);x.strokeStyle="#eadfe3";x.stroke()}
-  const tx=ix+s+16,mw=W-P*2-(tx-P)-16;
-  x.fillStyle="#8a7a80";x.font="700 12.5px "+fam;x.fillText(cut((c.banco+(tipoTxt(c)?" · "+tipoTxt(c):"")).toUpperCase(),mw),tx,y+34);
-  x.fillStyle="#2a1a20";x.font="700 25px "+fam;x.fillText(cut(c.numero,mw),tx,y+68);
-  x.fillStyle="#6a5a60";x.font="400 14px "+fam;if(c.titular)x.fillText(cut("A nombre de: "+c.titular,mw),tx,y+94);
-  y+=CH+12});
- x.textAlign="center";y+=14;
- if(cont.length){x.fillStyle="#6B2D3E";x.font="700 15px "+fam;x.fillText("Envíanos tu comprobante",W/2,y);x.fillStyle="#6a5a60";x.font="400 14px "+fam;x.fillText(cont.join("  ·  "),W/2,y+22);y+=46}
- x.fillStyle="#9a8a90";x.font="400 12.5px "+fam;x.fillText("Solo usamos estas cuentas oficiales · ¡Gracias por tu compra!",W/2,y+6);
+ const esp=v=>{try{x.letterSpacing=v}catch(e){}};
+ x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="alphabetic";
+ /* encabezado: logo DAYMAR + título */
+ let y=P;const ls=76;x.save();rr(P,y,ls,ls,18);x.clip();if(lg)x.drawImage(lg,P,y,ls,ls);else{x.fillStyle="#6B2D3E";x.fillRect(P,y,ls,ls)}x.restore();
+ const tx=P+ls+18;x.fillStyle="#2a1a20";x.font="700 25px "+fam;x.fillText("Cuentas oficiales",tx,y+28);x.fillText("DAYMAR JEWELRY",tx,y+58);
+ x.fillStyle="#C9973F";x.font="700 13px "+fam;esp("2px");x.fillText("PAGOS POR TRANSFERENCIA",tx,y+82);esp("0px");
+ y+=HH;
+ L.forEach((c,i)=>{const col=c.color||bcol(c.banco),cw=W-P*2;
+  x.save();rr(P,y,cw,CH,22);x.clip();
+  const g=x.createLinearGradient(P,y,P+cw,y+CH);g.addColorStop(0,col);g.addColorStop(1,oscuro(col,.42));x.fillStyle=g;x.fillRect(P,y,cw,CH);
+  x.fillStyle="rgba(255,255,255,.07)";x.beginPath();x.arc(P+cw-40,y+10,120,0,Math.PI*2);x.fill();x.beginPath();x.arc(P+cw-10,y+CH+30,90,0,Math.PI*2);x.fill();
+  x.restore();
+  const im=lgs[i],ix=P+22,iy=y+20;let nombre=true;
+  if(im&&im.width/im.height>1.6){const h=46,w=Math.min(im.width*h/im.height,cw*.62);x.drawImage(im,ix,iy,w,w*im.height/im.width);nombre=false}
+  else if(im){const s=46;x.save();rr(ix,iy,s,s,11);x.fillStyle="#fff";x.fill();x.clip();x.drawImage(im,ix,iy,s,s);x.restore()}
+  if(nombre){x.fillStyle="#fff";x.font="700 15px "+fam;esp("1.5px");x.fillText(cut(String(c.banco).toUpperCase(),cw*.6),im?ix+60:ix,iy+29);esp("0px")}
+  const tp=c.tipo&&c.tipo!=="Otra"?c.tipo.toUpperCase():"";
+  if(tp){x.textAlign="right";x.fillStyle="rgba(255,255,255,.85)";x.font="700 12.5px "+fam;esp("1.5px");x.fillText(tp,P+cw-22,iy+28);esp("0px");x.textAlign="left"}
+  /* chip */
+  const chx=ix,chy=y+86,cg=x.createLinearGradient(chx,chy,chx+40,chy+30);cg.addColorStop(0,"#f6d98e");cg.addColorStop(1,"#b98a2e");rr(chx,chy,40,30,7);x.fillStyle=cg;x.fill();
+  x.strokeStyle="rgba(120,80,20,.35)";x.lineWidth=1;x.beginPath();x.moveTo(chx,chy+15);x.lineTo(chx+40,chy+15);x.moveTo(chx+14,chy);x.lineTo(chx+14,chy+30);x.moveTo(chx+26,chy);x.lineTo(chx+26,chy+30);x.stroke();
+  x.fillStyle="#fff";x.font="700 29px "+fam;esp("3px");x.fillText(cut(c.numero,cw-44),ix,y+152);esp("0px");
+  if(c.titular){x.fillStyle="rgba(255,255,255,.88)";x.font="500 13px "+fam;esp("1.2px");x.fillText(cut(String(c.titular).toUpperCase(),cw-44),ix,y+178);esp("0px")}
+  y+=CH+GAP});
+ /* contacto */
+ if(FH){const bw=(W-P*2-12)/2,cajita=(a,t,v)=>{rr(a,y,bw,66,14);x.fillStyle="#f6f1f2";x.fill();x.fillStyle="#7a6a70";x.font="400 13px "+fam;x.fillText(t,a+16,y+26);x.fillStyle="#2a1a20";x.font="700 16px "+fam;x.fillText(cut(v||"—",bw-32),a+16,y+50)};
+  if(K.whatsapp&&K.correo){cajita(P,"WhatsApp",K.whatsapp);cajita(P+bw+12,"Correo",K.correo)}else{const w2=W-P*2;rr(P,y,w2,66,14);x.fillStyle="#f6f1f2";x.fill();x.fillStyle="#7a6a70";x.font="400 13px "+fam;x.fillText(K.whatsapp?"WhatsApp":"Correo",P+16,y+26);x.fillStyle="#2a1a20";x.font="700 16px "+fam;x.fillText(K.whatsapp||K.correo,P+16,y+50)}
+  y+=FH}
+ x.textAlign="center";x.fillStyle="#9a8a90";x.font="400 12.5px "+fam;x.fillText("Envíanos tu comprobante · Solo usamos estas cuentas oficiales",W/2,y+8);
  return new Promise(ok=>cv.toBlob(ok,"image/png"))}
 async function copiarImagen(gen){
  let copiado=false;
@@ -298,19 +309,20 @@ async function bancos(){
   f.el.classList.add("bkf");
   f.q("#bkOk").onclick=async()=>{const K2={whatsapp:f.q("#bkW").value.trim(),correo:f.q("#bkE").value.trim()};
    const ok=await espera(async()=>{await guardarBancos({cuentas_contacto:K2});return true},"Guardando…");if(ok){K=K2;f.close();pinta();toast("Contacto guardado")}}}
- function editar(i){const c=i>=0?L[i]:{banco:"",tipo:"Ahorro",numero:"",titular:"",logo:null};let logo=c.logo||null;
+ function editar(i){const c=i>=0?L[i]:{banco:"",tipo:"Ahorro",numero:"",titular:"",logo:null,color:null};let logo=c.logo||null;
   const f=modal(i>=0?"Editar cuenta":"Nueva cuenta de banco",`<div class="bklo"><button type="button" id="bkLg" class="bklb" title="Logo del banco"></button><div><b>Logo del banco</b><small>Toca el cuadro y elige la imagen del logo</small><button type="button" class="bkq" id="bkLq">Quitar logo</button></div><input type="file" id="bkLf" accept="image/*" hidden></div>
    <label class="fl">Banco<input id="bkN" maxlength="60" placeholder="Nombre del banco" value="${esc(c.banco)}"></label>
    <label class="fl">Tipo de cuenta<select id="bkT" data-nosb>${["Ahorro","Corriente","Otra"].map(t=>`<option value="${t}"${t===c.tipo?" selected":""}>${t}</option>`).join("")}</select></label>
    <label class="fl">Número de cuenta<input id="bkU" maxlength="40" inputmode="numeric" autocomplete="off" value="${esc(c.numero)}"></label>
+   <label class="fl bkcl">Color de la tarjeta<input id="bkC" type="color" value="${esc(c.color||bcol(c.banco||"B"))}"></label>
    <label class="fl">A nombre de<input id="bkH" maxlength="80" placeholder="Titular de la cuenta" value="${esc(c.titular||"")}"></label>
    <p class="hint">Solo el número para recibir transferencias. Nunca escribas contraseñas, PIN ni datos de tarjetas.</p>`,
    {foot:`${i>=0?'<button class="btn g dn" id="bkDel" type="button">Eliminar</button>':""}<button class="btn g" data-x type="button">Cancelar</button><button class="btn" id="bkOk" type="button">Guardar</button>`});
   f.el.classList.add("bkf");
-  const pl=()=>{f.q("#bkLg").innerHTML=logo?`<img src="${esc(logo)}" alt="">`:"+";f.q("#bkLq").hidden=!logo};pl();
+  const pl=()=>{f.q("#bkLg").innerHTML=logo?`<img src="${esc(logo)}" alt="">`:"+";f.q("#bkLg").style.background=logo?f.q("#bkC").value:"";f.q("#bkLq").hidden=!logo};pl();f.q("#bkC").oninput=pl;
   f.q("#bkLg").onclick=()=>f.q("#bkLf").click();f.q("#bkLq").onclick=()=>{logo=null;pl()};
   f.q("#bkLf").onchange=async ev=>{const fl=ev.target.files[0];ev.target.value="";if(!fl)return;try{logo=await leerLogo(fl);pl()}catch(e){toast(e.message)}};
-  f.q("#bkOk").onclick=async()=>{const n={banco:f.q("#bkN").value.trim(),tipo:f.q("#bkT").value,numero:f.q("#bkU").value.trim(),titular:f.q("#bkH").value.trim(),logo};
+  f.q("#bkOk").onclick=async()=>{const n={banco:f.q("#bkN").value.trim(),tipo:f.q("#bkT").value,numero:f.q("#bkU").value.trim(),titular:f.q("#bkH").value.trim(),logo,color:f.q("#bkC").value};
    if(!n.banco||!n.numero){toast("Escribe el banco y el número de cuenta");return}
    const L2=L.slice();if(i>=0)L2[i]=n;else L2.push(n);
    const ok=await espera(async()=>{await guardarBancos({cuentas_banco:L2});return true},"Guardando…");if(ok){L=L2;f.close();pinta();toast("Cuenta guardada")}};
