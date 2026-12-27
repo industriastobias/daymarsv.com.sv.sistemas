@@ -552,3 +552,25 @@ input.cja-amt{font:700 22px "Bricolage Grotesque",sans-serif;padding:10px 12px}
  #pendStats,#hKpi,#vKpi,#fcKpi{display:flex!important;flex-wrap:wrap;gap:6px}
  #pendStats>div,#hKpi>div,#vKpi>div,#fcKpi>div{flex:0 1 190px;min-width:150px;grid-column:auto!important}
 }
+/* Pendientes: mismo estilo que el Historial (opción A, 27 dic 2026): menos margen, bordes finos, sin fondos de color, filas más marcadas */
+@media(min-width:800px){
+ main:has(#pendList){padding-left:16px!important;padding-right:16px!important}
+ #segPend{background:var(--card);border:1px solid var(--line)}
+ #segPend button.on{background:var(--wine);color:#fff;box-shadow:none}#segPend button.on .badge{background:rgba(255,255,255,.22);color:#fff}
+ #pendStats>div{background:var(--card);border:1px solid var(--line);border-radius:8px}
+}
+.ptw{border-radius:10px}
+.ptbl{font-size:14.5px}
+.ptbl th{font-size:12.5px;padding-top:9px;padding-bottom:9px;background:color-mix(in srgb,var(--chip) 35%,var(--card))}
+.ptbl td{height:50px;padding-top:4px;padding-bottom:4px;font-weight:500}
+.ptbl tbody tr:nth-child(even) td{background:none}
+.ptbl .bd{background:none!important;padding:0!important;font-size:13px!important;font-weight:600;border-radius:0}
+.ptbl .bd.wa{color:var(--warn)}.ptbl .bd.ok{color:var(--ok)}.ptbl .bd.bl2{color:#2B6CB0}
+:root[data-theme="dark"] .ptbl .bd.bl2{color:#7FB2F0}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ptbl .bd.bl2{color:#7FB2F0}}
+.pte{flex-direction:column;gap:1px}
+.ptbl td.m small{font-size:12px}
+.ptbl .m{font-weight:400}
+@media(min-width:800px){#pendStats,#hKpi,#vKpi,#fcKpi{flex-wrap:nowrap!important}#pendStats>div,#hKpi>div,#vKpi>div,#fcKpi>div{flex:1 1 0!important;max-width:210px;min-width:0!important}}
+.ptbl .ptpc .bd,.ptbl .ptpg .bd{color:#2B6CB0!important}
+:root[data-theme="dark"] .ptbl .ptpc .bd,:root[data-theme="dark"] .ptbl .ptpg .bd{color:#7FB2F0!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ptbl .ptpc .bd,:root:not([data-theme="light"]) .ptbl .ptpg .bd{color:#7FB2F0!important}}

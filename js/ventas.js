@@ -33,8 +33,16 @@ function pintar(){
  $("vSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.q===q));
  document.querySelectorAll(".vfd").forEach(x=>x.classList.toggle("off",q!=="custom"));
  const R=L.slice(0,lim);
- $("vL").innerHTML=R.length?R.map(fila).join(""):`<div class="empty card">${V.length?"Ninguna venta coincide con los filtros.":"No hay ventas en este periodo."}</div>`;
+ $("vL").innerHTML=R.length?(ANCHO.matches?tabla(R):R.map(fila).join("")):`<div class="empty card">${V.length?"Ninguna venta coincide con los filtros.":"No hay ventas en este periodo."}</div>`;
  $("vMas").classList.toggle("hidden",L.length<=lim);$("vMas").textContent=`Ver más (${L.length-lim})`}
+/* Computadora y tablet: tabla tipo Excel (opción A, elegida por el dueño el 27 dic 2026): sin fondos de color, bordes finos. En celular siguen las tarjetas. */
+const ANCHO=matchMedia("(min-width:800px)");ANCHO.addEventListener("change",()=>{try{pintar()}catch(e){}});
+const ESTC={completada:"t-ok",pendiente:"t-wa",anulada:"t-bad"};
+function tabla(R){return `<div class="vtw"><table class="vtb"><thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Pago</th><th>Tipo</th><th>Estado</th><th>Vendedor</th><th class="r">Total</th></tr></thead><tbody>${R.map(v=>{
+ const f=(its(v)[0]&&its(v)[0].productos&&its(v)[0].productos.foto_url)||"",E=ESTBD[v.estado]||[v.estado,"mu"];
+ return `<tr data-id="${v.id}" class="${v.estado==="anulada"?"an":""}"><td class="n">#${v.numero}${v.codigo?` <span class="m">${esc(numPed(v.codigo))}</span>`:""}</td><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td class="n">${esc(v.cliente_nombre||"—")}</td>
+ <td><div class="vtp" title="${esc(its(v).map(i=>i.cantidad+"× "+(i.nombre||"Producto")).join("\n"))}">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:`<span class="ph0">${esc(ini((its(v)[0]||{}).nombre))}</span>`}<span>${esc(resumen(v))}</span></div></td>
+ <td class="t-bl">${esc(pagoTxt(v))}</td><td class="${v.tipo&&v.tipo!=="inmediata"?"t-wa":"m"}">${esc(TIPO[v.tipo]||"Venta normal")}</td><td class="${ESTC[v.estado]||"m"}">${E[0]}</td><td class="m">${esc((v.profiles&&v.profiles.nombre)||"")}</td><td class="r n vtt2">${$$(v.total)}</td></tr>`}).join("")}</tbody></table></div>`}
 function fila(v){
  const L=its(v).slice(0,1),f=L[0]&&L[0].productos&&L[0].productos.foto_url,E=ESTBD[v.estado]||[v.estado,"mu"];
  return `<div class="vr2 ${v.estado==="anulada"?"an":""}" data-id="${v.id}"><div class="vth">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:`<div class="ph0">${esc(ini((its(v)[0]||{}).nombre))}</div>`}</div>
@@ -53,7 +61,7 @@ function detalle(v){
 function excel(){
  const L=filtradas();if(!L.length)return toast("No hay ventas para exportar");
  UI.excel("historial-ventas",[{n:"Ventas",c:[["N.º",8],["Fecha",12],["Hora",9],["Cliente",24],["Productos",48],["Unidades",9],["Pago",14],["Tipo",18],["Estado",13],["Vendedor",18],["Subtotal",12,"money"],["Total",12,"money"]],
-  f:L.map(v=>[v.numero,fdate(v.created_at),ftime(v.created_at),v.cliente_nombre||"",its(v).map(i=>`${i.cantidad}× ${i.nombre}`).join("; "),uds(v),v.metodo_pago||"",TIPO[v.tipo]||"",(ESTBD[v.estado]||[v.estado])[0],(v.profiles&&v.profiles.nombre)||"",+v.subtotal,+v.total])}])}
+  f:L.map(v=>[v.numero,fdate(v.created_at),ftime(v.created_at),v.cliente_nombre||"",its(v).map(i=>`${i.cantidad}× ${i.nombre}`).join("; "),uds(v),pagoTxt(v),TIPO[v.tipo]||"",(ESTBD[v.estado]||[v.estado])[0],(v.profiles&&v.profiles.nombre)||"",+v.subtotal,+v.total])}])}
 const recargar=()=>espera(async()=>{await cargar();pintar();return true},"Buscando ventas…");
 function periodo(k){q=k;lim=40;if(k!=="custom"){const [a,b]=rango(k);$("vD").value=a;$("vH").value=b;recargar()}else pintar()}
 $("vSg").onclick=e=>{const b=e.target.closest("button");if(b)periodo(b.dataset.q)};
