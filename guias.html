@@ -35,6 +35,18 @@
 .gits{margin:4px 0}.git{display:flex;gap:9px;align-items:center;padding:5px 0;font-size:13px}.git img,.git i{width:38px;height:38px;border-radius:8px;object-fit:cover;background:var(--chip);flex:none}.git span{flex:1;min-width:0}.git small{display:block;color:var(--mute);font-size:11.5px}
 .gkv{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.gkv div{background:var(--chip);border-radius:9px;padding:6px 9px;font-size:11.5px;color:var(--mute);min-width:0}.gkv b{display:block;font-size:13.5px;color:var(--ink);overflow-wrap:anywhere}
 @media(max-width:639px){.head{flex-wrap:nowrap!important}.gk3 b{font-size:16px}}
+/* computadora y tablet: todo el ancho y tabla tipo Excel (sin fondos de color, bordes finos) */
+@media(min-width:800px){.gw{max-width:none;margin:0 16px}.gk3{grid-template-columns:repeat(3,minmax(0,220px))}
+ .gtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.gtop .gfl,.gtop .gq{margin:0}.gtop .gq{flex:1;min-width:240px;max-width:420px;margin-left:auto;padding:8px 12px;font-size:14px}}
+.gtb{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:24px;font-size:13.5px}
+.gth,.gtr{display:grid;grid-template-columns:minmax(160px,1.3fr) minmax(140px,1.4fr) minmax(90px,.8fr) 80px minmax(120px,1.3fr) 96px 80px 80px minmax(110px,1fr);gap:10px;align-items:center;padding:0 14px}
+.gth{min-height:36px;font-size:11.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em;border-bottom:1px solid var(--line)}
+.gtr{min-height:50px;border-bottom:1px solid var(--line);cursor:pointer}.gtr:last-child{border-bottom:0}.gtr:hover{background:var(--chip)}
+.gtr>span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpq{display:flex;align-items:center;gap:8px}.gpq .glg{width:30px;height:30px;border-radius:8px;font-size:13px}
+.gcl{font-weight:600}.gr{text-align:right}.gst{font-weight:700;font-size:12.5px}
+@media(max-width:1199px){.gcd{display:none}.gth,.gtr{grid-template-columns:minmax(120px,1fr) minmax(130px,1.4fr) minmax(90px,.8fr) 80px 96px 80px 80px minmax(110px,1fr)}}
+@media(max-width:979px){.gcp,.gcc{display:none}.gth,.gtr{grid-template-columns:minmax(120px,1fr) minmax(130px,1.4fr) minmax(90px,.8fr) 96px 80px minmax(110px,1fr)}}
 </style></head><body>
 <div class="shell hidden" id="app">
 <aside class="side" id="side" aria-label="Navegación principal"></aside>
@@ -42,8 +54,8 @@
  <div class="gw">
  <div class="head"><a class="back" href="menu.html">‹ Menú</a><div><h1>Guías</h1></div></div>
  <div class="gk3" id="gK"></div>
- <div class="gfl" id="gF" role="tablist" aria-label="Filtrar guías"></div>
- <input class="gq" id="gQ" type="search" placeholder="Buscar cliente, número de guía o paquetería" aria-label="Buscar guías">
+ <div class="gtop"><div class="gfl" id="gF" role="tablist" aria-label="Filtrar guías"></div>
+ <input class="gq" id="gQ" type="search" placeholder="Buscar cliente, número de guía o paquetería" aria-label="Buscar guías"></div>
  <div id="gL"><div class="gvac">Cargando…</div></div>
  </div>
 </main></div>
@@ -52,5 +64,5 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="js/app.js?v=202612290200"></script>
 <script src="js/boxful.js?v=202612282330"></script>
-<script src="js/guias.js?v=202612282330"></script>
+<script src="js/guias.js?v=202612290300"></script>
 </body></html>

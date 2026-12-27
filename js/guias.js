@@ -55,7 +55,19 @@ function pintar(){
  const q=norm(S.q.trim());
  const L=R.filter(e=>(S.f==="todas"||grupo(e)===S.f)&&(!q||norm([e.cliente_nombre,e.guia,e.courier,e.destino,e.ventas&&e.ventas.codigo,e.ventas&&numPed(e.ventas.codigo)].join(" ")).includes(q)));
  if(!L.length){$("gL").innerHTML=`<div class="glst"><div class="gvac">${R.length?"No hay guías con ese filtro.":"Todavía no hay guías. Se crean en Pendientes → Opciones → «Crear guía Boxful»."}</div></div>`;return}
- $("gL").innerHTML=`<div class="glst">${L.slice(0,S.lim).map(fila).join("")}</div>`+(L.length>S.lim?`<button class="btn g gmas" type="button" id="gMas">Ver más (${L.length-S.lim})</button>`:"")}
+ const tb=innerWidth>=800;
+ $("gL").innerHTML=(tb?tabla(L.slice(0,S.lim)):`<div class="glst">${L.slice(0,S.lim).map(fila).join("")}</div>`)+(L.length>S.lim?`<button class="btn g gmas" type="button" id="gMas">Ver más (${L.length-S.lim})</button>`:"")}
+const logo=(e,c)=>(lg=>lg?`<img class="glg gim" src="${esc(lg)}" alt="${esc(c)}" loading="lazy">`:`<span class="glg" style="background:${color(c)}">${esc(c.trim()[0]||"B").toUpperCase()}</span>`)(BX&&BX.logoDe(e));
+/* Computadora y tablet (>=800 px): tabla tipo Excel a todo el ancho, mismo estilo que Historial (pedido del dueño, 28 dic 2026) */
+function tabla(L){
+ return `<div class="gtb"><div class="gth"><span>Paquetería</span><span>Cliente</span><span>Guía</span><span class="gcp">Pedido</span><span class="gcd">Destino</span><span>Fecha</span><span class="gcc">Cobra</span><span class="gr">Costo</span><span>Estado</span></div>`+
+ L.map(e=>{const c=e.courier||"Boxful",sn=e.datos&&e.datos.sin_numero,v=e.ventas;
+  return `<div class="gtr" role="button" tabindex="0" data-id="${esc(e.id)}"><span class="gpq">${logo(e,c)}<b>${esc(c)}</b></span>
+  <span class="gcl">${esc(nom(e.cliente_nombre)||"Cliente")}${e.entorno==="prueba"?`<span class="gpr">prueba</span>`:""}</span>
+  <span>${sn?"sin número aún":esc(e.guia)}</span><span class="gcp">${v&&v.codigo?esc(numPed(v.codigo)):"—"}</span>
+  <span class="gcd">${esc(e.destino||"—")}</span><span>${fdate(e.created_at)}</span>
+  <span class="gcc">${e.cod&&+e.cod_monto?$$(e.cod_monto):"—"}</span><span class="gr"><b>${e.costo!=null?$$(e.costo):"—"}</b></span>
+  <span class="${clsEst(e)} gst">${esc(e.estado||ESTADO[e.estado_codigo]||"Creado en sistema")}</span></div>`}).join("")+`</div>`}
 function fila(e){
  const c=e.courier||"Boxful",sn=e.datos&&e.datos.sin_numero;
  return `<button type="button" class="grw" data-id="${esc(e.id)}">${(lg=>lg?`<img class="glg gim" src="${esc(lg)}" alt="${esc(c)}" loading="lazy">`:`<span class="glg" style="background:${color(c)}">${esc(c.trim()[0]||"B").toUpperCase()}</span>`)(BX&&BX.logoDe(e))}
@@ -76,5 +88,7 @@ $("gL").onclick=ev=>{if(ev.target.closest("#gMas")){S.lim+=150;pintar();return}
  const b=ev.target.closest("[data-id]");if(!b)return;const e=S.rows.find(x=>String(x.id)===b.dataset.id);if(!e)return;
  if(!BX){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
  BX.ver(e,{tel:e.datos&&e.datos.tel,admin:true,extra:extra(e),onChange:cargar}).then(()=>pintar()).catch(()=>{})};
+let anchoTb=innerWidth>=800;addEventListener("resize",()=>{const t=innerWidth>=800;if(t!==anchoTb){anchoTb=t;pintar()}});
+$("gL").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.classList.contains("gtr"))ev.target.click()});
 cargar();
 })();
