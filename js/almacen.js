@@ -85,7 +85,7 @@ async function cargarProductos(){
   L.forEach(v=>{suma+=v.stock;const e=Object.assign({},p,{id:p.id+"~"+v.id,real:p.id,vid:v.id,vnom:v.nombre,base:p,vars:null,res:RV[v.id]||0,nombre:p.nombre+" – "+v.nombre,stock:v.stock,codigo_barras:v.codigo_barras||p.codigo_barras,foto_url:v.foto_url||p.foto_url});p.vars.push(e);S.byId.set(e.id,e);S.all.push(e)});
   if(p.stock>suma){const e=Object.assign({},p,{id:p.id+"~0",real:p.id,vnom:"Sin color",base:p,vars:null,res:0,nombre:p.nombre+" – sin color",stock:p.stock-suma});p.vars.push(e);S.byId.set(e.id,e);S.all.push(e)}
   S.all.push(p)});
- S.stamp=Date.now();
+ S.stamp=Date.now();S.imgs=null;setTimeout(cargarImgs,800);
  const cats=[...new Set(S.prods.map(p=>p.cat).filter(Boolean))].sort(),cur=$("fCat").value;
  $("fCat").innerHTML='<option value="">Todas</option>'+(S.prods.some(p=>p.preventa)?'<option value="__pv">Preventa</option>':'')+cats.map(c=>`<option>${esc(c)}</option>`).join("");$("fCat").value=cur;
  stats()}
@@ -190,18 +190,20 @@ function pintarInv(){
  resumenMulti()}
 
 /* ---------- detalle del producto ---------- */
-async function detalle(p){
+/* Fotos de todos los productos, pedidas una vez en segundo plano para que la ventana del producto abra al instante y completa */
+async function cargarImgs(){
+ if(S.imgs)return S.imgs;if(cargarImgs.p)return cargarImgs.p;
+ cargarImgs.p=fetchAll(()=>db.from("producto_imagenes").select("producto_id,url,thumb_url,orden").order("orden")).then(L=>{const M=new Map();L.forEach(i=>{const a=M.get(i.producto_id)||[];a.push(i);M.set(i.producto_id,a)});S.imgs=M;return M}).catch(()=>null).finally(()=>{cargarImgs.p=null});
+ return cargarImgs.p}
+function detalle(p){
  /* Ventana del producto compacta (pedido del dueño, 27 dic 2026): foto en la esquina, datos al lado y el resto en recuadros pequeños.
-    Sin parpadeo (28 dic 2026): se esperan las fotos un momento (máx. 0.45 s) para abrir la ventana ya completa, sin que brinque al llegar las miniaturas */
- if(detalle.abriendo)return;detalle.abriendo=true;
- const fotosP=db.from("producto_imagenes").select("url,thumb_url").eq("producto_id",p.real||p.id).order("orden").then(r=>(r&&r.data)||[],()=>[]);
- let fotos=await Promise.race([fotosP,new Promise(r=>setTimeout(()=>r(null),450))]);
- detalle.abriendo=false;
+    Abre al instante (28 dic 2026): usa las fotos ya guardadas (S.imgs); si aún no llegan, deja reservado el espacio de las miniaturas para que no brinque */
+ const pid=p.real||p.id;let fotos=S.imgs?(S.imgs.get(pid)||[]):null;
  const dsc=+p.descuento_pct||0,cel=(l,v,c)=>`<div${c?` class="${c}"`:""}><span>${esc(l)}</span><b>${v}</b></div>`;
  const thumbs=F=>F&&F.length>1?F.map((i,k)=>`<img src="${esc(i.thumb_url||i.url)}" data-full="${esc(i.url)}" alt=""${k?"":' class="on"'}>`).join(""):"";
- const f0=fotos&&fotos[0],src0=f0?(f0.thumb_url||f0.url):(p.foto_url||"");
- const mainH=src0?`<img class="main" id="dgM" src="${esc(src0)}"${f0?` data-full="${esc(f0.url)}"`:""} alt="">`:(fotos?`<div class="main ph" id="dgM">${inicial(p.nombre)}</div>`:`<img class="main" id="dgM" alt="">`);
- const m=modal(esc(p.nombre),`<div class="dx"><div class="dxf">${mainH}<div class="th" id="dgT">${thumbs(fotos)}</div></div>
+ const f0=fotos&&fotos[0],src0=p.foto_url||(f0?(f0.thumb_url||f0.url):"");
+ const mainH=src0?`<img class="main" id="dgM" src="${esc(src0)}"${f0?` data-full="${esc(f0.url)}"`:""} alt="">`:`<div class="main ph" id="dgM">${inicial(p.nombre)}</div>`;
+ const m=modal(esc(p.nombre),`<div class="dx"><div class="dxf">${mainH}<div class="th" id="dgT"${fotos?"":' style="min-height:39px"'}>${thumbs(fotos)}</div></div>
   <div class="dxi"><small>SKU: ${esc(p.codigo||"")}</small><div class="dxp"><b>${$$(p.fin)}</b>${dsc>0?`<s>${$$(p.precio_venta)}</s><span class="dtag">−${dsc}%</span>`:""}</div>
   <div class="dxs ${p.stock_minimo&&p.stock<=p.stock_minimo?"low":""}">Stock: ${p.stock} unid.${p.stock_minimo?` (mínimo ${p.stock_minimo})`:""}</div><div class="dxc">${esc(p.cat||"N/A")}</div></div></div>
   <div class="dxg">${cel("Precio",$$(p.precio_venta))}${cel("Descuento",dsc+"%")}${cel("Valor del stock (precio final)",$$(p.fin*p.stock))}${cel("Fecha",esc(fdate(p.dia)))}
@@ -212,10 +214,11 @@ async function detalle(p){
  m.q("#dgSell").onclick=()=>{m.close();abrirVenta(p)};
  m.el.addEventListener("click",e=>{const b=e.target.closest("[data-bar]");if(b)verBarras(b.dataset.bar);if(e.target.id==="dgM"&&e.target.tagName==="IMG")verImagen(e.target.dataset.full||e.target.src)});
  m.q("#dgT").addEventListener("click",e=>{const i=e.target.closest("img");if(!i)return;const M=m.q("#dgM");if(M.tagName!=="IMG")return;M.src=i.src;M.dataset.full=i.dataset.full;m.q("#dgT").querySelectorAll("img").forEach(x=>x.classList.toggle("on",x===i))});
- /* si la conexión fue lenta, las fotos se completan al llegar (solo cambia lo que hace falta) */
- if(!fotos){fotos=await fotosP;if(!m.el.isConnected)return;const M=m.q("#dgM"),g=fotos[0];
-  if(g){const s=g.thumb_url||g.url;if(M.getAttribute("src")!==s)M.src=s;M.dataset.full=g.url;m.q("#dgT").innerHTML=thumbs(fotos)}
-  else if(!p.foto_url)M.replaceWith(Object.assign(document.createElement("div"),{className:"main ph",id:"dgM",textContent:inicial(p.nombre)}))}}
+ /* si las fotos aún no habían llegado, se completan solo las miniaturas (la foto grande ya está puesta y no se vuelve a cargar) */
+ if(!fotos)(async()=>{let F=null;const M0=await cargarImgs();if(M0)F=M0.get(pid)||[];
+  else{try{const {data}=await db.from("producto_imagenes").select("url,thumb_url").eq("producto_id",pid).order("orden");F=data||[]}catch(e){F=[]}}
+  if(!m.el.isConnected)return;const T=m.q("#dgT"),M=m.q("#dgM"),g=F[0];T.innerHTML=thumbs(F);T.style.minHeight="";
+  if(g){if(M.tagName==="IMG")M.dataset.full=g.url;else{const im=Object.assign(document.createElement("img"),{className:"main",id:"dgM",src:g.thumb_url||g.url,alt:""});im.dataset.full=g.url;M.replaceWith(im)}}})()}
 
 /* ---------- editar precio / stock (administrador + contraseña) ---------- */
 async function editarPrecio(p){
