@@ -677,12 +677,13 @@ const SEGV={preparacion:"En preparación",listo:"Listo para retirar",envio:"En c
 const TIENDA_URL="https://industriastobias.github.io/klohesvtiendaonline/";
 /* Número de pedido para el cliente: solo números (por dentro se guarda «DY-123456», la tienda acepta los 6 números) */
 const numPed=c=>String(c||"").replace(/^DY-?(\d{6})$/i,"$1");
-const msgSeg=v=>`Hola${v.cliente_nombre?" "+v.cliente_nombre:""}, tu número de pedido DAYMAR es ${numPed(v.codigo)}. Puedes ver cómo va tu pedido en ${TIENDA_URL} (botón «Mi pedido»).`;
+const linkPed=v=>TIENDA_URL+"?pedido="+numPed(v.codigo);
+const msgSeg=v=>`Hola${v.cliente_nombre?" "+v.cliente_nombre:""}, tu número de pedido DAYMAR es ${numPed(v.codigo)}. Puedes ver cómo va tu pedido aquí: ${linkPed(v)}`;
 const segHtml=v=>v.codigo?`<div class="sgb"><div class="sgc"><span>Número de pedido para el cliente</span><b>${esc(numPed(v.codigo))}</b><button type="button" class="btn g" data-a="cpcod" data-v="${v.id}">Copiar número</button><a class="btn g" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgSeg(v))}">Enviar por WhatsApp</a></div><div class="sgs">${Object.keys(SEGV).filter(k=>k!=="entregado_pago"||v.tipo==="cobro_pendiente").map(k=>`<button type="button" class="btn ${v.seguimiento===k?"":"g"}" data-a="seg:${k}" data-v="${v.id}">${k==="entregado_pago"?"Ya se lo llevó (falta pago)":SEGV[k]}</button>`).join("")}</div></div>`:"";
 function cardPend(v){
  const pen=v.estado==="pendiente",t=v.tipo;let am="",bt="";
  const ent=t==="cod"&&v.entregado_en?`<div class="entb" style="margin:6px 0;font-size:13px;color:var(--mute)">📦 Entregado el ${fdate(v.entregado_en)}${v.empresa_envio?" · "+esc(v.empresa_envio):""} · esperando que liquiden el dinero</div>`:"";
- if(t==="cobro_pendiente")am=`<div><span>Cliente</span><b>${esc(nom(v.cliente_nombre)||"")}</b></div><div><span>Precio original</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Pendiente</span><b>${$$(v.pendiente_monto)}</b></div>`;
+ if(t==="cobro_pendiente")am=`<div class="acli"><span>Cliente</span><b>${esc(nom(v.cliente_nombre)||"")}</b></div><div><span>Precio original</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Pendiente</span><b>${$$(v.pendiente_monto)}</b></div>`;
  else{am=`<div><span>Productos</span><b>${$$(v.subtotal)}</b></div><div><span>Envío</span><b>${$$(v.envio)}</b></div><div><span>Comisión${t==="cod"?(v.quien_paga==="client"?" · paga cliente":" · pagamos nosotros"):""}</span><b>${$$(v.comision_monto)}</b></div>`+
   (t==="cod"?`<div><span>Seguro</span><b>${$$(v.seguro)}</b></div>`:"")+`<div class="k"><span>Total a cobrar</span><b>${$$(v.total)}</b></div>`}
  if(pen){
@@ -691,7 +692,7 @@ function cardPend(v){
    :`<button class="btn g" data-a="opc" data-v="${v.id}">Opciones ⋯</button><button class="btn" data-a="ok" data-v="${v.id}">${okTxt}</button>`}
  else bt=`<span class="bd ok">${COMPLETADO[t]}</span>`;
  return `<div class="po"><div class="ph1"><span>${fdate(v.created_at)} ${ftime(v.created_at)}</span>${pagoBd(v.metodo_pago)}<span class="grow"></span>${pen&&v.seguimiento&&SEGV[v.seguimiento]?`<span class="bd bl2">${SEGV[v.seguimiento]}</span>`:""}<span class="bd ${pen?"wa":"ok"}">${pen?(t==="cod"&&v.entregado_en?"Entregado · por liquidar":"Pendiente"):COMPLETADO[t]}</span></div>
-  ${lineas(v)}${ent}${envChip(v)}<div class="am">${am}</div><div class="bt${pen?" pbt":""}">${bt}</div></div>`}
+  ${lineas(v)}${ent}${envChip(v)}<div class="am${t==="cobro_pendiente"?" amc":""}">${am}</div><div class="bt${pen?" pbt":""}">${bt}</div></div>`}
 
 /* ---------- Guías de envío con Boxful (migración 108, diseño «B · paso a paso») ---------- */
 const BX=window.BOXFUL?window.BOXFUL({modal,espera,rpc,toast,esc,$$,db,nom,fdate,ftime}):null;
@@ -709,18 +710,24 @@ async function guiaPend(v){
  BX.crear(v,{cli,correoNegocio,negocio,onSaved:async()=>{await cargarPend();pintarPend()}})}
 function opcionesPend(v){
  const t=v.tipo,b=(a,txt,c)=>`<button type="button" class="btn ${c||"g"}" data-a="${a}" data-v="${v.id}">${txt}</button>`;
+ /* Opciones como menú desplegable (pedido del dueño, 28 dic 2026): número arriba con Copiar número / Copiar enlace / WhatsApp, «Estado del pedido» se despliega y el resto va en lista */
+ const it=(a,ic,txt,c)=>`<button type="button" class="omi${c?" "+c:""}" data-a="${a}" data-v="${v.id}"><span class="oic">${ic}</span><span>${txt}</span></button>`;
  const acc=[];
- if(t==="cobro_pendiente")acc.push(b("rem","Recordatorio de pago"));
- else if(t==="cod"&&v.entregado_en)acc.push(b("noent","Deshacer entrega"));
- else if(t==="cod")acc.push(b("edit","Editar"),b("ent","Marcar entregado"));
- else acc.push(b("edit","Editar"));
- if(ADM&&BX&&t!=="cobro_pendiente"&&v.estado==="pendiente")acc.unshift(b("guia",S.env&&S.env[v.id]?"📦 Ver guía Boxful":"📦 Crear guía Boxful"));
- if(ADM)acc.push(`<button type="button" class="btn g" style="color:var(--bad)" data-a="del" data-v="${v.id}">Eliminar</button>`);
- const html=`${segHtml(v)}<div class="opg">${acc.join("")}</div>`;
+ if(ADM&&BX&&t!=="cobro_pendiente"&&v.estado==="pendiente")acc.push(it("guia","📦",S.env&&S.env[v.id]?"Ver guía Boxful":"Crear guía Boxful"));
+ if(t==="cobro_pendiente")acc.push(it("rem","🔔","Recordatorio de pago"));
+ else if(t==="cod"&&v.entregado_en)acc.push(it("noent","↩︎","Deshacer entrega"));
+ else if(t==="cod")acc.push(it("edit","✎","Editar"),it("ent","✓","Marcar entregado"));
+ else acc.push(it("edit","✎","Editar"));
+ if(ADM)acc.push(it("del","🗑","Eliminar","bad"));
+ const segs=Object.keys(SEGV).filter(k=>k!=="entregado_pago"||t==="cobro_pendiente");
+ const actual=v.seguimiento&&SEGV[v.seguimiento]?(v.seguimiento==="entregado_pago"?"Ya se lo llevó (falta pago)":SEGV[v.seguimiento]):"Sin marcar";
+ const num=v.codigo?`<div class="onum"><div class="onh"><span>Pedido N.º</span><b>${esc(numPed(v.codigo))}</b></div><div class="onb"><button type="button" class="btn g" data-a="cpcod" data-v="${v.id}">Copiar número</button><button type="button" class="btn g" data-a="cplink" data-v="${v.id}">Copiar enlace</button><a class="btn g" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msgSeg(v))}">WhatsApp</a></div></div>
+ <details class="odd"><summary><span class="oic">🚚</span><span>Estado del pedido<small>${actual}</small></span><i>▾</i></summary><div class="osub">${segs.map(k=>`<button type="button" class="omi${v.seguimiento===k?" on":""}" data-a="seg:${k}" data-v="${v.id}"><span class="oic">${v.seguimiento===k?"✓":""}</span><span>${k==="entregado_pago"?"Ya se lo llevó (falta pago)":SEGV[k]}</span></button>`).join("")}</div></details>`:"";
+ const html=`${num}<div class="oml">${acc.join("")}</div>`;
  const m=modal(esc(nom(v.cliente_nombre)||"Pedido")+" · opciones",html,{});
- m.el.classList.add("opcp");
+ m.el.classList.add("opcp","opcm");
  m.el.addEventListener("click",async e=>{const x=e.target.closest("[data-a]");if(!x)return;e.preventDefault();const a=x.dataset.a;
-  if(a==="cpcod"){accionPend(a,v.id);return}
+  if(a==="cpcod"||a==="cplink"){accionPend(a,v.id);return}
   m.close();await accionPend(a,v.id)});
  m.el.showModal?m.el.open||m.el.showModal():0}
 /* ---------- Abonos: el cliente va pagando poco a poco un pendiente de cobro (migración 105) ---------- */
@@ -751,6 +758,7 @@ async function abonarPend(v){
 async function accionPend(a,id){
  const v=S.pend.find(x=>x.id===id);if(!v){toast("Pedido no encontrado");return}
  if(a==="opc")return opcionesPend(v);
+ if(a==="cplink"){const l=linkPed(v);try{await navigator.clipboard.writeText(l);toast("Enlace copiado")}catch(e){await DAY.input("Copia este enlace",l,{titulo:"Enlace del pedido"})}return}
  if(a==="cpcod"){try{await navigator.clipboard.writeText(numPed(v.codigo));toast("Número copiado: "+numPed(v.codigo))}catch(e){await DAY.input("Copia este número",numPed(v.codigo),{titulo:"Número de pedido"})}return}
  if(a.startsWith("seg:")){const k=a.slice(4)===v.seguimiento?"":a.slice(4);
   const ok=await espera(async()=>{await rpc("venta_seguimiento",{p_id:id,p_seg:k});return true},"Guardando…");if(ok){toast(k?"Marcado: "+SEGV[k]:"Seguimiento quitado");await cargarPend();pintarPend()}return}

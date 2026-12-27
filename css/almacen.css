@@ -605,3 +605,25 @@ dialog.bxm{max-width:560px}
 .bxm .ig span{white-space:nowrap;width:auto;min-width:0;flex:none;background:none;padding:0 4px 0 0;border:0;height:auto}
 .bxa a.btn,.bxm a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;gap:4px}
 .bxm .db label{margin-top:8px}
+
+/* Opciones de pendientes como menú (28 dic 2026) */
+dialog.opcm .onum{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}
+dialog.opcm .onh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.onh span{font-size:12.5px;color:var(--mute)}.onh b{font:800 20px monospace;letter-spacing:1px}
+dialog.opcm .onb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+dialog.opcm .onb .btn{min-height:36px;padding:4px 6px;font-size:12.5px;width:100%;text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+dialog.opcm .odd,dialog.opcm .oml{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 10px}
+dialog.opcm .odd summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;font-weight:600;font-size:14.5px}
+dialog.opcm .odd summary::-webkit-details-marker{display:none}
+dialog.opcm .odd summary>span:nth-child(2){flex:1;min-width:0}dialog.opcm .odd summary small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+dialog.opcm .odd summary i{font-style:normal;color:var(--mute);transition:transform .15s}dialog.opcm .odd[open] summary i{transform:rotate(180deg)}
+dialog.opcm .osub{border-top:1px solid var(--line);background:color-mix(in srgb,var(--chip) 40%,transparent)}
+dialog.opcm .omi{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:600 14.5px "DM Sans",sans-serif;text-align:left;cursor:pointer;min-height:46px}
+dialog.opcm .omi:last-child{border-bottom:0}dialog.opcm .omi:hover{background:var(--chip)}
+dialog.opcm .omi.on{color:var(--wine)}dialog.opcm .omi.bad{color:var(--bad)}
+dialog.opcm .oic{width:22px;text-align:center;flex:none}
+:root[data-theme="dark"] dialog.opcm .omi.on{color:#e88aa8}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) dialog.opcm .omi.on{color:#e88aa8}}
+
+/* Pend. cobro: el cliente va en una línea a lo ancho y los 3 montos debajo (pedido del dueño, 28 dic 2026) */
+.po .am.amc{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.po .am.amc .acli{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;min-width:0}
+.po .am.amc .acli b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;word-break:normal}
