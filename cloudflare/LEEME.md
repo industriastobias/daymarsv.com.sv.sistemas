@@ -20,3 +20,31 @@ Poner esa dirección en `js/app.js` (`R2.worker` y `R2.publico` = dirección + `
 - Solo un usuario activo del sistema (con sesión iniciada) puede subir o borrar fotos; el Worker lo comprueba con Supabase.
 - Solo acepta JPG/PNG/WEBP de hasta 5 MB.
 - Las fotos se leen públicamente por `/f/<ruta>`, igual que ahora en Supabase.
+
+---
+
+# Guías de envío con Boxful · Worker «daymar-envios»
+
+El Worker `daymar-envios` (código en `cloudflare/worker-envios.js`) conecta el sistema con Boxful.
+Ya está instalado en la cuenta `daymarsv`: `https://daymar-envios.daymarsv.workers.dev`.
+La contraseña de Boxful vive **solo** como secreto de este Worker: nunca en el chat, en el código ni en el navegador.
+
+## Lo que hace el dueño (una sola vez)
+1. En el panel de Boxful → **Integraciones** → «Credenciales de Prueba para Integración» → **Generar credenciales**. Copia el correo y la contraseña que te da.
+2. En Cloudflare: **Workers & Pages → daymar-envios → Settings → Variables and Secrets → Add**:
+   - Tipo **Secret**, nombre `BOXFUL_EMAIL`, valor = el correo de las credenciales.
+   - Tipo **Secret**, nombre `BOXFUL_PASSWORD`, valor = la contraseña.
+   - Deploy / Save.
+3. En Boxful, guarda la **dirección de recolección** (desde donde recogen los paquetes).
+
+## Pasar a guías reales
+Cuando Boxful dé las credenciales de producción: cambia `BOXFUL_EMAIL` y `BOXFUL_PASSWORD` por las reales y
+`BOXFUL_URL` por `https://api.goboxful.com`. Mientras `BOXFUL_URL` sea `https://devapi.goboxful.com`, las guías son de **prueba** (el sistema lo muestra).
+
+## Variables ya puestas
+`BOXFUL_URL` = `https://devapi.goboxful.com`, `SUPABASE_URL`, `SUPABASE_KEY` (clave pública), `ORIGENES` = `https://industriastobias.github.io`.
+
+## Seguridad
+- Solo administradores activos del sistema pueden usarlo (el Worker lo revisa con Supabase en cada llamada).
+- Solo responde a la página del sistema (`ORIGENES`).
+- Al actualizar el código del Worker se conservan los secretos (`keep_bindings: secret_text`).

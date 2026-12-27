@@ -96,6 +96,7 @@ const SEL_ITEMS="id,cantidad,precio_unit,precio_original,descuento_pct,nombre,co
 async function cargarPend(){
  S.pend=await fetchAll(()=>db.from("ventas").select(`*,profiles(nombre),venta_items(${SEL_ITEMS})`)
   .or("estado.eq.pendiente,and(estado.eq.completada,tipo.in.(entrega_pendiente,cobro_pendiente),oculto_pendientes.eq.false)").order("created_at",{ascending:false}));
+ S.env={};try{const ids=S.pend.filter(v=>v.tipo!=="cobro_pendiente").map(v=>v.id).slice(0,150);if(ids.length){const {data}=await db.from("envios").select("*").in("venta_id",ids).order("created_at",{ascending:false});(data||[]).forEach(e=>{if(!S.env[e.venta_id])S.env[e.venta_id]=e})}}catch(e){}
  badges();if(DAY.refrescarBadges)DAY.refrescarBadges()}
 async function badges(){
  const pe=S.pend.filter(v=>v.estado==="pendiente");
@@ -655,7 +656,7 @@ function filaPend(v,C){
  const est=(pen&&v.seguimiento&&SEGV[v.seguimiento]?`<span class="bd bl2">${SEGV[v.seguimiento]}</span>`:"")+`<span class="bd ${pen?"wa":"ok"}">${pen?(t==="cod"&&v.entregado_en?"Entregado · por liquidar":"Pendiente"):COMPLETADO[t]}</span>`;
  const okTxt=t==="cobro_pendiente"?"Pago completo":t==="cod"&&v.entregado_en?"Confirmar liquidación":t==="cod"?"Confirmar cobro":"Confirmar entrega";
  const ac=!pen?`<span class="m">—</span>`:(t==="cobro_pendiente"?`<button class="btn" data-a="abono" data-v="${v.id}">Abonar</button><button class="btn g" data-a="ok" data-v="${v.id}" title="${okTxt}"><span class="pl">${okTxt}</span><span class="ps">✓</span></button>`:`<button class="btn" data-a="ok" data-v="${v.id}" title="${okTxt}"><span class="pl">${okTxt}</span><span class="ps">✓</span></button>`)+`<button class="btn g" data-a="opc" data-v="${v.id}" title="Opciones" aria-label="Opciones">⋯</button>`;
- return `<tr class="${pen?"":"dn"}"><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td><b>${esc(nom(v.cliente_nombre)||"—")}</b><span class="ptpg">${pagoBd(v.metodo_pago)}</span>${t==="cod"&&v.entregado_en&&v.empresa_envio?`<small>📦 ${esc(v.empresa_envio)}</small>`:""}</td>
+ return `<tr class="${pen?"":"dn"}"><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td><b>${esc(nom(v.cliente_nombre)||"—")}</b><span class="ptpg">${pagoBd(v.metodo_pago)}</span>${t==="cod"&&v.entregado_en&&v.empresa_envio?`<small>📦 ${esc(v.empresa_envio)}</small>`:""}${envChip(v)}</td>
   <td><div class="ptp" title="${esc(tit)}"><span class="pth">${th}</span><span class="ptn">${pr||"—"}</span></div></td><td class="ptpc">${pagoBd(v.metodo_pago)}</td>
   ${C.map(c=>`<td class="r ${c[2]||""}">${c[2]==="o"||c[2]==="k"?`<b>${$$(v[c[1]])}</b>`:$$(v[c[1]])}</td>`).join("")}<td><div class="pte">${est}</div></td><td class="r"><div class="pta">${ac}</div></td></tr>`}
 async function excelPend(){
@@ -687,8 +688,22 @@ function cardPend(v){
    :`<button class="btn g" data-a="opc" data-v="${v.id}">Opciones ⋯</button><button class="btn" data-a="ok" data-v="${v.id}">${okTxt}</button>`}
  else bt=`<span class="bd ok">${COMPLETADO[t]}</span>`;
  return `<div class="po"><div class="ph1"><span>${fdate(v.created_at)} ${ftime(v.created_at)}</span>${pagoBd(v.metodo_pago)}<span class="grow"></span>${pen&&v.seguimiento&&SEGV[v.seguimiento]?`<span class="bd bl2">${SEGV[v.seguimiento]}</span>`:""}<span class="bd ${pen?"wa":"ok"}">${pen?(t==="cod"&&v.entregado_en?"Entregado · por liquidar":"Pendiente"):COMPLETADO[t]}</span></div>
-  ${lineas(v)}${ent}<div class="am">${am}</div><div class="bt${pen?" pbt":""}">${bt}</div></div>`}
+  ${lineas(v)}${ent}${envChip(v)}<div class="am">${am}</div><div class="bt${pen?" pbt":""}">${bt}</div></div>`}
 
+/* ---------- Guías de envío con Boxful (migración 108, diseño «B · paso a paso») ---------- */
+const BX=window.BOXFUL?window.BOXFUL({modal,espera,rpc,toast,esc,$$,db,nom,fdate,ftime}):null;
+const envChip=v=>{const e=S.env&&S.env[v.id];return e?`<button type="button" class="bxchip" data-a="vguia" data-v="${v.id}" title="Ver guía">📦 ${esc(e.courier||"Boxful")} · ${esc(e.guia)}${e.entorno==="prueba"?" · prueba":""}<span>${esc(e.estado||"")}</span></button>`:""};
+async function guiaPend(v){
+ if(!BX){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
+ const e=S.env&&S.env[v.id];
+ const cli=await (async()=>{const c={nombre:v.cliente_nombre};
+  try{if(v.cliente_id){const {data}=await db.from("clientes").select("telefono,correo,direccion").eq("id",v.cliente_id).maybeSingle();if(data)Object.assign(c,data)}}catch(x){}
+  try{const {data}=await db.from("pedidos_linea").select("cliente_telefono,cliente_correo,cliente_direccion").eq("venta_id",v.id).limit(1);const p=data&&data[0];if(p){c.telefono=c.telefono||p.cliente_telefono;c.correo=c.correo||p.cliente_correo;c.direccion=c.direccion||p.cliente_direccion}}catch(x){}
+  return c})();
+ if(e)return BX.ver(e,{tel:cli.telefono});
+ if(!soloAdmin())return;
+ let correoNegocio="";try{const {data}=await db.from("config_negocio").select("correo").eq("id",1).maybeSingle();correoNegocio=(data&&data.correo)||""}catch(x){}
+ BX.crear(v,{cli,correoNegocio,onSaved:async()=>{await cargarPend();pintarPend()}})}
 function opcionesPend(v){
  const t=v.tipo,b=(a,txt,c)=>`<button type="button" class="btn ${c||"g"}" data-a="${a}" data-v="${v.id}">${txt}</button>`;
  const acc=[];
@@ -696,6 +711,7 @@ function opcionesPend(v){
  else if(t==="cod"&&v.entregado_en)acc.push(b("noent","Deshacer entrega"));
  else if(t==="cod")acc.push(b("edit","Editar"),b("ent","Marcar entregado"));
  else acc.push(b("edit","Editar"));
+ if(ADM&&BX&&t!=="cobro_pendiente"&&v.estado==="pendiente")acc.unshift(b("guia",S.env&&S.env[v.id]?"📦 Ver guía Boxful":"📦 Crear guía Boxful"));
  if(ADM)acc.push(`<button type="button" class="btn g" style="color:var(--bad)" data-a="del" data-v="${v.id}">Eliminar</button>`);
  const html=`${segHtml(v)}<div class="opg">${acc.join("")}</div>`;
  const m=modal(esc(nom(v.cliente_nombre)||"Pedido")+" · opciones",html,{});
@@ -735,6 +751,7 @@ async function accionPend(a,id){
  if(a==="cpcod"){try{await navigator.clipboard.writeText(numPed(v.codigo));toast("Número copiado: "+numPed(v.codigo))}catch(e){await DAY.input("Copia este número",numPed(v.codigo),{titulo:"Número de pedido"})}return}
  if(a.startsWith("seg:")){const k=a.slice(4)===v.seguimiento?"":a.slice(4);
   const ok=await espera(async()=>{await rpc("venta_seguimiento",{p_id:id,p_seg:k});return true},"Guardando…");if(ok){toast(k?"Marcado: "+SEGV[k]:"Seguimiento quitado");await cargarPend();pintarPend()}return}
+ if(a==="guia"||a==="vguia")return guiaPend(v);
  if(a==="rem")return recordatorio(v);
  if(a==="abono")return abonarPend(v);
  if(a==="edit")return editarPedido(v);
