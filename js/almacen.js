@@ -642,7 +642,25 @@ function pintarPend(){
  const filtro=resumenE+(t==="cod"&&pe.some(v=>v.entregado_en)?`<div class="seg2" style="margin-bottom:8px">${[["todos","Todos"],["ent","Por entregar"],["liq","Entregados · por liquidar"]].map(x=>`<button type="button" data-pf="${x[0]}" class="${fl===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>`:"");
  const ancho=pendAncho(),L2=ancho?lista.filter(pendBusca):lista;S.pendVis=L2;
  $("pendList").innerHTML=filtro+(!lista.length?`<div class="empty card">${{cod:"No hay pedidos contra entrega pendientes",entrega_pendiente:"No hay ventas pendientes de entrega",cobro_pendiente:"No hay ventas pendientes de cobro"}[t]}</div>`
-  :ancho?(L2.length?tablaPend(t,L2):`<div class="empty card">No hay resultados</div>`):lista.map(cardPend).join(""))}
+  :ancho?(L2.length?tablaPend(t,L2):`<div class="empty card">No hay resultados</div>`):listaPend(t,lista))}
+/* Pendientes en celular «C · Deben / Pagados» (elegido por el dueño el 28 dic 2026): una línea por pedido; arriba los pendientes, los completados escondidos en «Ver ▾»; al tocar se abre el detalle */
+const PGRP={cobro_pendiente:["Deben","Pagados"],cod:["Por cobrar","Cobrados"],entrega_pendiente:["Por entregar","Entregados"]};
+const filaPm=v=>{const pen=v.estado==="pendiente",t=v.tipo,its=v.venta_items||[],i0=its[0],m=t==="cobro_pendiente"?v.pendiente_monto:v.total;
+ const av=i0&&itImg(i0)?`<img src="${esc(itImg(i0))}" alt="" loading="lazy">`:`<i>${inicial(nom(v.cliente_nombre)||itName(i0||{}))}</i>`;
+ const pr=its.length>1?its.length+" <span>productos</span>":its.length?(i0.cantidad>1?i0.cantidad+"× ":"")+esc(itName(i0)):"";
+ const sg=pen&&v.seguimiento&&SEGV[v.seguimiento]?" · <span>"+SEGV[v.seguimiento]+"</span>":pen&&t==="cod"&&v.entregado_en?" · <span>Entregado · por liquidar</span>":"";
+ const ab=pen&&t==="cobro_pendiente"&&+v.abonado>0?`<small><span>abonó</span> ${$$(v.abonado)}</small>`:"";
+ return `<button type="button" class="prw${pen?"":" dn"}" data-pv="${v.id}"><span class="pav">${av}</span><span class="ptx"><b>${esc(nom(v.cliente_nombre)||"Sin cliente")}</b><small>${pr} · ${fdate(v.created_at)}${sg}</small></span><span class="pam">${pen?`<b>${$$(m)}</b>${ab}`:`<b class="pok">✓</b>`}</span></button>`};
+function listaPend(t,L){
+ const P=L.filter(v=>v.estado==="pendiente"),D=L.filter(v=>v.estado!=="pendiente"),G=PGRP[t]||["Pendientes","Completados"];
+ const tot=P.reduce((s,v)=>s+(+(t==="cobro_pendiente"?v.pendiente_monto:v.total)||0),0);
+ return (P.length?`<div class="psh"><span><span>${G[0]}</span> · ${P.length}</span><span>${$$(tot)}</span></div><div class="plst">${P.map(filaPm).join("")}</div>`:`<div class="empty card">Nada pendiente 🎉</div>`)+
+  (D.length?`<button type="button" class="psh pshb" data-pdone><span><span>${G[1]}</span> · ${D.length}</span><span>${S.pdone?"Ocultar ▴":"Ver ▾"}</span></button>${S.pdone?`<div class="plst">${D.map(filaPm).join("")}</div>`:""}`:"")}
+function detallePend(v){
+ const m=modal(esc(nom(v.cliente_nombre)||"Pedido"),cardPend(v),{});m.el.classList.add("pdm");
+ m.el.addEventListener("click",e=>{const img=e.target.closest("[data-img]");if(img){verImagen(img.dataset.img);return}
+  const bar=e.target.closest("[data-bar]");if(bar){verBarras(bar.dataset.bar);return}
+  const x=e.target.closest("[data-a]");if(!x)return;e.preventDefault();m.close();accionPend(x.dataset.a,x.dataset.v)})}
 /* Pendientes en computadora/tablet: tabla tipo Excel (opción A, elegida por el dueño el 27 dic 2026). En celular siguen las tarjetas. */
 const pendMQ=matchMedia("(min-width:800px)"),pendAncho=()=>pendMQ.matches;
 const pendBusca=v=>{const q=norm(($("pendQ")&&$("pendQ").value||"").trim());if(!q)return true;
@@ -1694,7 +1712,9 @@ $("invList").addEventListener("click",e=>{
  if(S.multi)return;detalle(p)});
 
 $("bnav").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b)tab(b.dataset.p)});
-$("pendList").addEventListener("click",e=>{const f=e.target.closest("[data-pf]");if(f){S.pf=f.dataset.pf;pintarPend()}});
+$("pendList").addEventListener("click",e=>{const f=e.target.closest("[data-pf]");if(f){S.pf=f.dataset.pf;pintarPend();return}
+ if(e.target.closest("[data-pdone]")){S.pdone=!S.pdone;pintarPend();return}
+ const r=e.target.closest("[data-pv]");if(r){const v=S.pend.find(x=>x.id===r.dataset.pv);if(v)detallePend(v)}});
 $("segPend").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(b){S.pt=b.dataset.s;pintarPend()}});
 $("pendQ").addEventListener("input",(()=>{let tm;return()=>{clearTimeout(tm);tm=setTimeout(pintarPend,200)}})());$("pendXls").onclick=excelPend;
 pendMQ.addEventListener("change",()=>{try{if(S.pend)pintarPend()}catch(e){}});
