@@ -1761,11 +1761,28 @@ const deb=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a)
 const fdeb=deb(()=>filtrar(),150);
 ["fSearch","fMin","fMax","fBar"].forEach(i=>$(i).addEventListener("input",fdeb));
 ["fCat","fDate","fLow","fShop","fUrb"].forEach(i=>$(i)&&$(i).addEventListener("change",()=>filtrar()));
-if(!ADM)document.querySelectorAll(".fm .fadm").forEach(e=>e.remove());else if(!UR&&$("fUrb"))$("fUrb").closest(".fadm").remove();
+if(!ADM)document.querySelectorAll(".fm .fadm").forEach(e=>e.remove());
+/* Filtros Tienda y Urbby como menús desplegables iguales a «Tipo de venta» y «Pago» (diseño «C», elegido por el dueño 28 dic 2026).
+   Los select #fShop/#fUrb siguen ocultos guardando el valor. */
+if(ADM){const BAG='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 8V7a5 5 0 0 1 10 0v1h2.2a1 1 0 0 1 1 .9l1 11A2 2 0 0 1 19.2 22H4.8a2 2 0 0 1-2-2.1l1-11a1 1 0 0 1 1-.9zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
+ const ic=(k,on)=>`<span class="vdi fic ${k} ${on?"on":""}">${k==="t"?BAG:"Ü"}</span>`;
+ const D=[["fShop","t","Tienda",[["","Todos","Con y sin tienda",0],["si","En la tienda","Se ven en la tienda en línea",1],["no","Ocultos","No salen en la tienda",0]]],
+  ["fUrb","u","Urbby",[["","Todos","Publicados y sin publicar",0],["si","Publicados","Están en Urbby",1],["no","Sin publicar","Todavía no están en Urbby",0]]]].filter(d=>$(d[0]));
+ if(D.length){const box=document.createElement("div");box.className="vsel fvs";
+  box.innerHTML=D.map(([id,k,t,O])=>`<div class="vdd" data-fd="${id}"><button type="button" class="vdt" aria-haspopup="listbox" aria-expanded="false"><span data-fi></span><span class="vdx"><small>${t}</small><b data-fv></b></span><em aria-hidden="true">▾</em></button><div class="vpop" role="listbox">${O.map(([v,n,d,on])=>`<button type="button" data-v="${v}">${ic(k,on)}<span class="vdx"><b>${n}</b><small>${d}</small></span><span class="fok">✓</span></button>`).join("")}</div></div>`).join("");
+  const fm=document.querySelector(".fm"),first=$(D[0][0]).closest(".fadm");fm.insertBefore(box,first);
+  D.forEach(d=>{const f=$(d[0]).closest(".fadm");if(f)f.classList.add("hidden")});
+  const pint=()=>box.querySelectorAll(".vdd").forEach(dd=>{const v=$(dd.dataset.fd).value,b=dd.querySelector(`[data-v="${v}"]`);dd.querySelectorAll(".vpop button").forEach(x=>x.classList.toggle("on",x===b));
+   dd.querySelector("[data-fv]").textContent=b.querySelector("b").textContent;dd.querySelector("[data-fi]").innerHTML=b.querySelector(".vdi").outerHTML;dd.classList.toggle("act",!!v)});
+  const cerrar=x=>box.querySelectorAll(".vdd.op").forEach(d=>{if(d!==x){d.classList.remove("op");d.querySelector(".vdt").setAttribute("aria-expanded","false")}});
+  box.addEventListener("click",e=>{const t=e.target.closest(".vdt");if(t){const d=t.closest(".vdd"),ab=!d.classList.contains("op");cerrar(d);d.classList.toggle("op",ab);t.setAttribute("aria-expanded",String(ab));return}
+   const o=e.target.closest(".vpop [data-v]");if(o){const d=o.closest(".vdd"),sel=$(d.dataset.fd);sel.value=o.dataset.v;sel.dispatchEvent(new Event("change"));pint();cerrar(null)}});
+  document.addEventListener("click",e=>{if(!e.target.closest(".fvs"))cerrar(null)});
+  D.forEach(d=>$(d[0]).addEventListener("change",pint));S.pintFv=pint;pint()}}else if(!UR&&$("fUrb"))$("fUrb").closest(".fadm").remove();
 $("fSearch").addEventListener("change",()=>addHist($("fSearch").value));
 $("fSearch").addEventListener("keydown",e=>{if(e.key==="Enter")addHist($("fSearch").value)});
 const abrF=o=>{$("fl").classList.toggle("open",o);$("fTog").setAttribute("aria-expanded",o)};$("fTog").onclick=()=>abrF(!$("fl").classList.contains("open"));
-$("fClear").onclick=()=>{["fSearch","fMin","fMax","fBar","fDate"].forEach(i=>$(i).value="");$("fCat").value="";$("fLow").checked=false;["fShop","fUrb"].forEach(i=>{if($(i))$(i).value=""});filtrar()};
+$("fClear").onclick=()=>{["fSearch","fMin","fMax","fBar","fDate"].forEach(i=>$(i).value="");$("fCat").value="";$("fLow").checked=false;["fShop","fUrb"].forEach(i=>{if($(i))$(i).value=""});S.pintFv&&S.pintFv();filtrar()};
 $("hist").addEventListener("click",e=>{const h=e.target.closest("[data-h]");if(h){$("fSearch").value=h.dataset.h;filtrar()}if(e.target.closest("[data-clr]")){S.hist=[];LS("dms_hist2","[]");drawHist()}});
 $("vt").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;S.view=b.dataset.v;LS("dms_vw",S.view);pintarInv()});
 [$("pager"),$("pagerTop")].forEach(el=>el.addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(!b)return;S.page+=+b.dataset.pg;pintarInv();$("invList").scrollIntoView({behavior:"smooth"})}));

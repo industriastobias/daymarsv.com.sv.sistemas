@@ -749,3 +749,15 @@ td .ac .ubtn{white-space:nowrap}
 .vav{border-radius:50%!important;overflow:hidden;font-size:11px;font-weight:800;display:grid;place-items:center}.vav img{width:100%;height:100%;object-fit:cover;display:block}
 /* pestaña «Almacenamiento» en celular: letra un poco más pequeña para que quepa (28 dic 2026) */
 
+
+/* Filtros Tienda / Urbby · «C · menús como en Vender» (28 dic 2026) */
+.fm .fvs{grid-column:1/-1;margin:2px 0}
+.fvs .vdt{background:var(--card)}
+.fvs .vdd:last-child .vpop{left:auto;right:0}
+.fvs .vdd.act .vdt{border-color:var(--wine)}
+.fic{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);color:#9a8a90;font:900 13px/1 "DM Sans",sans-serif}
+.fic svg{width:13px!important;height:13px!important}
+.fic.t.on{background:#6B2D3E;color:#F5C542;border-color:#6B2D3E}
+.fic.u.on{background:#14205a;color:#ffd23f;border-color:#14205a}
+.fvs .fok{margin-left:auto;color:var(--wine);font-weight:800;visibility:hidden}.fvs .vpop button.on .fok{visibility:visible}
+@media(min-width:700px){.fm .fvs{grid-column:1/-1;max-width:520px}}
