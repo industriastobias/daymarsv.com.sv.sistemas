@@ -94,7 +94,9 @@ async function cargarProductos(){
  $("fCat").innerHTML='<option value="">Todas</option>'+(S.prods.some(p=>p.preventa)?'<option value="__pv">Preventa</option>':'')+cats.map(c=>`<option>${esc(c)}</option>`).join("");$("fCat").value=cur;
  stats()}
 function stats(){
- const v=S.prods.reduce((s,p)=>s+(S.sv&&S.sv.has((p.cat||"").trim().toLowerCase())?0:p.fin*(p.stock||0)),0);$("totalAmount").textContent=$$(v);
+ const L=S.filtrado&&S.filt?S.filt:S.prods,lb=document.querySelector("#bEye")&&document.querySelector("#bEye").previousSibling;
+ if(lb&&lb.nodeType===3)lb.textContent=S.filtrado?"Valor de lo filtrado":"Valor del inventario";
+ const v=L.reduce((s,p)=>s+(S.sv&&S.sv.has((p.cat||"").trim().toLowerCase())?0:p.fin*(p.stock||0)),0);$("totalAmount").textContent=$$(v);
  $("nTotal").textContent=new Set(S.prods.map(p=>p.real||p.id)).size}
 const SEL_ITEMS="id,cantidad,precio_unit,precio_original,descuento_pct,nombre,codigo,codigo_barras,producto_id,es_libre,foto_url,productos(foto_url,nombre,codigo,codigo_barras)";
 async function cargarPend(){
@@ -146,15 +148,19 @@ function drawHist(){const h=$("hist");if(!S.hist.length){h.classList.remove("on"
  h.classList.add("on");h.innerHTML="<span>Historial:</span>"+S.hist.map(x=>`<button type="button" data-h="${esc(x)}">${esc(x)}</button>`).join("")+'<button type="button" class="clr" data-clr>Limpiar</button>'}
 function filtrar(keep){
  const q=$("fSearch").value.trim(),cat=$("fCat").value,mn=parseFloat($("fMin").value)||0,mx=parseFloat($("fMax").value)||Infinity,
-  bc=$("fBar").value.trim().toLowerCase(),dt=$("fDate").value,low=$("fLow").checked,ql=norm(q);
+  bc=$("fBar").value.trim().toLowerCase(),dt=$("fDate").value,low=$("fLow").checked,ql=norm(q),
+  sh=ADM&&$("fShop")?$("fShop").value:"",ub=ADM&&UR&&$("fUrb")?$("fUrb").value:"";
  S.filt=S.prods.filter(p=>(!q||fuzzy(p.nombre,q)||norm(p.codigo).includes(ql)||(p.codigo_barras||"").toLowerCase().includes(q.toLowerCase()))&&(!cat||(cat==="__pv"?!!p.preventa:p.cat===cat))&&p.fin>=mn&&p.fin<=mx&&
-  (!bc||(p.codigo_barras||"").toLowerCase().includes(bc))&&(!dt||p.dia===dt)&&(!low||p.stock<=0));
+  (!bc||(p.codigo_barras||"").toLowerCase().includes(bc))&&(!dt||p.dia===dt)&&(!low||p.stock<=0)
+  &&(!sh||(sh==="si")===(p.publicar_tienda!==false))&&(!ub||(ub==="si")===!!UR.enUrbby(p.real||p.id)));
  if(cat==="__pv")S.filt.sort((a,b)=>String(a.preventa_llega||"9").localeCompare(String(b.preventa_llega||"9"))||a.nombre.localeCompare(b.nombre));
  /* Joyería fina al final, justo antes de los agotados (pedido del dueño, 28 dic 2026; igual que en la tienda) */
  else{const fina=p=>/^joyer[ií]a[\s-]+fina$/i.test(String(p.cat||"").trim()),nivel=p=>(p.stock>0||p.preventa)?(fina(p)?1:0):2;
   S.filt.sort((a,b)=>(nivel(a)-nivel(b))||String(b.created_at||"").localeCompare(String(a.created_at||""))||a.nombre.localeCompare(b.nombre))}
  if(!keep)S.page=1;
- const nf=[cat,mn,mx<Infinity,bc,dt,low].filter(Boolean).length;$("fTog").textContent=nf?"Filtros ("+nf+")":"Filtros";$("fTog").classList.toggle("on",nf>0);
+ const nf=[cat,mn,mx<Infinity,bc,dt,low,sh,ub].filter(Boolean).length;
+ /* el valor del inventario se ajusta a lo que se ve con la búsqueda y los filtros (pedido del dueño 28 dic 2026) */
+ S.filtrado=!!(q||nf);stats();$("fTog").textContent=nf?"Filtros ("+nf+")":"Filtros";$("fTog").classList.toggle("on",nf>0);
  pintarInv()}
 const sIcon=p=>p.stock<=0?"zero":"";
 const pvTxt=p=>{if(!p.preventa)return"";let f="";try{f=p.preventa_llega?" · llega "+new Date(p.preventa_llega+"T12:00:00").toLocaleDateString("es-SV",{day:"numeric",month:"short"}):""}catch(e){}return `<span class="rsv pvr">⏳ Preventa${esc(f)}</span>`};
@@ -1754,11 +1760,12 @@ $("hClose").onclick=cerrarCaja;$("hHist").onclick=historialCierres;
 const deb=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
 const fdeb=deb(()=>filtrar(),150);
 ["fSearch","fMin","fMax","fBar"].forEach(i=>$(i).addEventListener("input",fdeb));
-["fCat","fDate","fLow"].forEach(i=>$(i).addEventListener("change",()=>filtrar()));
+["fCat","fDate","fLow","fShop","fUrb"].forEach(i=>$(i)&&$(i).addEventListener("change",()=>filtrar()));
+if(!ADM)document.querySelectorAll(".fm .fadm").forEach(e=>e.remove());else if(!UR&&$("fUrb"))$("fUrb").closest(".fadm").remove();
 $("fSearch").addEventListener("change",()=>addHist($("fSearch").value));
 $("fSearch").addEventListener("keydown",e=>{if(e.key==="Enter")addHist($("fSearch").value)});
 const abrF=o=>{$("fl").classList.toggle("open",o);$("fTog").setAttribute("aria-expanded",o)};$("fTog").onclick=()=>abrF(!$("fl").classList.contains("open"));
-$("fClear").onclick=()=>{["fSearch","fMin","fMax","fBar","fDate"].forEach(i=>$(i).value="");$("fCat").value="";$("fLow").checked=false;filtrar()};
+$("fClear").onclick=()=>{["fSearch","fMin","fMax","fBar","fDate"].forEach(i=>$(i).value="");$("fCat").value="";$("fLow").checked=false;["fShop","fUrb"].forEach(i=>{if($(i))$(i).value=""});filtrar()};
 $("hist").addEventListener("click",e=>{const h=e.target.closest("[data-h]");if(h){$("fSearch").value=h.dataset.h;filtrar()}if(e.target.closest("[data-clr]")){S.hist=[];LS("dms_hist2","[]");drawHist()}});
 $("vt").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;S.view=b.dataset.v;LS("dms_vw",S.view);pintarInv()});
 [$("pager"),$("pagerTop")].forEach(el=>el.addEventListener("click",e=>{const b=e.target.closest("[data-pg]");if(!b)return;S.page+=+b.dataset.pg;pintarInv();$("invList").scrollIntoView({behavior:"smooth"})}));
