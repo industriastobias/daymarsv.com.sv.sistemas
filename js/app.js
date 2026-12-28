@@ -1,6 +1,6 @@
 /* DAYMAR-SHOP · funciones compartidas (conexión, sesión y utilidades) */
 (function(){
-try{if(localStorage.getItem("dms_lang")==="en"){const sc=document.createElement("script");sc.src=(document.currentScript&&document.currentScript.src?document.currentScript.src.replace(/app\.js.*$/,""):"js/")+"idioma.js?v=202612291400";if(document.readyState==="loading")document.write('<script src="'+sc.src+'"><\/script>');else document.head.appendChild(sc)}}catch(e){}
+try{if(localStorage.getItem("dms_lang")==="en"){const sc=document.createElement("script");sc.src=(document.currentScript&&document.currentScript.src?document.currentScript.src.replace(/app\.js.*$/,""):"js/")+"idioma.js?v=202612291430";if(document.readyState==="loading")document.write('<script src="'+sc.src+'"><\/script>');else document.head.appendChild(sc)}}catch(e){}
 const CFG={url:"https://itafqiemoulcztmhfqah.supabase.co",key:"sb_publishable_gkdG2OvACj7eGxaa5JSsLw_wO7w0bEB"};
 /* Ninguna consulta puede quedarse colgada para siempre: a los 30 s se corta y la pantalla vuelve a responder (las subidas de archivos quedan fuera) */
 /* Las peticiones de inicio de sesión (/auth/) tampoco se cortan: si se corta una renovación a medias, Supabase invalida la sesión y hay que volver a entrar */
@@ -336,12 +336,14 @@ function abrirConfig(){
  <div class="cf-w"><nav class="cf-n" role="tablist" aria-label="Secciones">
   <button type="button" role="tab" data-t="perfil" class="on">${ti("perfil")}<span>Mi perfil</span></button>
   <button type="button" role="tab" data-t="ap">${ti("ap")}<span>Apariencia</span></button>
+  ${me.rol==="admin"?`<button type="button" role="tab" data-t="us">${ti("us")}<span>Usuarios</span></button>`:""}
   ${me.rol==="admin"?`<button type="button" role="tab" data-t="dt">${ti("dt")}<span>Datos</span></button>`:""}
   <button type="button" role="tab" data-t="cu">${ti("cu")}<span>Cuenta</span></button></nav>
  <div class="cf-b">
   <section class="cf-s" data-s="perfil"><h3>Mi perfil</h3><div class="cf-p"><span id="cfAv"></span><div class="cf-ab"><button type="button" class="btn g s" id="cfFoto">Cambiar foto</button><button type="button" class="btn g s" id="cfQuit">Quitar foto</button><input type="file" id="cfFile" accept="image/*" hidden></div></div><div id="cfZw" class="hidden cf-z"><label for="cfZ">Acercar</label><input type="range" id="cfZ" min="1" max="4" step="0.02" value="1"><small class="cf-m">La foto llena todo el círculo. Arrastra para encuadrar tu cara y usa el control para acercar.</small></div>
   <label for="cfN">Nombre</label><input id="cfN" maxlength="60" autocomplete="name" value="${esc(me.nombre)}"><small class="cf-m">Aparece en el saludo y en tus ventas.</small><h3 style="margin-top:22px">Avisos en este dispositivo</h3><div class="cf-card" id="cfPush"><p class="cf-m" style="margin:0">Revisando…</p></div></section>
   <section class="cf-s hidden" data-s="ap"><h3>Apariencia</h3><label for="cfT">Tema</label><select id="cfT"><option value="auto">Automático (como tu dispositivo)</option><option value="light">Claro</option><option value="dark">Oscuro</option></select><label for="cfL" style="margin-top:14px">Idioma</label><select id="cfL"><option value="es">Español</option><option value="en">English</option></select><small class="cf-m">Se guarda solo en este dispositivo.</small></section>
+  ${me.rol==="admin"?`<section class="cf-s hidden" data-s="us"><h3>Usuarios</h3><div class="cf-card"><p class="cf-m" style="margin:0 0 12px">Equipo, roles e invitaciones. Solo el dueño o un principal puede crear cuentas o cambiar roles.</p><a class="btn" href="usuarios.html">Administrar usuarios</a></div></section>`:""}
   ${me.rol==="admin"?`<section class="cf-s hidden" data-s="dt"><h3>Valor del inventario</h3><div class="cfv" id="cfInv"><p class="cf-m" style="margin:0">Cargando categorías…</p></div><h3>Espacio usado</h3><div class="cf-card" id="cfEsp"><p class="cf-m" style="margin:0">Calculando…</p></div><h3>Respaldo</h3><div class="cf-card"><p class="cf-m" id="cfBkT" style="margin:0 0 10px"></p><button type="button" class="btn g s" id="cfBk">Descargar respaldo de datos</button></div>
    <div id="cfDz"></div></section>`:""}
   <section class="cf-s hidden" data-s="cu"><h3>Cuenta</h3><div class="cf-card"><small class="cf-m" style="margin:0">Sesión iniciada como</small><b style="word-break:break-all">${esc(DAY.email||"")}</b><small class="cf-m">${me.rol==="admin"?"Administrador":"Vendedor"}</small></div>

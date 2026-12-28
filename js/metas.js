@@ -33,15 +33,17 @@ const quedan=()=>{if(!DATA||PER==="dia")return "";const d=Math.ceil((new Date(DA
 function pintar(){
  $("mP").querySelectorAll("[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===PER));
  const t=DATA.tienda||{},tm=+t.meta||0,tv=+t.vendido||0,tp=pc(tv,tm);
- const tienda=`<div class="mcd"><div class="mlb">${TT[PER]} · Tienda</div><div class="mtp"><b>${$$(tv)}</b>${tp!==null?`<b>${tp}%</b>`:""}</div>${tm?`<div class="mbr big"><i style="width:${Math.min(100,tp)}%"></i></div><div class="mft mlb"><span>de ${$$(tm)}</span><span>${tv>=tm?"¡Meta cumplida! 🎉":"faltan "+$$(tm-tv)}${quedan()}</span></div>`:`<div class="mlb">Sin meta definida${ESP?" · toca «Poner metas»":""}</div>`}</div>`;
+ const tienda=`<div class="mcd"><div class="mlb">${TT[PER]} · Tienda</div>${t.auto?`<div class="mau">Automática · según la meta del mes</div>`:""}<div class="mtp"><b>${$$(tv)}</b>${tp!==null?`<b>${tp}%</b>`:""}</div>${tm?`<div class="mbr big"><i style="width:${Math.min(100,tp)}%"></i></div><div class="mft mlb"><span>de ${$$(tm)}</span><span>${tv>=tm?"¡Meta cumplida! 🎉":"faltan "+$$(tm-tv)}${quedan()}</span></div>`:`<div class="mlb">Sin meta definida${ESP?" · toca «Poner metas»":""}</div>`}</div>`;
  const E=(DATA.equipo||[]).map(u=>({...u,m:+u.meta||0,v:+u.vendido||0})).map(u=>({...u,p:pc(u.v,u.m)}));
  E.sort((a,b)=>((b.p??-1)-(a.p??-1))||(b.v-a.v));
  const con=E.filter(u=>u.m>0),sin=E.filter(u=>!u.m&&u.v>0);
- const fila=(u,i)=>`<div class="mrw"><span class="mpo">${i===0&&u.p>0?"👑":i+1}</span>${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b>${u.p>=100?'<span class="mok">Cumplida</span>':""}<div class="mlb">${$$(u.v)} de ${$$(u.m)}${u.v<u.m?" · faltan "+$$(u.m-u.v):""}</div><div class="mbr"><i class="${u.p>=100?"ok":""}" style="width:${Math.min(100,u.p)}%"></i></div></div><span class="mpc">${u.p}%</span></div>`;
+ const fila=(u,i)=>`<div class="mrw"><span class="mpo">${i===0&&u.p>0?"👑":i+1}</span>${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b>${u.p>=100?'<span class="mok">Cumplida</span>':""}<div class="mlb">${$$(u.v)} de ${$$(u.m)}${u.v<u.m?" · faltan "+$$(u.m-u.v):""}</div>${u.auto?`<div class="mau">Automática · según su meta del mes</div>`:""}<div class="mbr"><i class="${u.p>=100?"ok":""}" style="width:${Math.min(100,u.p)}%"></i></div></div><span class="mpc">${u.p}%</span></div>`;
  const vacio={dia:"Nadie tiene meta de hoy todavía.",semana:"Nadie tiene meta de la semana todavía.",mes:"Nadie tiene meta del mes todavía."}[PER];
  const rank=con.length?`<div class="mcd mrk"><div class="mlb">Ranking del equipo · por % de su meta</div>${con.map(fila).join("")}</div>`:`<div class="mcd mvac">${vacio}</div>`;
  const otros=sin.length?`<div class="mcd mrk"><div class="mlb">Vendieron sin meta</div>${sin.map(u=>`<div class="mrw">${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b></div><span class="mpc">${$$(u.v)}</span></div>`).join("")}</div>`:"";
- $("mL").innerHTML=tienda+`<h3 class="mh4">Equipo</h3>`+rank+otros+(ESP?`<button class="mbt" id="mEd" type="button">✏️ Poner metas</button>`:`<p class="msm">Solo el dueño o un principal pone las metas.</p>`);
+ const bot=ESP?`<button class="mbt" id="mEd" type="button">✏️ Poner metas</button>`:`<p class="msm">Solo el dueño o un principal pone las metas.</p>`;
+ const nota=PER==="dia"?`<p class="msm mnt">Si alguien no tiene meta del día pero sí del mes, su meta de hoy se calcula sola: lo que le falta del mes ÷ los días que quedan.</p>`:"";
+ $("mL").innerHTML=`<div class="mc1">${tienda}${bot}${nota}</div><div class="mc2"><h3 class="mh4">Equipo</h3>${rank}${otros}</div>`;
  if($("mEd"))$("mEd").onclick=editar}
 
 async function cargar(){DATA=await rpc("metas_avance",{p_tipo:PER});pintar()}
