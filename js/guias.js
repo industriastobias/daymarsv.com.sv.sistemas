@@ -43,7 +43,27 @@ async function cargar(){
  const {data,error}=await db.from("envios").select("*,ventas(codigo,numero,total,venta_items(cantidad,precio_unit,nombre,codigo,foto_url,productos(nombre,codigo,foto_url)))").order("created_at",{ascending:false}).limit(2000);
  if(error){$("gL").innerHTML=`<div class="gvac">No se pudieron cargar las guías: ${esc(error.message)}</div>`;return}
  S.rows=data||[];pintar();
+ actualizar();
  if(BX&&await BX.cargarLogos(S.rows))pintar()}
+
+/* Al entrar a Guías se revisa en Boxful el estado de las que siguen en camino (recolectada, en ruta, entregada…), sin abrir cada una
+   (pedido del dueño, 28 dic 2026). Finales que ya no cambian: 4 entregado, 5 cancelada, 7 finalizada con problemas, 9 devuelta. */
+let revisando=false;
+async function actualizar(){
+ if(!BX||!BX.rastrear||revisando)return;revisando=true;
+ try{
+  const lim=Date.now()-60*864e5;
+  const L=S.rows.filter(e=>e.entorno==="real"&&![4,5,7,9].includes(+e.estado_codigo)&&!(e.datos&&e.datos.sin_numero)&&!(e.shipment_id&&e.guia===e.shipment_id)&&new Date(e.created_at).getTime()>lim).slice(0,40);
+  if(!L.length)return;
+  let cambio=false;
+  for(let i=0;i<L.length;i+=4){
+   await Promise.all(L.slice(i,i+4).map(async e=>{
+    try{const r=await BX.rastrear(e.guia),sh=r&&r.shipment;if(!sh||sh.status==null)return;
+     const c=+sh.status;if(!isFinite(c)||c===+e.estado_codigo)return;
+     const d=ESTADO[c]||((sh.statusHistory||[]).slice(-1)[0]||{}).statusDescription||e.estado;
+     await rpc("envio_estado",{p_id:e.id,p_estado:d,p_codigo:c});e.estado=d;e.estado_codigo=c;cambio=true}catch(x){}}))}
+  if(cambio)pintar()
+ }finally{revisando=false}}
 
 const norm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const numPed=c=>String(c||"").replace(/^DY-?(\d{6})$/i,"$1");
