@@ -371,7 +371,7 @@ function optForm(root,getSub,onChange){
  root.addEventListener("input",calc);root.addEventListener("change",calc);
  /* cliente elegido desde su ficha en Clientes («Vender») */
  try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}
- cfgVis();calc();return {read,check,calc,st,setCli:c=>{st.cli=c;chip();calc()},setTy:t=>{const b=root.querySelector(`[data-ty="${t}"]`);if(b)b.click()},autoFac:()=>{const k=q("[data-autofac]");return !!(st.cli&&st.cli.correo&&k&&k.checked&&st.ty==="inmediata")?st.cli:null}}}
+ cfgVis();calc();return {read,check,calc,st,setCli:c=>{st.cli=c;chip();calc()},setTy:t=>{const b=root.querySelector(`[data-ty="${t}"]`);if(b)b.click()},facOff:()=>{const k=q("[data-autofac]");return !!(k&&!k.checked)},autoFac:()=>{const k=q("[data-autofac]");return !!(st.cli&&st.cli.correo&&k&&k.checked&&st.ty==="inmediata")?st.cli:null}}}
 const MSG=(o,t,extra)=>o.tipo==="cod"?"Pedido contra entrega guardado. Total a cobrar: "+$$(t.total/100):
  o.tipo==="entrega_pendiente"?"Venta pendiente de entrega registrada. Total: "+$$(t.total/100):
  o.tipo==="cobro_pendiente"?`Venta pendiente de cobro registrada. Cliente: ${o.cliente}. Abonado: ${$$(t.paid/100)}. Debe: ${$$(t.pend/100)}`:
@@ -489,8 +489,11 @@ async function autoFactura(ventaId,cli,opt){opt=opt||{};
   let CL=null;try{CL=await rpc("config_correo_estado")}catch(e){}
   const x=fromVentas([v]);
   const id=await rpc("crear_factura",{p_items:x.items,p_opts:{cliente_nombre:cli.nombre||"",cliente_doc:cli.documento||"",cliente_direccion:cli.direccion||"",cliente_telefono:cli.telefono||"",metodo:v.metodo_pago||"Efectivo",iva_modo:LS("dms_iva")||"ninguno",descuento_tipo:"pct",descuento_valor:0,envio:+x.envio||0,efectivo:null,nota:"",venta_ids:[ventaId]}});
-  if(cli.correo){try{await rpc("factura_guardar_correo",{p_id:id,p_correo:cli.correo})}catch(e){}}
+  if(cli.correo&&!opt.soloTienda){try{await rpc("factura_guardar_correo",{p_id:id,p_correo:cli.correo})}catch(e){}}
   const f=await cargarFactura(id);if(S.tab==="fac")pintarFacturas();
+  if(opt.soloTienda){ /* casilla sin marcar: la factura va solo al correo de la tienda, nunca al cliente (pedido del dueño) */
+   if(CL&&CL.listo&&CL.copia){const ok=await conProgreso("Enviando factura a la tienda…",()=>enviarFacturaCorreo(f,null,true),"Factura enviada solo a la tienda ("+CL.copia+")");if(ok)snd("ok")}
+   else toast("Factura "+fnum(f.numero)+" emitida (no se envió al cliente)");return}
   if(cli.correo&&CL&&CL.listo){const ok=await conProgreso("Enviando factura…",()=>enviarFacturaCorreo(f,cli.correo),"Factura enviada a "+cli.correo);if(ok)snd("ok")}
   else toast("Factura "+fnum(f.numero)+" emitida"+(cli.correo?"":" (el cliente no tiene correo)"))
  }catch(e){toast("No se pudo emitir/enviar la factura: "+e.message);snd("err")}}
@@ -534,11 +537,11 @@ function abrirVenta(p){if(!S.multi&&cajaBloqueada()){pedirCaja();return}if(p.var
   const q=qty(),pr=price();let r;
   try{if(!Number.isInteger(q)||q<1)throw new Error("La cantidad debe ser un entero mayor o igual a 1.");if(isNaN(pr)||pr<0)throw new Error("Precio inválido.");
    if(q>stockEf())throw new Error("Stock insuficiente");r=of.check()}catch(e){m.q("[data-err]").textContent=e.message;snd("err");return}
-  const ac=of.autoFac();const ok=await espera(async()=>{
+  const ac=of.autoFac(),fo=of.facOff();const ok=await espera(async()=>{
    if(unl)await aplicarCambios();
    const it={producto_id:p.real||p.id,cantidad:q};if(p.vid)it.variante_id=p.vid;if(unl)it.precio=pr;
    return await regVenta([it],r.o)},"Registrando venta…");
-  if(ok){m.close();await tras(r.o,r.t,[{id:p.id,q}]);autoFactura(ok,ac,{soloConCorreo:true})}else await cargarProductos().then(()=>filtrar(true)).catch(()=>{})};
+  if(ok){m.close();await tras(r.o,r.t,[{id:p.id,q}]);autoFactura(ok,ac,{soloConCorreo:true,soloTienda:fo})}else await cargarProductos().then(()=>filtrar(true)).catch(()=>{})};
  m.q("#sGo").onclick=vender;m.q("#sGo2").onclick=vender;
  m.el.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.id==="sQty"&&!unl)vender()})}
 
@@ -573,8 +576,8 @@ function ventaRapida(){
   const n=m.q("#fqN").value.trim(),pr=parseFloat(m.q("#fqP").value),q=parseInt(m.q("#fqQ").value,10);let r;
   try{if(!n)throw new Error("El nombre del producto es obligatorio.");if(!(pr>0))throw new Error("El precio debe ser mayor a cero.");if(!Number.isInteger(q)||q<1)throw new Error("La cantidad debe ser un entero mayor o igual a 1.");r=of.check()}
   catch(e){m.q("[data-err]").textContent=e.message;snd("err");return}
-  const ac=of.autoFac();const ok=await espera(async()=>{let fu=null;if(fblob){try{fu=await DAY.fotosAlm.subir("ventas/"+crypto.randomUUID()+".jpg",fblob)}catch(e){toast("La foto no se pudo subir; la venta se registra sin foto")}}return await regVenta([{libre:true,nombre:n,precio:pr,cantidad:q,categoria:m.q("#fqC").value,descripcion:m.q("#fqD").value,codigo_barras:m.q("#fqB").value,foto_url:fu}],r.o)},"Registrando venta…");
-  if(ok){m.close();await tras(r.o,r.t,[]);autoFactura(ok,ac,{soloConCorreo:true})}}}
+  const ac=of.autoFac(),fo=of.facOff();const ok=await espera(async()=>{let fu=null;if(fblob){try{fu=await DAY.fotosAlm.subir("ventas/"+crypto.randomUUID()+".jpg",fblob)}catch(e){toast("La foto no se pudo subir; la venta se registra sin foto")}}return await regVenta([{libre:true,nombre:n,precio:pr,cantidad:q,categoria:m.q("#fqC").value,descripcion:m.q("#fqD").value,codigo_barras:m.q("#fqB").value,foto_url:fu}],r.o)},"Registrando venta…");
+  if(ok){m.close();await tras(r.o,r.t,[]);autoFactura(ok,ac,{soloConCorreo:true,soloTienda:fo})}}}
 
 /* ---------- venta múltiple ---------- */
 function addSel(id,n){const p=S.byId.get(id);if(!p)return;if(p.vars){elegirColor(p,e=>addSel(e.id,n));return}if(p.stock<1){toast("Sin stock: "+p.nombre);snd("err");return}
@@ -638,9 +641,9 @@ function abrirMulti(){
   try{if(!L.length&&!LB.length)throw new Error("Selecciona al menos un producto.");
    L.forEach(l=>{if(!Number.isInteger(l.q)||l.q<1)throw new Error("La cantidad debe ser un entero mayor o igual a 1.");if(l.q>l.p.stock)throw new Error("Stock insuficiente: "+l.p.nombre)});r=of.check()}
   catch(e){m.q("[data-err]").textContent=e.message;snd("err");return}
-  const ac=of.autoFac();const ok=await espera(async()=>{return await regVenta(L.map(l=>{const it={producto_id:l.p.real||l.p.id,cantidad:l.q};if(l.p.vid)it.variante_id=l.p.vid;return it}).concat(LB.map(x=>({libre:true,nombre:x.nombre,precio:x.precio,cantidad:x.q,categoria:"Venta rápida"}))),r.o)},"Registrando venta…");
+  const ac=of.autoFac(),fo=of.facOff();const ok=await espera(async()=>{return await regVenta(L.map(l=>{const it={producto_id:l.p.real||l.p.id,cantidad:l.q};if(l.p.vid)it.variante_id=l.p.vid;return it}).concat(LB.map(x=>({libre:true,nombre:x.nombre,precio:x.precio,cantidad:x.q,categoria:"Venta rápida"}))),r.o)},"Registrando venta…");
   if(ok&&S.pedidoPV){const pv=S.pedidoPV;S.pedidoPV=null;try{await rpc("vincular_pedido_linea",{p_id:pv.id,p_venta:ok})}catch(e){toast("Venta lista, pero no se pudo marcar el pedido en línea: "+e.message)}}
-  if(ok){S.sel.clear();m.close();await tras(r.o,r.t,L.map(l=>({id:l.p.id,q:l.q})));autoFactura(ok,ac,{soloConCorreo:true});toast("Venta múltiple registrada: "+(L.length+LB.length)+" productos en un solo pedido.")}
+  if(ok){S.sel.clear();m.close();await tras(r.o,r.t,L.map(l=>({id:l.p.id,q:l.q})));autoFactura(ok,ac,{soloConCorreo:true,soloTienda:fo});toast("Venta múltiple registrada: "+(L.length+LB.length)+" productos en un solo pedido.")}
   else await cargarProductos().then(()=>filtrar(true)).catch(()=>{})}}
 
 /* ---------- líneas de un pedido (se usan en pendientes, hoy e historial) ---------- */
@@ -1418,7 +1421,7 @@ function cuerpoFacturaEmail(f,c,x){
  ${c.condiciones?`<p style="text-align:center;font-size:11px;color:#777;margin:10px 0 0;line-height:1.4">${esc(c.condiciones)}</p>`:""}
  <p style="text-align:center;font-size:11px;color:#999;margin:14px 0 0">${esc(neg)}${c.direccion?" · "+esc(c.direccion):""}</p>
  </div></div></div>`}
-async function enviarFacturaCorreo(f,para){
+async function enviarFacturaCorreo(f,para,soloTienda){
  const c=await ensureCfg(),blob=await facturaPdfVector(f,c),pdf=await b64(blob);
  const neg=c.nombre||"DAYMARSV",asunto="Tu factura "+fnum(f.numero)+" – "+neg;
  const x={ventas:[],promo:null,nuevos:[]};
@@ -1428,7 +1431,8 @@ async function enviarFacturaCorreo(f,para){
   (async()=>{if(c.correo_novedades!==false){const {data}=await db.from("productos").select("nombre,precio_venta,descuento_pct,foto_url").gt("stock",0).not("foto_url","is",null).order("created_at",{ascending:false}).limit(30);const ya=new Set((f.factura_items||[]).map(i=>String(i.nombre||"").trim().toLowerCase()));const L=(data||[]).filter(p=>!ya.has(String(p.nombre||"").trim().toLowerCase()));for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]]}x.nuevos=L.slice(0,3)}})()
  ].map(pr=>pr.catch(()=>{})));
  const cuerpo=cuerpoFacturaEmail(f,c,x);
- const req=await rpc("enviar_factura_correo",{p_factura:f.id,p_para:para,p_asunto:asunto,p_html:cuerpo,p_pdf_b64:pdf,p_nombre:fnum(f.numero)+".pdf"});
+ const req=soloTienda?await rpc("enviar_factura_tienda",{p_factura:f.id,p_asunto:asunto,p_html:cuerpo,p_pdf_b64:pdf,p_nombre:fnum(f.numero)+".pdf"}):await rpc("enviar_factura_correo",{p_factura:f.id,p_para:para,p_asunto:asunto,p_html:cuerpo,p_pdf_b64:pdf,p_nombre:fnum(f.numero)+".pdf"});
+ if(!req)return true;
  setTimeout(async()=>{try{const e=await rpc("estado_envio_correo",{p_req:req});if(e&&e.estado==="error"){const g=dlgEstado("El correo a "+esc(para)+" no se pudo entregar");g.set("El correo a "+esc(para)+" no se pudo entregar:<br><small>"+esc(e.detalle||("código "+e.codigo))+"</small>",false,true)}}catch(x){}},7000);
  return true}
 async function compartirFactura(f){
