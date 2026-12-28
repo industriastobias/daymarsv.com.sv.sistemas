@@ -37,8 +37,12 @@
 .mau{font-size:11.5px;color:var(--mute);margin-top:4px}
 .mnt{margin:-12px 2px 18px;font-size:12px;line-height:1.4}
 /* computadora: todo el ancho, tienda a la izquierda y el ranking a la derecha (pedido del dueño, 28 dic 2026) */
-@media(min-width:900px){.mw{max-width:none;margin:0 16px}.mseg{max-width:420px}
- #mL{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:16px;align-items:start}
+@media(min-width:900px){.mw{max-width:none;margin:0 16px}
+ /* dos columnas alineadas (pedido del dueño 28 dic 2026): izquierda Hoy/Semana/Mes + tienda; derecha Equipo arriba, a la altura de las pestañas */
+ .mw{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:16px;align-items:start}
+ .mw>.head{grid-column:1/-1}.mw>.mseg{grid-column:1;grid-row:2;max-width:none;margin-bottom:12px}
+ #mL{display:contents}#mL>.mc1{grid-column:1;grid-row:3}#mL>.mc2{grid-column:2;grid-row:2/span 3}#mL>.mvac{grid-column:1/-1;grid-row:3}
+ .mc2>.mh4{display:none}
  .mc2 .mh4{margin-top:0}.mc1 .mcd{padding:18px}.mc1 .mtp b{font-size:32px}
  .mrw{padding:13px 0}.mtx b{font-size:15.5px}.mbr{height:10px}.mpc{font-size:20px;min-width:64px}
  .mc1 .mbt{margin-bottom:10px}}
