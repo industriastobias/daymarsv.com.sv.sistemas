@@ -1105,7 +1105,7 @@ async function excel(){
 
 /* ---------- navegación entre secciones ---------- */
 const ALLT=[["inv"],["pend"],["hoy"],["ven"],["fac"],["urb"]];
-const TABS=SOLO?[]:[["inv","Almacenamiento",IC.box],["hoy","Hoy",IC.cal],["ven","Ventas",IC.rec],["fac","Facturas",IC.fac]].concat(UR?[["urb","Urbby",'<path d="M6 4v9a6 6 0 0012 0V4"/><circle cx="9" cy="1.6" r=".4"/><circle cx="15" cy="1.6" r=".4"/>']]:[]);
+const TABS=SOLO?[]:[["inv","Stock",IC.box],["hoy","Hoy",IC.cal],["ven","Ventas",IC.rec],["fac","Facturas",IC.fac]].concat(UR?[["urb","Urbby",'<path d="M6 4v9a6 6 0 0012 0V4"/><circle cx="9" cy="1.6" r=".4"/><circle cx="15" cy="1.6" r=".4"/>']]:[]);
 if(SOLO){["bnav","bScan","bPhoto","bUsb","bMulti","bFast","bEye"].forEach(i=>{const e=$(i);if(e)e.classList.add("hidden")});const t=document.querySelector(".head .tot");if(t)t.classList.add("hidden");const mo=document.querySelector(".head .more");if(mo)mo.classList.add("hidden")}
 $("bnav").innerHTML=TABS.map(t=>`<button type="button" data-p="${t[0]}">${ic(t[2])}<span>${t[1]}</span><span class="nb hidden">0</span></button>`).join("");
 /* Botones de la cabecera: solo íconos (el nombre queda como ayuda al mantener el dedo/ratón y para lectores de pantalla) */
