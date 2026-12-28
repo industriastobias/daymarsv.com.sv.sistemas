@@ -989,7 +989,7 @@ async function miMeta(hoy){
  const yo=me.id;const T={dia:"Mi meta de hoy",semana:"Mi meta de la semana",mes:"Mi meta del mes"};let h="";
  for(const t of ["dia","semana","mes"]){try{const {data}=await db.rpc("metas_avance",{p_tipo:t});const u=((data&&data.equipo)||[]).find(x=>x.id===yo);
   if(u&&+u.meta>0){const v=+u.vendido||0,m=+u.meta,p=Math.round(v/m*100);
-   h+=`<div class="hmt"><div class="hmr"><div><b>${T[t]}</b><small>${$$(v)} de ${$$(m)}${v<m?" · faltan "+$$(m-v):" · ¡Cumplida! 🎉"}</small>${u.auto?`<small>Automática · según tu meta del mes</small>`:""}</div><span>${p}%</span></div><div class="hmb"><i style="width:${Math.min(100,p)}%"></i></div></div>`}}catch(e){}}
+   h+=`<div class="hmt"><div class="hmr"><div><b>${T[t]}</b><small>${$$(v)} de ${$$(m)}${v<m?" · faltan "+$$(m-v):" · ¡Cumplida! 🎉"}</small>${u.auto?`<small>Automática · según tu meta del mes</small>`:""}${t==="mes"&&u.desde&&u.hasta?`<small>📅 Del ${fdate(u.desde)} al ${fdate(u.hasta)}</small>`:""}</div><span>${p}%</span></div><div class="hmb"><i style="width:${Math.min(100,p)}%"></i></div></div>`}}catch(e){}}
  el.innerHTML=h}
 async function pintarHoy(){
  const d=$("hDate").value||ymd(new Date());$("hDate").value=d;cargarCaja();
