@@ -135,7 +135,9 @@ function lista(){
  if(S.f==="all"||S.f==="ven")S.VD.forEach(v=>{if(q&&!norm("venta "+v.numero+" "+(v.cliente_nombre||"")+" "+(v.metodo_pago||"")).includes(q))return;const t=new Date(v.created_at);R.push({k:"v",v,dia:ymd(t),n:+v.total,ts:t.getTime()})});
  R.sort((a,b)=>a.dia===b.dia?b.ts-a.ts:(b.dia>a.dia?1:-1));
  const ent=R.filter(r=>r.n>0).reduce((t,r)=>t+r.n,0),sal=R.filter(r=>r.n<0).reduce((t,r)=>t-r.n,0);
- $("mL").innerHTML=`<div class="fsum"><div><span>Entró</span><b class="pos">${$$(ent)}</b></div><div><span>Salió</span><b class="neg">${$$(sal)}</b></div><div><span>Queda</span><b>${$n(ent-sal)}</b></div></div>`+
+ /* «Queda en caja» = lo que entró menos lo que salió de las ventas (lo pagado a crédito no sale de la caja), igual que en Resumen (pedido del dueño 28 dic 2026) */
+ const cred=R.filter(r=>r.k==="m"&&r.n<0&&r.m.origen==="propio").reduce((t,r)=>t-r.n,0),caja=ent-(sal-cred);
+ $("mL").innerHTML=`<div class="fsum"><div><span>Entró</span><b class="pos">${$$(ent)}</b></div><div><span>Salió</span><b class="neg">${$$(sal)}</b>${cred>0.004?`<small>${$$(cred)} a crédito</small>`:""}</div><div><span>Queda en caja</span><b class="${caja<0?"neg":""}">${$n(caja)}</b></div></div>`+
  (R.length?porDia(R.slice(0,200),r=>{
   if(r.k==="v"){const v=r.v;return filaMv(`Venta #${v.numero}${v.cliente_nombre?" · "+esc(DAY.nom?DAY.nom(v.cliente_nombre):v.cliente_nombre):""}`,`${v.metodo_pago?esc(v.metodo_pago)+" · ":""}del sistema de ventas`,"+"+$$(+v.total),"pos")}
   const m=r.m,e=m.tipo==="ingreso";return filaMv(esc(m.categoria||(e?"Entrada":"Salida")),[m.descripcion?esc(m.descripcion):"",e?"":(m.origen==="propio"?"a crédito":"de las ventas")].filter(Boolean).join(" · ")||"&nbsp;",(e?"+":"−")+$$(+m.monto),e?"pos":"neg",` data-id="${m.id}"`)})

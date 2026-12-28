@@ -281,3 +281,5 @@ dialog.bkf .bkty button{min-height:40px;border:0;border-radius:9px;background:no
 dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 :root[data-theme="dark"] dialog.bkf .bkty button.on{background:#C8577A;color:#fff}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) dialog.bkf .bkty button.on{background:#C8577A;color:#fff}}
+
+.fsum small{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}

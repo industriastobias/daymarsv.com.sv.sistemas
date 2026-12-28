@@ -33,7 +33,7 @@ const P=[
  [/^(\d+) con existencias$/,m=>m[1]+" in stock"],
  [/^Abonó (\$[\d,.]+) de (\$[\d,.]+)$/,m=>"Paid "+m[1]+" of "+m[2]],
  [/^Pagaste (\$[\d,.]+) de (\$[\d,.]+)$/,m=>"You paid "+m[1]+" of "+m[2]],
- [/^Le queda (\$[\d,.]+)$/,m=>m[1]+" left"],
+ [/^Le queda (\$[\d,.]+)$/,m=>m[1]+" left"],[/^(\$[\d,.]+) a crédito$/,m=>m[1]+" on credit"],
  [/^Quedó (\$[\d,.]+)$/,m=>m[1]+" left"],
  [/^Le quedaba (\$[\d,.]+)$/,m=>m[1]+" was left"],
  [/^Crear (\d+) clientes$/,m=>"Create "+m[1]+" customers"],
