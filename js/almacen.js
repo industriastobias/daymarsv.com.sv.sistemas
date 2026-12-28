@@ -35,6 +35,9 @@ const fdate=v=>{if(!v)return"—";const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if
 const ftime=v=>v?new Date(v).toLocaleTimeString("es-SV",{hour:"2-digit",minute:"2-digit"}):"";
 const inicial=n=>esc((String(n||"?").trim()[0]||"?").toUpperCase());
 const TIPO={inmediata:["Inmediata",""],cod:["Contra entrega","wa"],entrega_pendiente:["Pend. entrega","pu"],cobro_pendiente:["Pend. cobro","or"]};
+/* Venta «Pend. cobro» ya pagada: se muestra «Cobrado ✓» (pedido del dueño, 28 dic 2026) */
+const cobrada=v=>v&&v.tipo==="cobro_pendiente"&&v.estado==="completada"&&!(+v.pendiente_monto>0.004);
+const tipoBdV=v=>cobrada(v)?`<span class="bd ok">Cobrado ✓</span>`:tipoBd(v.tipo);
 const tipoBd=t=>`<span class="bd ${(TIPO[t]||TIPO.inmediata)[1]}">${(TIPO[t]||TIPO.inmediata)[0]}</span>`;
 const pagoBd=m=>`<span class="bd ${m==="Transferencia"?"pu":m==="Tarjeta"?"bl2":m==="Mixto"?"wa":"ok"}">${esc(m==="Mixto"?"Varios pagos":m||"Efectivo")}</span>`;
 /* Pago dividido (migración 106): «Efectivo $15.00 + Tarjeta $25.00» */
@@ -929,7 +932,7 @@ async function ventasRango(desde,hasta){
   if(desde&&hasta){const r=dayRange(desde,hasta);q=q.gte("created_at",r[0]).lt("created_at",r[1])}return q})}
 const filaVenta=v=>`<div class="sv2"><div class="sv2h"><div class="th">${(v.venta_items||[]).slice(0,3).map(i=>itImg(i)?`<img src="${esc(itImg(i))}" alt="" loading="lazy">`:`<div class="ph">${inicial(itName(i))}</div>`).join("")}</div>
  <div class="sv2t"><b>${resumenItems(v)}</b><small>${fdate(v.created_at)} · ${ftime(v.created_at)}</small></div><b class="sv2p">${$$(v.total)}</b></div>
- <div class="sv2m">${tipoBd(v.tipo)} ${pagoBdV(v)}${v.cliente_nombre?`<span class="sv2c">👤 ${esc(nom(v.cliente_nombre))}</span>`:""}${v.profiles?`<span class="sv2c">Vendió: ${esc(v.profiles.nombre)}</span>`:""}</div>
+ <div class="sv2m">${tipoBdV(v)} ${pagoBdV(v)}${v.cliente_nombre?`<span class="sv2c">👤 ${esc(nom(v.cliente_nombre))}</span>`:""}${v.profiles?`<span class="sv2c">Vendió: ${esc(v.profiles.nombre)}</span>`:""}</div>
  <div class="sv2a"><button class="btn g sm" data-tk="${v.id}">Ticket</button><button class="btn g sm" data-im="${v.id}">Imagen</button><button class="btn g sm" data-fa="${v.id}">Facturar</button>${ADM?`<a class="btn g sm" href="devoluciones.html#v=${v.id}">Devolver</a><button class="btn g sm dn" data-an="${v.id}">Anular</button><button class="btn g sm dn" data-el="${v.id}">Eliminar</button>`:""}</div></div>`;
 /* Aviso de anulación: el sistema lo manda solo si la factura ya se había enviado por correo; si no, ofrece mandarlo */
 async function facturaDeVenta(id){try{const {data}=await db.from("facturas").select("id,numero,cliente_nombre,cliente_correo,correo_enviado_en").contains("venta_ids",[id]).eq("estado","emitida").limit(1);return data&&data[0]||null}catch(e){return null}}
@@ -971,7 +974,7 @@ async function pintarHoy(){
   porForma(v).forEach(([m,x])=>{g[m][0]+=x;g[m][1]++});
   if(v.tipo==="entrega_pendiente"){g.ent[0]+=+v.total;g.ent[1]++}else if(v.tipo==="cod"){g.cod[0]+=+v.total;g.cod[1]++}});
  const kp=(n,k)=>`<div><span>${n}</span><b>${$$(g[k][0])}</b><small>${g[k][1]} ventas</small>${(k==="ent"||k==="cod")&&g[k][1]?`<small style="display:block;color:var(--mut,#777)">ya incluido en Efectivo/Transferencia/Tarjeta</small>`:""}</div>`;
- $("hKpi").innerHTML=kp("Efectivo","ef")+kp("Transferencia","tr")+kp("Tarjeta","tj")+kp("Pend. entrega","ent")+kp("Contra entrega","cod")+kp("Pend. cobro","cob");
+ $("hKpi").innerHTML=kp("Efectivo","ef")+kp("Transferencia","tr")+kp("Tarjeta","tj")+kp("Pend. entrega","ent")+kp("Contra entrega","cod")+kp("Cobrado (fiado)","cob");
  $("hList").innerHTML=L.length?L.map(filaVenta).join(""):`<div class="empty card">No hay ventas para esta fecha</div>`;
  navBadge("hoy",d===ymd(new Date())?L.length:+document.querySelector('#bnav [data-p="hoy"] .nb').textContent||0)}
 function aplicarQuick(){

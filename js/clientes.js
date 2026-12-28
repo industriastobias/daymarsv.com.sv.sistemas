@@ -17,7 +17,7 @@ const ini=n=>(n||"?").trim().charAt(0).toUpperCase()||"?";
 async function cargar(){
  const [c,v,f,cu,pe,dv]=await Promise.all([
   fetchAll(()=>db.from("clientes").select("*").order("nombre")),
-  fetchAll(()=>db.from("ventas").select("id,numero,total,created_at,cliente_id,cliente_nombre,metodo_pago,pagos,tipo").eq("estado","completada").or("cliente_id.not.is.null,cliente_nombre.not.is.null").order("created_at",{ascending:false})),
+  fetchAll(()=>db.from("ventas").select("id,numero,total,created_at,cliente_id,cliente_nombre,metodo_pago,pagos,tipo,estado,pendiente_monto").eq("estado","completada").or("cliente_id.not.is.null,cliente_nombre.not.is.null").order("created_at",{ascending:false})),
   fetchAll(()=>db.from("facturas").select("id,numero,fecha,total,cliente_nombre,estado").eq("estado","emitida").not("cliente_nombre","is",null).order("fecha",{ascending:false})),
   ADM?fetchAll(()=>db.from("fin_cuentas").select("*").eq("tipo","cobrar").eq("estado","pendiente").order("vence",{ascending:true,nullsFirst:false})):[],
   fetchAll(()=>db.from("ventas").select("id,numero,created_at,cliente_id,cliente_nombre,pendiente_monto,abonado,subtotal,total").eq("estado","pendiente").eq("tipo","cobro_pendiente")),
@@ -200,7 +200,7 @@ async function historial(c,s){
  const top=Object.keys(cat).sort((a,b)=>cat[b]-cat[a])[0];const g=$("fxGusta");if(g)g.textContent=top||"—";
  const nom=v=>{const L=IT.filter(i=>i.venta_id===v.id);if(!L.length)return "Venta #"+v.numero;const n=(L[0].productos&&L[0].productos.nombre)||L[0].nombre||"Producto";return n+(L.length>1?" y "+(L.length-1)+" más":"")};
  const num={};s.ventas.concat(s.pend).forEach(v=>num[v.id]=v.numero);
- const E=s.ventas.map(v=>({f:v.created_at,t:nom(v),sub:(v.metodo_pago==="Mixto"&&v.pagos?Object.keys(v.pagos).map(k=>k+" "+$$(v.pagos[k])).join(" + "):(v.metodo_pago||""))+(v.tipo&&v.tipo!=="inmediata"?" · "+({cod:"Contra entrega",entrega_pendiente:"Pend. entrega",cobro_pendiente:"Pend. cobro"}[v.tipo]||""):""),m:$$(v.total),k:"v"}))
+ const E=s.ventas.map(v=>({f:v.created_at,t:nom(v),sub:(v.metodo_pago==="Mixto"&&v.pagos?Object.keys(v.pagos).map(k=>k+" "+$$(v.pagos[k])).join(" + "):(v.metodo_pago||""))+(v.tipo&&v.tipo!=="inmediata"?" · "+(v.tipo==="cobro_pendiente"&&v.estado==="completada"&&!(+v.pendiente_monto>0.004)?"Cobrado ✓":({cod:"Contra entrega",entrega_pendiente:"Pend. entrega",cobro_pendiente:"Pend. cobro"}[v.tipo]||"")):""),m:$$(v.total),k:"v"}))
   .concat(s.pend.map(v=>({f:v.created_at,t:nom(v),sub:"Pend. cobro · debe "+$$(v.pendiente_monto),m:$$(v.total),k:"p"})))
   .concat(AB.map(a=>({f:a.created_at,t:"Abono a la venta #"+(num[a.venta_id]||""),sub:a.metodo,m:$$(a.monto),k:"a"})))
   .concat(s.devs.map(x=>({f:x.fecha,t:(x.tipo==="cambio"?"Cambio":"Devolución")+" #"+x.numero,sub:"",m:$$(x.monto_devuelto),k:"d"})))

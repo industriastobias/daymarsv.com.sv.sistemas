@@ -11,6 +11,7 @@ const ADM=me.rol==="admin";
 mountSide($("side"),"ventas",me.rol);$("app").classList.remove("hidden");$("bnav").remove();
 document.querySelector("main").style.paddingBottom="30px";
 let V=[],q="today",lim=40;
+const tipoV=v=>v.tipo==="cobro_pendiente"&&v.estado==="completada"&&!(+v.pendiente_monto>0.004)?"Cobrado ✓":(TIPO[v.tipo]||"Venta normal");
 const TIPO={inmediata:"Venta normal",cod:"Contra entrega",entrega_pendiente:"Entrega pendiente",cobro_pendiente:"Cobro pendiente"};
 const ESTBD={completada:["Completada","ok"],pendiente:["Pendiente","wa"],anulada:["Anulada","mu"]};
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase()||"?";
@@ -43,19 +44,19 @@ function tabla(R){return `<div class="vtw"><table class="vtb"><thead><tr><th>N.�
  const f=(its(v)[0]&&its(v)[0].productos&&its(v)[0].productos.foto_url)||"",E=ESTBD[v.estado]||[v.estado,"mu"];
  return `<tr data-id="${v.id}" class="${v.estado==="anulada"?"an":""}"><td class="n">#${v.numero}${v.codigo?` <span class="m">${esc(numPed(v.codigo))}</span>`:""}</td><td class="m">${fdate(v.created_at)}<small>${ftime(v.created_at)}</small></td><td class="n">${esc(nom(v.cliente_nombre)||"—")}</td>
  <td><div class="vtp" title="${esc(its(v).map(i=>i.cantidad+"× "+(i.nombre||"Producto")).join("\n"))}">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:`<span class="ph0">${esc(ini((its(v)[0]||{}).nombre))}</span>`}<span>${esc(resumen(v))}</span></div></td>
- <td class="t-bl">${esc(pagoTxt(v))}</td><td class="${v.tipo&&v.tipo!=="inmediata"?"t-wa":"m"}">${esc(TIPO[v.tipo]||"Venta normal")}</td><td class="${ESTC[v.estado]||"m"}">${E[0]}</td><td class="m">${esc((v.profiles&&v.profiles.nombre)||"")}</td><td class="r n vtt2">${$$(v.total)}</td></tr>`}).join("")}</tbody></table></div>`}
+ <td class="t-bl">${esc(pagoTxt(v))}</td><td class="${v.tipo&&v.tipo!=="inmediata"?"t-wa":"m"}">${esc(tipoV(v))}</td><td class="${ESTC[v.estado]||"m"}">${E[0]}</td><td class="m">${esc((v.profiles&&v.profiles.nombre)||"")}</td><td class="r n vtt2">${$$(v.total)}</td></tr>`}).join("")}</tbody></table></div>`}
 function fila(v){
  const L=its(v).slice(0,1),f=L[0]&&L[0].productos&&L[0].productos.foto_url,E=ESTBD[v.estado]||[v.estado,"mu"];
  return `<div class="vr2 ${v.estado==="anulada"?"an":""}" data-id="${v.id}"><div class="vth">${f?`<img src="${esc(f)}" alt="" loading="lazy">`:`<div class="ph0">${esc(ini((its(v)[0]||{}).nombre))}</div>`}</div>
  <div class="vtx"><b>${esc(resumen(v))}</b><small>#${v.numero}${v.codigo?" · "+esc(numPed(v.codigo)):""} · ${fdate(v.created_at)} ${ftime(v.created_at)}</small>${v.cliente_nombre?`<small>${esc(nom(v.cliente_nombre))}</small>`:""}</div>
  <div class="vmt"><b>${$$(v.total)}</b></div>
- <div class="vbd"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span>${v.tipo&&v.tipo!=="inmediata"?`<span class="bd wa">${esc(TIPO[v.tipo]||v.tipo)}</span>`:""}${v.profiles?`<span class="bd mu">${esc(v.profiles.nombre)}</span>`:""}</div></div>`}
+ <div class="vbd"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span>${v.tipo&&v.tipo!=="inmediata"?`<span class="bd ${tipoV(v)==="Cobrado ✓"?"ok":"wa"}">${esc(tipoV(v))}</span>`:""}${v.profiles?`<span class="bd mu">${esc(v.profiles.nombre)}</span>`:""}</div></div>`}
 function detalle(v){
  const E=ESTBD[v.estado]||[v.estado,"mu"],L=its(v);
  const lin=L.map(i=>`<div class="rw">${i.productos&&i.productos.foto_url?`<img class="im" src="${esc(i.productos.foto_url)}" alt="">`:""}<div class="ti"><b>${esc(i.nombre||"Producto")}</b><small>${i.cantidad} × ${$$(i.precio_unit)}</small></div><div class="am2"><b>${$$(r2(i.cantidad*i.precio_unit))}</b></div></div>`).join("");
  const extra=r2(+v.total-+v.subtotal);
  const m=modal("Venta #"+v.numero,`<div class="vdt"><p class="hint" style="margin-top:0">${v.codigo?"<b>"+esc(numPed(v.codigo))+"</b> · ":""}${fdate(v.created_at)} ${ftime(v.created_at)}${v.profiles?" · Vendió "+esc(v.profiles.nombre):""}${v.cliente_nombre?" · "+esc(nom(v.cliente_nombre)):""}</p>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span><span class="bd wa">${esc(TIPO[v.tipo]||"Venta normal")}</span></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="bd ${E[1]}">${E[0]}</span><span class="bd bl2">${esc(pagoTxt(v))}</span><span class="bd ${tipoV(v)==="Cobrado ✓"?"ok":"wa"}">${esc(tipoV(v))}</span></div>
   ${lin||'<div class="empty">Sin productos.</div>'}
   <div style="margin-top:8px"><div class="vtt"><span>Subtotal</span><span>${$$(v.subtotal)}</span></div>${+v.descuento_pct?`<div class="vtt"><span>Descuento</span><span>${+v.descuento_pct}%</span></div>`:""}${Math.abs(extra)>0.004&&!+v.descuento_pct?`<div class="vtt"><span>Envío, comisión u otros</span><span>${extra>0?"+":"−"}${$$(Math.abs(extra))}</span></div>`:""}<div class="vtt g"><span>Total</span><span>${$$(v.total)}</span></div></div></div>`,
   {foot:`<button class="btn g" data-x>Cerrar</button>${ADM&&v.estado==="completada"?`<a class="btn g" href="devoluciones.html#v=${v.id}">Devolver o cambiar</a>`:""}${window.VentaImg?'<button class="btn" id="vdIm">Copiar imagen</button>':""}`});
@@ -64,7 +65,7 @@ function detalle(v){
 function excel(){
  const L=filtradas();if(!L.length)return toast("No hay ventas para exportar");
  UI.excel("historial-ventas",[{n:"Ventas",c:[["N.º",8],["Fecha",12],["Hora",9],["Cliente",24],["Productos",48],["Unidades",9],["Pago",14],["Tipo",18],["Estado",13],["Vendedor",18],["Subtotal",12,"money"],["Total",12,"money"]],
-  f:L.map(v=>[v.numero,fdate(v.created_at),ftime(v.created_at),v.cliente_nombre||"",its(v).map(i=>`${i.cantidad}× ${i.nombre}`).join("; "),uds(v),pagoTxt(v),TIPO[v.tipo]||"",(ESTBD[v.estado]||[v.estado])[0],(v.profiles&&v.profiles.nombre)||"",+v.subtotal,+v.total])}])}
+  f:L.map(v=>[v.numero,fdate(v.created_at),ftime(v.created_at),v.cliente_nombre||"",its(v).map(i=>`${i.cantidad}× ${i.nombre}`).join("; "),uds(v),pagoTxt(v),tipoV(v),(ESTBD[v.estado]||[v.estado])[0],(v.profiles&&v.profiles.nombre)||"",+v.subtotal,+v.total])}])}
 const recargar=()=>espera(async()=>{await cargar();pintar();return true},"Buscando ventas…");
 function periodo(k){q=k;lim=40;if(k!=="custom"){const [a,b]=rango(k);$("vD").value=a;$("vH").value=b;recargar()}else pintar()}
 $("vSg").onclick=e=>{const b=e.target.closest("button");if(b)periodo(b.dataset.q)};
