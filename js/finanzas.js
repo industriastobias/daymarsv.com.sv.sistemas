@@ -138,7 +138,7 @@ function lista(){
  $("mL").innerHTML=`<div class="fsum"><div><span>Entró</span><b class="pos">${$$(ent)}</b></div><div><span>Salió</span><b class="neg">${$$(sal)}</b></div><div><span>Queda</span><b>${$n(ent-sal)}</b></div></div>`+
  (R.length?porDia(R.slice(0,200),r=>{
   if(r.k==="v"){const v=r.v;return filaMv(`Venta #${v.numero}${v.cliente_nombre?" · "+esc(DAY.nom?DAY.nom(v.cliente_nombre):v.cliente_nombre):""}`,`${v.metodo_pago?esc(v.metodo_pago)+" · ":""}del sistema de ventas`,"+"+$$(+v.total),"pos")}
-  const m=r.m,e=m.tipo==="ingreso";return filaMv(esc(m.categoria||(e?"Entrada":"Salida")),[m.descripcion?esc(m.descripcion):"",e?"":(m.origen==="propio"?"mi bolsillo / tarjeta":"de las ventas")].filter(Boolean).join(" · ")||"&nbsp;",(e?"+":"−")+$$(+m.monto),e?"pos":"neg",` data-id="${m.id}"`)})
+  const m=r.m,e=m.tipo==="ingreso";return filaMv(esc(m.categoria||(e?"Entrada":"Salida")),[m.descripcion?esc(m.descripcion):"",e?"":(m.origen==="propio"?"a crédito":"de las ventas")].filter(Boolean).join(" · ")||"&nbsp;",(e?"+":"−")+$$(+m.monto),e?"pos":"neg",` data-id="${m.id}"`)})
   +(R.length>200?`<p class="hint">Mostrando 200 de ${R.length}. Usa el buscador o acorta el periodo.</p>`:""):`<div class="empty card">No hay movimientos.</div>`)}
 
 function anotar(m){
@@ -148,7 +148,7 @@ function anotar(m){
   <div class="tp" id="aT"><button type="button" data-e="0" class="${ent?"":"on"}">Salió dinero</button><button type="button" data-e="1" class="${ent?"on":""}">Entró dinero</button></div>
   <div class="fg"><div><label>Monto ($)</label><input name="mo" type="number" min="0.01" step="0.01" inputmode="decimal" value="${m.monto}"${m.id?"":" autofocus"}></div><div><label>Fecha</label><input name="f" type="date" value="${m.fecha}"></div>
   <div class="full"><label>¿En qué? <small>(elige o escribe)</small></label><input name="c" list="dlC" maxlength="60" value="${esc(m.categoria)}"><datalist id="dlC"></datalist><div class="chs" id="aCh"></div></div>
-  <div class="full" id="aO"><label>¿De dónde salió el dinero?</label><div class="tp" id="aOr"><button type="button" data-o="ventas" class="${or==="ventas"?"on":""}">De las ventas</button><button type="button" data-o="propio" class="${or==="propio"?"on":""}">De mi bolsillo / tarjeta</button></div></div>
+  <div class="full" id="aO"><label>¿De dónde salió el dinero?</label><div class="tp" id="aOr"><button type="button" data-o="ventas" class="${or==="ventas"?"on":""}">De las ventas</button><button type="button" data-o="propio" class="${or==="propio"?"on":""}">Crédito</button></div></div>
   <div class="full"><label>Nota <small>(opcional)</small></label><input name="d" maxlength="160" value="${esc(m.descripcion||"")}"></div></div><div class="err2" id="aE" role="alert"></div>`,
   {foot:`${m.id?'<button class="btn g" id="aDel" style="color:var(--bad);margin-right:auto">Eliminar</button>':""}<button class="btn g" data-x>Cancelar</button><button class="btn" id="aOk">Guardar</button>`});
  if(m.id)setTimeout(()=>{try{document.activeElement.blur()}catch(e){}},0);
@@ -205,7 +205,7 @@ function porCat(){const cat={};S.M.filter(esSal).forEach(m=>{const k=(m.categori
 function informe(){
  const c=calc(),cats=porCat(),tot=cats.reduce((t,x)=>t+x[1],0),pm=porMes(),t=(rows)=>rows.map(r=>`<tr>${r.map((x,i)=>`<${i?"td class=\"n\"":"td"}>${x}</${i?"td":"td"}>`).join("")}</tr>`).join("");
  $("iDoc").innerHTML=`<h3>Informe de finanzas</h3><p class="mn">Del ${fdate(S.desde)} al ${fdate(S.hasta)}</p>
- <h4>Resumen</h4><table class="tb"><tbody>${t([["Entró (ventas y otros ingresos)",$$(c.entro)],["Salió de las ventas","−"+$$(c.salV)],["<b>Queda en caja</b>","<b>"+$n(c.queda)+"</b>"],["Inversión (tarjeta o bolsillo)",$$(c.puse)],["<b>Recuperado (caja − inversión)</b>","<b>"+$n(c.res)+"</b>"],["Cuentas por pagar (CxP)",$$(c.debo)],["Cuentas por cobrar (CxC)",$$(c.deben)]])}</tbody></table>
+ <h4>Resumen</h4><table class="tb"><tbody>${t([["Entró (ventas y otros ingresos)",$$(c.entro)],["Salió de las ventas","−"+$$(c.salV)],["<b>Queda en caja</b>","<b>"+$n(c.queda)+"</b>"],["Inversión (crédito)",$$(c.puse)],["<b>Recuperado (caja − inversión)</b>","<b>"+$n(c.res)+"</b>"],["Cuentas por pagar (CxP)",$$(c.debo)],["Cuentas por cobrar (CxC)",$$(c.deben)]])}</tbody></table>
  <h4>En qué se fue el dinero</h4><table class="tb"><tbody>${cats.length?t(cats.map(([n,v])=>[esc(n),$$(v)+" · "+(tot?(v/tot*100).toFixed(0):0)+"%"])):'<tr><td>Sin salidas</td></tr>'}</tbody></table>
  <h4>Mes por mes</h4><table class="tb"><thead><tr><th>Mes</th><th class="n">Entró</th><th class="n">Salió</th><th class="n">Queda</th></tr></thead><tbody>${pm.length?t(pm.map(([k,e,s,q])=>[mes(k),$$(e),$$(s),$n(q)])):'<tr><td colspan="4">Sin datos</td></tr>'}</tbody></table>`}
 $("iPr").onclick=()=>{document.body.classList.add("imp");setTimeout(()=>{window.print();document.body.classList.remove("imp")},50)};
@@ -213,7 +213,7 @@ $("iXls").onclick=()=>{const c=calc();excel("finanzas-informe",[
  {n:"Resumen",c:[["Concepto",38],["Monto",16,"money"]],f:[["Entró (ventas y otros ingresos)",c.entro],["Salió de las ventas",c.salV],["Queda en caja",c.queda],["Inversión",c.puse],["Recuperado",c.res],["Cuentas por pagar (CxP)",c.debo],["Cuentas por cobrar (CxC)",c.deben]]},
  {n:"Por categoría",c:[["Categoría",30],["Monto",14,"money"]],f:porCat()},
  {n:"Mes por mes",c:[["Mes",12],["Entró",14,"money"],["Salió",14,"money"],["Queda",14,"money"]],f:porMes().map(r=>[mes(r[0]),r[1],r[2],r[3]])},
- {n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Mi bolsillo / tarjeta":"De las ventas")])},
+ {n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Crédito":"De las ventas")])},
  {n:"CxC y CxP",c:[["Tipo",18],["Persona",26],["Nota",30],["Monto",12,"money"],["Abonado",12,"money"],["Saldo",12,"money"],["Vence",12]],f:S.C.filter(x=>x.estado==="pendiente").map(x=>[x.tipo==="pagar"?"CxP · Por pagar":"CxC · Por cobrar",x.tercero,x.concepto||"",+x.monto,+x.abonado,+x.monto-+x.abonado,x.vence||""])}])};
 
 async function refrescar(){await espera(async()=>{await cargar();return true});pintar()}
@@ -336,7 +336,7 @@ $("fBar").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!
 $("mSg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){S.f=b.dataset.t;lista()}});
 $("mQ").addEventListener("input",deb(lista,150));
 $("mL").addEventListener("click",e=>{const rv=e.target.closest("[data-dv]");if(rv){const d=S.D.find(x=>x.key===rv.dataset.dv);if(d)ventana(d);return}if(!ESP)return;const r=e.target.closest("[data-id]");if(r)anotar(S.M.find(x=>x.id===r.dataset.id))});
-$("mXls").onclick=()=>S.f==="abo"?excel("finanzas-abonos",[{n:"Abonos",c:[["Fecha",12],["Cliente",26],["Concepto",34],["Forma de pago",16],["Abono",12,"money"],["Le queda",12,"money"]],f:abonosPeriodo().map(({d,a,dia})=>[dia,d.quien,d.conc,a.met||"",a.m,a.queda])}]):excel("finanzas-movimientos",[{n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.VD.map(v=>[String(v.created_at).slice(0,10),"Entró","Venta #"+v.numero,v.cliente_nombre||"",+v.total,""]).concat(S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Mi bolsillo / tarjeta":"De las ventas")]))}]);
+$("mXls").onclick=()=>S.f==="abo"?excel("finanzas-abonos",[{n:"Abonos",c:[["Fecha",12],["Cliente",26],["Concepto",34],["Forma de pago",16],["Abono",12,"money"],["Le queda",12,"money"]],f:abonosPeriodo().map(({d,a,dia})=>[dia,d.quien,d.conc,a.met||"",a.m,a.queda])}]):excel("finanzas-movimientos",[{n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.VD.map(v=>[String(v.created_at).slice(0,10),"Entró","Venta #"+v.numero,v.cliente_nombre||"",+v.total,""]).concat(S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Crédito":"De las ventas")]))}]);
 const IC={res:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mov:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',cue:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'};
 /* Celular: «+ Anotar» junto al título y, en Movimientos, el periodo en la misma fila que Buscar y Excel */
 const cel=matchMedia("(max-width:799px)"),FT=$("fBar").parentNode;let TAB="res";
