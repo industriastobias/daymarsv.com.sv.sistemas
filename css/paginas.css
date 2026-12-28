@@ -283,3 +283,5 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) dialog.bkf .bkty button.on{background:#C8577A;color:#fff}}
 
 .fsum small{display:block;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+/* Con filtro: la caja real en una línea a lo ancho (pedido del dueño 28 dic 2026) */
+.fcja{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 8px}.fcja span{font-size:13px;font-weight:600}.fcja small{font-weight:400;color:var(--mute);font-size:11.5px}.fcja b{font-size:17px;white-space:nowrap}
