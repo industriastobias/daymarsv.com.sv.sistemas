@@ -72,9 +72,15 @@ async function editar(){
   if(b.dataset.q==="mes")PD=mes0();else if(b.dataset.q==="sig")PD=[ymdL(new Date(n.getFullYear(),n.getMonth()+1,1)),ymdL(new Date(n.getFullYear(),n.getMonth()+2,0))];else PD=[ymdL(n),ymdL(new Date(n.getFullYear(),n.getMonth(),n.getDate()+29))];dTxt()};
  dTxt();
  const lista=()=>{m.q("#mfP").querySelectorAll("[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===P));m.q("#mfD").classList.toggle("hidden",P!=="mes");
-  m.q("#mfL").innerHTML=`<div class="mfr"><span class="mav">🏪</span><span>Tienda (total)</span>${inp("tienda")}</div>`+EQ.map(u=>`<div class="mfr">${av(u)}<span>${esc(nom(u.nombre))}</span>${inp(u.id)}</div>`).join("")};
+  m.q("#mfL").innerHTML=`<div class="mfr"><span class="mav">🏪</span><span>Tienda (total)<small class="mfsu" id="mfSu"></small></span>${inp("tienda")}</div>`+EQ.map(u=>`<div class="mfr">${av(u)}<span>${esc(nom(u.nombre))}</span>${inp(u.id)}</div>`).join("")};
  lista();
- m.q("#mfP").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;leer();P=b.dataset.p;lista()};
+ /* la meta de la tienda suma sola las metas de cada persona (si la de la tienda es menor) */
+ const sumar=()=>{const T=m.q('#mfL input[data-u="tienda"]');if(!T)return;let t=0;m.el.querySelectorAll('#mfL input[data-u]:not([data-u="tienda"])').forEach(i=>t+=Math.max(0,+i.value||0));t=Math.round(t*100)/100;
+  m.q("#mfSu").textContent=t>0?"Suma del equipo: "+$$(t):"";if(t>0&&(+T.value||0)<t)T.value=String(t)};
+ m.q("#mfL").addEventListener("input",e=>{if(e.target.dataset.u!=="tienda")sumar()});
+ m.q("#mfL").addEventListener("change",e=>{if(e.target.dataset.u==="tienda")sumar()});
+ sumar();
+ m.q("#mfP").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;leer();P=b.dataset.p;lista();sumar()};
  m.q("#mfOk").onclick=async()=>{leer();
   if(!PD[0]||!PD[1]){toast("Elige las dos fechas del periodo");return}
   if(PD[1]<PD[0]){toast("La fecha «al» debe ser después de «del»");return}

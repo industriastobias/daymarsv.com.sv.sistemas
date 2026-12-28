@@ -19,6 +19,7 @@ const P=[
  [/^📅 Del (\d+) (\S+) al (\d+) (\S+)$/,m=>{const k=({ene:"Jan",feb:"Feb",mar:"Mar",abr:"Apr",may:"May",jun:"Jun",jul:"Jul",ago:"Aug",sep:"Sep",oct:"Oct",nov:"Nov",dic:"Dec"});return "📅 From "+(k[m[2]]||m[2])+" "+m[1]+" to "+(k[m[4]]||m[4])+" "+m[3]}],
  [/^📅 Del (\d+\/\d+\/\d+) al (\d+\/\d+\/\d+)$/,m=>"📅 From "+m[1]+" to "+m[2]],
  [/^(\d+) días? · Hoy y Semana se calculan con estas fechas$/,m=>m[1]+(m[1]==="1"?" day":" days")+" · Today and Week are calculated with these dates"],
+ [/^Suma del equipo: (.+)$/,m=>"Team total: "+m[1]],
  [/^✉ Al cliente · (.+)$/,m=>"✉ To customer · "+m[1]],
  [/^🏪 Solo a la tienda · (.+)$/,m=>"🏪 Store only · "+m[1]],
  [/^Enviada a (\S+@\S+)$/,m=>"Sent to "+m[1]],
