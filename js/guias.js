@@ -88,6 +88,42 @@ $("gL").onclick=ev=>{if(ev.target.closest("#gMas")){S.lim+=150;pintar();return}
  const b=ev.target.closest("[data-id]");if(!b)return;const e=S.rows.find(x=>String(x.id)===b.dataset.id);if(!e)return;
  if(!BX){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
  BX.ver(e,{tel:e.datos&&e.datos.tel,admin:true,extra:extra(e),onChange:cargar}).then(()=>pintar()).catch(()=>{})};
+/* Agregar una guía creada directamente en app.goboxful.com (pedido del dueño, 28 dic 2026).
+   Boxful no tiene opción para listar las guías de la cuenta: se trae por su número con el rastreo y se guarda con guardar_envio. */
+$("gAdd").onclick=()=>{
+ if(!BX||!BX.rastrear){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
+ const m=modal("Agregar guía de Boxful",`<p class="hint" style="margin-top:0">Para guías que creaste en app.goboxful.com. Escribe o pega el número de guía.</p>
+  <div style="display:flex;gap:8px"><input id="giN" inputmode="numeric" autocomplete="off" placeholder="Número de guía (ej. 8352943)" maxlength="40" style="flex:1;min-width:0"><button class="btn" type="button" id="giB">Buscar</button></div>
+  <div id="giR"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="giOk" disabled>Agregar</button>`});
+ let G=null,V=null;const n=m.q("#giN");setTimeout(()=>n.focus(),50);
+ const buscar=async()=>{const g=n.value.replace(/\s+/g,"");G=null;m.q("#giOk").disabled=true;
+  if(!/^[A-Za-z0-9_-]{3,40}$/.test(g)){toast("Escribe el número de guía.");return}
+  const ya=S.rows.find(e=>String(e.guia)===g&&+e.estado_codigo!==5);
+  if(ya){m.close();toast("Esa guía ya está en el sistema");BX.ver(ya,{tel:ya.datos&&ya.datos.tel,admin:true,extra:extra(ya),onChange:cargar}).catch(()=>{});return}
+  let r;try{r=await espera(()=>BX.rastrear(g).catch(()=>null),"Buscando la guía en Boxful…")}catch(e){r=undefined}
+  const s=r&&r.shipment;
+  if(!s){m.q("#giR").innerHTML=`<p class="err2" style="display:block">No se encontró esa guía en Boxful. Revisa el número.</p>`;return}
+  const st=(s.states||[])[0]||{},ci=(st.Cities||st.cities||[])[0]||{};
+  const cod=+s.status,est=ESTADO[cod]||((s.statusHistory||[]).slice(-1)[0]||{}).statusDescription||"Registrado";
+  G={guia:String(s.shipmentNumber||g),courier:s.courier||"Boxful",cliente:s.customerName||"",dir:s.customerAddress||"",destino:[ci.name,st.name].filter(Boolean).join(", "),
+   fecha:s.createdAt||"",cod:!!s.cod&&+s.codAmount>0,codm:+s.codAmount||0,est,codigo:isFinite(cod)?cod:1,url:s.trackingUrl||"",logo:s.courierLogo||""};
+  m.q("#giR").innerHTML=`<div class="bxok" style="margin-top:10px">${G.logo?`<img class="bxl" src="${esc(G.logo)}" alt="" loading="lazy">`:""}<small>${esc(G.courier)}</small><b class="bxgn">${esc(G.guia)}</b><span class="${clsEst({estado_codigo:G.codigo})} gst">${esc(est)}</span></div>
+   <div class="gkv"><div>Cliente<b>${esc(nom(G.cliente)||"—")}</b></div><div>Destino<b>${esc(G.destino||"—")}</b></div><div>Creada<b>${fdate(G.fecha)}</b></div><div>Cobra al entregar<b>${G.cod?$$(G.codm):"No"}</b></div>${G.dir?`<div style="grid-column:span 2">Dirección<b>${esc(G.dir)}</b></div>`:""}</div>
+   <div class="fg" style="margin-top:12px"><div><label for="giC">¿Cuánto te costó? <small>(opcional)</small></label><input id="giC" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0.00"></div>
+   <div><label for="giP">N.º de pedido o venta <small>(opcional)</small></label><input id="giP" inputmode="numeric" maxlength="12" placeholder="Ej. 123456 o 70"></div></div>
+   <p class="hint" id="giPv" style="margin:4px 0 0"></p>`;
+  m.q("#giOk").disabled=false;
+  const pi=m.q("#giP");let tt;pi.oninput=()=>{clearTimeout(tt);V=null;m.q("#giPv").textContent="";tt=setTimeout(async()=>{const x=pi.value.replace(/\D/g,"");if(!x)return;
+   const q=x.length===6?db.from("ventas").select("id,codigo,numero,cliente_nombre,total").eq("codigo","DY-"+x):db.from("ventas").select("id,codigo,numero,cliente_nombre,total").eq("numero",+x);
+   const {data}=await q.limit(1);if(pi.value.replace(/\D/g,"")!==x)return;const v=data&&data[0];V=v||null;
+   m.q("#giPv").innerHTML=v?`✓ Venta #${esc(v.numero)} · ${esc(nom(v.cliente_nombre)||"Sin cliente")} · ${$$(v.total)}`:`<span style="color:var(--bad)">No se encontró ese pedido.</span>`},400)}};
+ m.q("#giB").onclick=buscar;n.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscar()}});
+ m.q("#giOk").onclick=async()=>{if(!G)return;
+  const pi=m.q("#giP");if(pi&&pi.value.trim()&&!V){toast("No se encontró ese pedido. Déjalo vacío o revisa el número.");return}
+  const c=m.q("#giC").value;
+  const ok=await espera(()=>rpc("guardar_envio",{p_venta:V?V.id:null,p:{guia:G.guia,entorno:"real",courier:G.courier,costo:c===""?null:String(Math.max(0,+c)),cod:G.cod,cod_monto:G.codm,
+   tracking_url:G.url,estado:G.est,estado_codigo:G.codigo,cliente_nombre:G.cliente?nom(G.cliente):"",destino:G.destino||G.dir.slice(0,120),fecha:G.fecha,datos:{importada:true,dir:G.dir,logo:G.logo||undefined}}}),"Guardando…");
+  if(ok===undefined)return;m.close();toast("Guía agregada");cargar()}};
 let anchoTb=innerWidth>=800;addEventListener("resize",()=>{const t=innerWidth>=800;if(t!==anchoTb){anchoTb=t;pintar()}});
 $("gL").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.classList.contains("gtr"))ev.target.click()});
 cargar();

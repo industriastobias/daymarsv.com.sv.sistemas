@@ -173,5 +173,6 @@ window.BOXFUL=function(H){
   if(ok===undefined||ok===false)return;
   e.estado=ESTADO[5];e.estado_codigo=5;toast("Guía marcada como cancelada");try{mv.close()}catch(x){}
   if(ctx.onChange)ctx.onChange()}
- return {crear,ver,ESTADO,logoDe,cargarLogos}};
+ const rastrear=g=>api("/rastreo/"+encodeURIComponent(String(g).trim()));
+ return {crear,ver,ESTADO,logoDe,cargarLogos,rastrear}};
 })();
