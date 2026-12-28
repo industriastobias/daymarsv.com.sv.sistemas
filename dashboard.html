@@ -48,16 +48,48 @@ table.xl{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
 .tbc input,.tbc select{width:auto!important}.tbc input[type=search]{flex:1 1 220px}
 .eqf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);width:100%;margin:0}.eqf input,.eqf select,.eqf textarea{display:block;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;width:100%;box-sizing:border-box;margin:0}
 .eqf h3{margin:0}.eqr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.eqb{display:flex;gap:10px;justify-content:flex-end}.eqb .btn{flex:1;white-space:nowrap;width:auto;min-width:0}@media(min-width:520px){.eqb .btn{flex:0 0 auto}}
+/* Celular · «C · estilo app de banco» (elegido por el dueño el 28 dic 2026) */
+.ric{display:none}
+@media(max-width:799px){
+ .head{flex-wrap:nowrap!important;gap:10px}.head>div:not(.hact){flex:1;min-width:0}.head h1{font-size:24px}.head .hact{flex:none;width:auto;margin-left:auto}
+ #bRef{width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:12px}#bRef .rtx{display:none}#bRef .ric{display:block}
+ .head .back{font-size:14px;white-space:nowrap}
+ .dpr{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 6px;padding:2px}.dpr::-webkit-scrollbar{display:none}
+ .dpr button{flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+ .dpr button.on{background:var(--wine);border-color:var(--wine);color:#fff}
+ .dfe{margin:4px 0 6px}.dfe input{flex:1;min-width:0}
+ .dhe{text-align:center;padding:12px 0 8px}.dhe span{display:block;font-size:13px;color:var(--mute);font-weight:700}
+ .dhe b{display:block;font:700 40px/1.1 "Bricolage Grotesque",sans-serif;margin:4px 0}.dhe small{font-size:12.5px;font-weight:700}
+ .dup{color:var(--ok)}.ddn{color:var(--bad)}
+ .dcd{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px}
+ .dch{padding:10px 12px 6px}.dcv{height:130px}
+ .dls{padding:0 14px}.dli{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.dli:last-child{border:0}
+ .dic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--chip);color:var(--wine);flex:none}
+ .dic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ .dli .dt{flex:1;min-width:0}.dli .dt b{display:block;font-size:14.5px}.dli .dt small{color:var(--mute);font-size:12px}
+ .dvv{text-align:right}.dvv b{display:block;font:700 16px "Bricolage Grotesque",sans-serif}.dvv small{display:block;font-size:11.5px;font-weight:700}
+ .dmh{margin:16px 2px 8px;font-size:15px}
+ .dac{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+ .dac summary{list-style:none;display:flex;align-items:center;gap:8px;padding:13px 14px;cursor:pointer;font-weight:700;font-size:14.5px}.dac summary::-webkit-details-marker{display:none}
+ .dac summary span{flex:1;min-width:0}.dac summary em{font-style:normal;color:var(--mute);font-size:12px;font-weight:700;white-space:nowrap}
+ .dac summary i{font-style:normal;color:var(--mute);font-size:18px;transition:transform .2s}.dac[open] summary i{transform:rotate(90deg)}
+ .dab{padding:0 14px 14px}.dab .cv{height:230px}
+ .drw{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.drw:last-child{border:0}
+ .drw img,.drw .dph{width:40px;height:40px;border-radius:9px;object-fit:cover;background:var(--chip);flex:none;display:block}
+ .drw .dt{flex:1;min-width:0}.drw .dt b{display:block;font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.drw .dt small{color:var(--mute);font-size:11.5px}
+ .drw .dv{font-weight:700;font-size:13.5px;white-space:nowrap}.dw{color:var(--warn)}.db{color:var(--bad)}
+ .dab .tbc{gap:6px}.dab .tbc input[type=search]{flex:1 1 100%}.dab .tbc select{flex:1 1 40%;min-width:0;font-size:13px;padding:8px}
+}
 </style></head><body>
 <div class="shell hidden" id="app">
 <aside class="side" id="side" aria-label="Navegación principal"></aside>
 <main class="wide">
- <div class="head"><a class="back" href="almacenamiento.html">‹ Almacenamiento</a><div><h1>Dashboard</h1></div><div class="hact"><button class="btn g" id="bRef" type="button">Actualizar</button></div></div>
+ <div class="head"><a class="back" href="almacenamiento.html">‹ <span class="bkt">Almacenamiento</span></a><div><h1>Dashboard</h1></div><div class="hact"><button class="btn g" id="bRef" type="button" aria-label="Actualizar" title="Actualizar"><span class="rtx">Actualizar</span><svg class="ric" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button></div></div>
  <div id="dash"><div class="nod">Cargando datos…</div></div>
 </main></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="js/app.js?v=202612291300"></script>
-<script src="js/dashboard.js?v=202611181900"></script>
+<script src="js/app.js?v=202612291330"></script>
+<script src="js/dashboard.js?v=202612291330"></script>
 </body></html>
