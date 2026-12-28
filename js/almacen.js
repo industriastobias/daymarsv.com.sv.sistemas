@@ -280,6 +280,7 @@ function optHTML(){return `
   <div><label data-clab>Comisión (%)</label><input name="cval" type="number" min="0" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="entrega_pendiente"><div class="fg"><div><label>Envío</label>${INP("envio2")}</div><div><label>Comisión (%)</label><input name="cval2" type="number" min="0" max="100" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="cobro_pendiente"><div class="fg"><div class="full"><label>Monto abonado</label>${INP("abono")}</div></div></div>
+ <div class="vdd vvd hidden" data-dd="vd"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi></span><span class="vdx"><small>Venta de</small><b data-ddv></b></span><em aria-hidden="true">▾</em></button><div class="vpop" role="listbox" data-vdl></div></div>
  <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><button type="button" class="btn g sm" data-varios title="Cuando el cliente no está registrado">👥 Clientes varios</button><span data-clichip></span></div>
  <div class="calc" data-calc></div><div class="err2" data-err role="alert"></div>`}
 
@@ -305,8 +306,11 @@ function elegirCliente(){return new Promise(async res=>{
   if(error){m.q("#enE").textContent=error.message;return}
   const nc=Array.isArray(data)?data[0]:data;if(!nc||!nc.id){m.q("#enE").textContent="No se pudo guardar el cliente. Intenta de nuevo.";return}
   toast("Cliente guardado");fin({id:nc.id,nombre:nc.nombre||n,telefono:nc.telefono,correo:nc.correo});m.close()}})}
+let _equipo=null;
+async function equipoVend(){if(_equipo)return _equipo;try{const {data,error}=await DAY.db.rpc("equipo_vendedores");if(!error&&Array.isArray(data))_equipo=data}catch(e){}return _equipo||[]}
+const avVend=u=>{const p=nom(u.nombre||"?").split(/\s+/).filter(Boolean),ini=((p[0]||"?")[0]+(p[1]?p[1][0]:"")).toUpperCase();return u.avatar?`<span class="vdi vav"><img src="${esc(u.avatar)}" alt="" loading="lazy"></span>`:`<span class="vdi vav">${esc(ini)}</span>`};
 function optForm(root,getSub,onChange){
- const st={ty:"inmediata",pm:"Efectivo",who:"client",cli:null,pagos:[{m:"Efectivo",v:"",a:false},{m:"Tarjeta",v:"",a:true}]},q=s=>root.querySelector(s);
+ const st={ty:"inmediata",pm:"Efectivo",who:"client",cli:null,vd:null,pagos:[{m:"Efectivo",v:"",a:false},{m:"Tarjeta",v:"",a:true}]},q=s=>root.querySelector(s);
  const val=n=>{const v=q(`[name=${n}]`).value.trim(),x=v===""?0:Number(v);if(!isFinite(x)||x<0)throw new Error("Revisa los importes: deben ser números válidos y no negativos.");return x};
  function read(){
   const o={tipo:st.ty,metodo:st.pm,envio:0,comision_tipo:"percentage",comision_valor:0,quien_paga:"client",seguro:0,cliente:"",cliente_id:null,abonado:0};
@@ -314,6 +318,7 @@ function optForm(root,getSub,onChange){
   else if(st.ty==="entrega_pendiente"){o.envio=val("envio2");o.comision_valor=val("cval2")}
   else if(st.ty==="cobro_pendiente"){o.abonado=val("abono")}
   if(st.cli){o.cliente=st.cli.nombre;o.cliente_id=st.cli.id}
+  if(st.vd&&st.vd!==me.id)o.vendedor_id=st.vd;
   if(st.ty==="inmediata"&&st.pm==="Mixto"){o.metodo="Mixto";o.pagos=st.pagos.map(x=>({metodo:x.m,monto:r2(+x.v||0)}))}
   if(o.comision_tipo==="percentage"&&o.comision_valor>100)throw new Error("La comisión porcentual no puede superar el 100%.");
   return o}
@@ -367,7 +372,8 @@ function optForm(root,getSub,onChange){
  const ddPintar=()=>root.querySelectorAll(".vdd").forEach(d=>{const on=d.querySelector(".vpop .on");if(!on)return;d.querySelector("[data-ddv]").textContent=on.querySelector(".vdx b").textContent;d.querySelector("[data-ddi]").innerHTML=on.querySelector(".vdi").innerHTML});
  root.addEventListener("click",e=>{const t=e.target.closest("[data-ddt]");
   if(t){const d=t.closest(".vdd"),abre=!d.classList.contains("op");ddCerrar(d);d.classList.toggle("op",abre);t.setAttribute("aria-expanded",String(abre));return}
-  if(e.target.closest(".vpop [data-ty],.vpop [data-pm]")){ddPintar();ddCerrar(null);return}
+  const vd=e.target.closest(".vpop [data-vd]");if(vd){st.vd=vd.dataset.vd;root.querySelectorAll("[data-vd]").forEach(b=>b.classList.toggle("on",b===vd))}
+  if(e.target.closest(".vpop [data-ty],.vpop [data-pm],.vpop [data-vd]")){ddPintar();ddCerrar(null);return}
   if(!e.target.closest(".vdd"))ddCerrar(null)});
  root.addEventListener("keydown",e=>{if(e.key==="Escape"&&root.querySelector(".vdd.op")){e.stopPropagation();ddCerrar(null)}});
  const chip=()=>{const c=q("[data-clichip]"),B=q("[data-addcli]"),BV=q("[data-varios]");if(!c)return;B.classList.toggle("hidden",!!st.cli);if(BV)BV.classList.toggle("hidden",!!st.cli||st.ty==="cobro_pendiente");c.innerHTML=st.cli?`<span class="cchip">👤 ${esc(st.cli.nombre)}<button type="button" data-delcli aria-label="Quitar cliente">×</button></span>`+(st.cli.correo?`<label class="autof" style="display:block;font-size:13px;margin-top:6px"><input type="checkbox" data-autofac checked> Emitir factura y enviarla a <b>${esc(st.cli.correo)}</b></label>`:`<small style="display:block;margin-top:4px;color:var(--mut,#777)">Este cliente no tiene correo guardado: no se enviará factura.</small>`):"";cfgVis()};
@@ -375,6 +381,10 @@ function optForm(root,getSub,onChange){
   if(e.target.closest("[data-addcli]")){const c=await elegirCliente();if(c){st.cli=c;chip();calc()}}
   if(e.target.closest("[data-varios]")){const c=await clienteVarios();if(c){st.cli=c;chip();calc()}else toast("No se encontró «Clientes varios»")}});
  root.addEventListener("input",calc);root.addEventListener("change",calc);
+ /* «Venta de»: a quién se le cuenta la venta (migración 126) */
+ equipoVend().then(L=>{const box=q("[data-vdl]"),dd=q('[data-dd="vd"]');if(!box||!dd||L.length<2)return;st.vd=me.id;
+  box.innerHTML=L.map(u=>`<button type="button" data-vd="${u.id}"${u.id===me.id?' class="on"':""}>${avVend(u)}<span class="vdx"><b>${esc(nom(u.nombre||"Sin nombre"))}</b>${u.id===me.id?"<small>Tú</small>":""}</span></button>`).join("");
+  dd.classList.remove("hidden");ddPintar()});
  /* cliente elegido desde su ficha en Clientes («Vender») */
  try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}
  cfgVis();calc();return {read,check,calc,st,setCli:c=>{st.cli=c;chip();calc()},setTy:t=>{const b=root.querySelector(`[data-ty="${t}"]`);if(b)b.click()},facOff:()=>{const k=q("[data-autofac]");return !!(k&&!k.checked)},autoFac:()=>{const k=q("[data-autofac]");return !!(st.cli&&st.cli.correo&&k&&k.checked&&st.ty==="inmediata")?st.cli:null}}}
@@ -446,7 +456,10 @@ async function abrirTicket(v,nuevo){
 async function ticketUltima(){if(LS("dms_ticket")==="0")return;
  try{const {data}=await db.from("ventas").select(TK_SEL).eq("usuario_id",me.id).order("created_at",{ascending:false}).limit(1);if(data&&data[0])abrirTicket(data[0],true)}catch(e){}}
 /* registra la venta; con «Varios pagos» guarda también cuánto fue en cada forma (migración 106) */
-const regVenta=(items,o)=>o.metodo==="Mixto"?rpc("registrar_pedido_pagos",{p_items:items,p_opts:Object.assign({},o,{metodo:"Efectivo",pagos:undefined}),p_pagos:o.pagos}):rpc("registrar_pedido",{p_items:items,p_opts:o});
+const regVenta=async(items,o)=>{const vd=o.vendedor_id,oo=Object.assign({},o);delete oo.vendedor_id;
+ const id=await (oo.metodo==="Mixto"?rpc("registrar_pedido_pagos",{p_items:items,p_opts:Object.assign({},oo,{metodo:"Efectivo",pagos:undefined}),p_pagos:oo.pagos}):rpc("registrar_pedido",{p_items:items,p_opts:oo}));
+ if(id&&vd){try{await rpc("asignar_vendedor_venta",{p_venta:id,p_usuario:vd})}catch(e){toast("La venta se guardó, pero no se pudo pasar al vendedor elegido: "+(e.message||e))}}
+ return id};
 async function tras(o,t,lines){ /* refresco local tras una venta */
  (lines||[]).forEach(l=>{const p=S.byId.get(l.id);if(p){p.stock-=l.q;if(p.base)p.base.stock-=l.q}});
  filtrar(true);stats();toast(MSG(o,t));snd("ok");
