@@ -31,7 +31,8 @@ function pintar(){
  $("iWrap").classList.toggle("hidden",!I.length);
  $("iList").innerHTML=I.map(i=>`<div class="rw"><div class="th ph">✉</div><div class="ti"><b>${esc(i.email)}</b><small>${i.rol==="admin"?"Administrador":"Vendedor"}${i.nombre?" · "+esc(i.nombre):""} · invitado ${fdate(i.created_at)}</small></div><span class="bd or">Esperando registro</span>${ESP?`<button class="btn g sm" data-qi="${esc(i.email)}" style="color:var(--bad)">Quitar</button>`:""}</div>`).join("");
  /* el dueño primero, luego las cuentas activas y al final las desactivadas (cada grupo por fecha de alta) */
- const orden=[...U].sort((a,b)=>(esDueno(b)-esDueno(a))||((b.activo?1:0)-(a.activo?1:0)));
+ const rk=u=>esDueno(u)?0:otroPri(u)?1:u.rol==="admin"?2:3;/* arriba el dueño y los principales, luego administradores y vendedores */
+ const orden=[...U].sort((a,b)=>((b.activo?1:0)-(a.activo?1:0))||(rk(a)-rk(b)));
  const vis=orden.filter(u=>!FIL||(FIL==="off"?!u.activo:u.activo&&u.rol===FIL));
  $("uList").innerHTML=vis.length?vis.map(u=>{const pr=esDueno(u),ok=puede(u),yo=u.id===me.id;
   const bdg=!DUENO?"":pr?'<span class="bd ok">Dueño</span>':otroPri(u)?'<span class="bd ok">Principal</span>':"";
