@@ -80,6 +80,7 @@ async function cargarProductos(){
  let vs=[];try{vs=await fetchAll(()=>db.from("producto_variantes").select("*").order("orden").order("nombre"))}catch(e){}
  const VB={};vs.forEach(v=>(VB[v.producto_id]=VB[v.producto_id]||[]).push(v));
  const PVM={};try{const pr=await db.from("productos").select("id,preventa_llega").eq("preventa",true).eq("activo",true);(pr.data||[]).forEach(x=>PVM[x.id]=x)}catch(e){}
+ if(ADM&&UR)await UR.cargarMapa();
  const RP={},RV={};try{const rr=await db.rpc("reservas_pedidos_linea");(rr.data||[]).forEach(r=>{RP[r.producto_id]=(RP[r.producto_id]||0)+r.cant;if(r.variante_id)RV[r.variante_id]=r.cant})}catch(e){}
  S.prods=[];S.all=[];S.byId=new Map();rows.forEach(p=>{p.res=RP[p.id]||0;if(PVM[p.id]){p.preventa=true;p.preventa_llega=PVM[p.id].preventa_llega}p.cat=p.categorias?p.categorias.nombre:"";p.fin=fin(p);p.dia=p.fecha_compra||dkey(p.created_at);
   S.prods.push(p);S.byId.set(p.id,p);const L=VB[p.id];if(!L){S.all.push(p);return}
@@ -169,7 +170,7 @@ async function togTienda(p){const rid=p.real||p.id,nv=p.publicar_tienda===false;
  const {error}=await db.from("productos").update({publicar_tienda:nv}).eq("id",rid);
  if(error){toast(error.message.includes("publicar_tienda")?"Falta aplicar la migración 057 (se aplica sola desde GitHub).":error.message);return}
  [...S.all,...S.prods,...S.byId.values()].forEach(x=>{if((x.real||x.id)===rid)x.publicar_tienda=nv});filtrar(true);toast(nv?"Ahora se muestra en la tienda":"Oculto en la tienda")}
-function btns(p){return `<button class="btn sm" data-a="sell" data-id="${p.id}" title="Vender">Vender</button>`+(ADM?`<button class="btn g sm" data-a="price" data-id="${p.id}" title="Editar precio">Precio</button><button class="btn g sm" data-a="stock" data-id="${p.id}" title="Editar stock">Stock</button><button class="btn g sm tgt ${p.publicar_tienda===false?"shop-off":"shop-on"}" data-a="shop" data-id="${p.id}" title="Mostrar u ocultar este producto en la tienda en línea">${p.publicar_tienda===false?"Oculto":"Tienda"}</button>`:"")}
+function btns(p){return `<button class="btn sm" data-a="sell" data-id="${p.id}" title="Vender">Vender</button>`+(ADM?`<button class="btn g sm" data-a="price" data-id="${p.id}" title="Editar precio">Precio</button><button class="btn g sm" data-a="stock" data-id="${p.id}" title="Editar stock">Stock</button><button class="btn g sm tgt ${p.publicar_tienda===false?"shop-off":"shop-on"}" data-a="shop" data-id="${p.id}" title="Mostrar u ocultar este producto en la tienda en línea">${p.publicar_tienda===false?"Oculto":"Tienda"}</button>`+(UR?(u=>`<button class="btn g sm ubtn${u?" on":""}" data-a="urb" data-id="${p.id}" title="Publicar o quitar este producto de Urbby">Urbby${u?" ✓":""}</button>`)(UR.enUrbby(p.real||p.id)):""):"")}
 function pintarInv(){
  const q=$("fSearch").value.trim(),tot=Math.max(1,Math.ceil(S.filt.length/S.size));if(S.page>tot)S.page=tot;
  const a=(S.page-1)*S.size,items=S.filt.slice(a,a+S.size);
@@ -746,6 +747,7 @@ function cardPend(v){
   ${lineas(v)}${ent}${envChip(v)}<div class="am${t==="cobro_pendiente"?" amc":""}">${am}</div><div class="bt${pen?" pbt":""}">${bt}</div></div>`}
 
 /* ---------- Guías de envío con Boxful (migración 108, diseño «B · paso a paso») ---------- */
+const UR=ADM&&window.URBBY?window.URBBY({modal,espera,rpc,toast,esc,$$,db,nom,fdate,ftime,confirmar,navBadge,prods:()=>S.prods}):null;
 const BX=window.BOXFUL?window.BOXFUL({modal,espera,rpc,toast,esc,$$,db,nom,fdate,ftime}):null;
 const envChip=v=>{const e=S.env&&S.env[v.id];return e?`<button type="button" class="bxchip${+e.estado_codigo===5?" bxcx":""}" data-a="vguia" data-v="${v.id}" title="Ver guía">📦 ${esc(e.courier||"Boxful")} · ${e.datos&&e.datos.sin_numero?"sin número aún":esc(e.guia)}${e.entorno==="prueba"?" · prueba":""}<span>${esc(e.estado||"")}</span></button>`:""};
 async function guiaPend(v,a){
@@ -1078,8 +1080,8 @@ async function excel(){
   toast("Inventario exportado a Excel.")},"Generando Excel…")}
 
 /* ---------- navegación entre secciones ---------- */
-const ALLT=[["inv"],["pend"],["hoy"],["ven"],["fac"]];
-const TABS=SOLO?[]:[["inv","Inventario",IC.box],["hoy","Hoy",IC.cal],["ven","Ventas",IC.rec],["fac","Facturas",IC.fac]];
+const ALLT=[["inv"],["pend"],["hoy"],["ven"],["fac"],["urb"]];
+const TABS=SOLO?[]:[["inv","Inventario",IC.box],["hoy","Hoy",IC.cal],["ven","Ventas",IC.rec],["fac","Facturas",IC.fac]].concat(UR?[["urb","Urbby",'<path d="M6 4v9a6 6 0 0012 0V4"/><circle cx="9" cy="1.6" r=".4"/><circle cx="15" cy="1.6" r=".4"/>']]:[]);
 if(SOLO){["bnav","bScan","bPhoto","bUsb","bMulti","bFast","bEye"].forEach(i=>{const e=$(i);if(e)e.classList.add("hidden")});const t=document.querySelector(".head .tot");if(t)t.classList.add("hidden");const mo=document.querySelector(".head .more");if(mo)mo.classList.add("hidden")}
 $("bnav").innerHTML=TABS.map(t=>`<button type="button" data-p="${t[0]}">${ic(t[2])}<span>${t[1]}</span><span class="nb hidden">0</span></button>`).join("");
 /* Botones de la cabecera: solo íconos (el nombre queda como ayuda al mantener el dedo/ratón y para lectores de pantalla) */
@@ -1087,14 +1089,15 @@ $("bnav").innerHTML=TABS.map(t=>`<button type="button" data-p="${t[0]}">${ic(t[2
  B.forEach(([id,svg,t])=>{const e=$(id);if(!e)return;e.classList.add("icb");e.innerHTML=ic(svg)+`<span class="icl">${t}</span>`;e.setAttribute("aria-label",t);e.title=t})}
 async function tab(k){
  document.documentElement.removeAttribute("data-h");document.documentElement.setAttribute("data-tab",k);S.tab=k;
- if(!SOLO){const T={inv:["Almacenamiento",""],hoy:["Hoy","Ventas y movimientos del día"],ven:["Ventas","Historial de ventas del punto de venta"],fac:["Facturas","Emite y consulta tus facturas"]}[k];
+ if(!SOLO){const T={inv:["Almacenamiento",""],hoy:["Hoy","Ventas y movimientos del día"],ven:["Ventas","Historial de ventas del punto de venta"],fac:["Facturas","Emite y consulta tus facturas"],urb:["Urbby","Pedidos y productos en Urbby"]}[k];
   if(T){const h=document.querySelector(".head h1"),s=document.querySelector(".head h1+small");if(h)h.textContent=T[0];if(s)s.textContent=T[1];document.title="DAYMARSV – "+T[0]}}document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.p===k));
  ALLT.forEach(t=>$("p-"+t[0]).classList.toggle("hidden",t[0]!==k));
  {const sd=$("side");if(sd&&!SOLO){const hf=k==="fac"?"almacenamiento.html#fac":"almacenamiento.html";sd.querySelectorAll("nav a").forEach(l=>{const h=l.getAttribute("href");if(h==="almacenamiento.html"||h==="almacenamiento.html#fac")l.classList.toggle("on",h===hf)})}}
  if(k==="pend"){if(!S.pend.length)await cargarPend().catch(e=>toast(e.message));pintarPend()}
  if(k==="hoy")pintarHoy();
  if(k==="ven")pintarVentas();
- if(k==="fac")pintarFacturas()}
+ if(k==="fac")pintarFacturas();
+ if(k==="urb"&&UR)UR.pintar($("urbBox"))}
 
 /* ---------- documentos imprimibles (facturas y cierre de caja) ---------- */
 let CFG=null;
@@ -1743,7 +1746,7 @@ $("invList").addEventListener("click",e=>{
  if(e.target.closest(".mchk"))return;
  const a=e.target.closest("[data-a]"),row=e.target.closest("[data-id]");
  if(S.multi&&!a&&row&&!e.target.closest("button,a,input")){const pp=S.byId.get(row.dataset.id);if(pp&&pp.stock>=1){togSel(pp.id,pp.vars?true:!S.sel.has(pp.id));pintarInv()}return}const id=a?a.dataset.id:row&&row.dataset.id;const p=id&&S.byId.get(id);if(!p)return;
- if(a){if(a.dataset.a==="sell")abrirVenta(p);else if(a.dataset.a==="price")editarPrecio(p);else if(a.dataset.a==="stock")editarStock(p);else if(a.dataset.a==="shop")togTienda(p);return}
+ if(a){if(a.dataset.a==="sell")abrirVenta(p);else if(a.dataset.a==="price")editarPrecio(p);else if(a.dataset.a==="stock")editarStock(p);else if(a.dataset.a==="shop")togTienda(p);else if(a.dataset.a==="urb"&&UR)UR.tog(p).then(()=>filtrar(true)).catch(e=>toast(e.message));return}
  if(S.multi)return;detalle(p)});
 
 $("bnav").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b)tab(b.dataset.p)});
@@ -1803,7 +1806,7 @@ drawHist();
 await db.rpc("aplicar_programados");
 await espera(async()=>{await Promise.all([cargarProductos(),cargarPend()])},"Cargando inventario…");
 try{const c=JSON.parse(sessionStorage.getItem("dms_cart")||"[]"),ok=c.filter(([id,q])=>S.byId.has(id)&&q>0&&q<=S.byId.get(id).stock);if(ok.length){S.sel=new Map(ok);S.multi=true;$("bMulti").classList.add("on");$("bMulti").setAttribute("aria-pressed","true");toast("Recuperé tu venta múltiple en curso")}}catch(e){}
-{const h0=(location.hash||"").slice(1);if(!SOLO&&h0==="pend")location.replace("pendientes.html");else tab(SOLO?"pend":["hoy","ven","fac"].includes(h0)?h0:"inv")}filtrar();cargarCaja();
+{const h0=(location.hash||"").slice(1);if(!SOLO&&h0==="pend")location.replace("pendientes.html");else tab(SOLO?"pend":["hoy","ven","fac"].concat(UR?["urb"]:[]).includes(h0)?h0:"inv")}if(UR)UR.badge();filtrar();cargarCaja();
 try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.nombre&&!SOLO)setTimeout(()=>toast("Vendiendo a "+c.nombre+": toca «Vender» en el producto"),600)}catch(e){}
 await (async()=>{let pv=null;try{pv=JSON.parse(sessionStorage.getItem("dms_pedido_pv")||"null");sessionStorage.removeItem("dms_pedido_pv")}catch(e){}
  if(!pv||SOLO||!pv.items||!pv.items.length)return;
@@ -1819,7 +1822,7 @@ await (async()=>{let pv=null;try{pv=JSON.parse(sessionStorage.getItem("dms_pedid
  S.sel=sel;S.multi=true;$("bMulti").classList.add("on");$("bMulti").setAttribute("aria-pressed","true");S.pedidoPV={id:pv.id,cli,envio:pv.envio,metodo:pv.metodo,tipo:pv.tipo};
  if(aviso.length)toast("No se encontraron o están agotados: "+aviso.join(", "));
  setTimeout(abrirMulti,200)})();
-addEventListener("hashchange",()=>{const h=(location.hash||"").slice(1);if(!SOLO&&h==="pend"){location.replace("pendientes.html");return}if(!SOLO&&["inv","hoy","ven","fac"].includes(h))tab(h)});
+addEventListener("hashchange",()=>{const h=(location.hash||"").slice(1);if(!SOLO&&h==="pend"){location.replace("pendientes.html");return}if(!SOLO&&["inv","hoy","ven","fac"].concat(UR?["urb"]:[]).includes(h))tab(h)});
 /* precarga las librerías de PDF en segundo plano para que el primer ticket no tarde */
 setTimeout(()=>{lib("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js").catch(()=>{});setTimeout(()=>lib("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js").catch(()=>{}),1500)},2500);
 /* Abrir un producto concreto (desde la búsqueda global) */

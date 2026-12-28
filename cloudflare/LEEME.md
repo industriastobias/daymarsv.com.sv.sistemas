@@ -48,3 +48,31 @@ Cuando Boxful dé las credenciales de producción: cambia `BOXFUL_EMAIL` y `BOXF
 - Solo administradores activos del sistema pueden usarlo (el Worker lo revisa con Supabase en cada llamada).
 - Solo responde a la página del sistema (`ORIGENES`).
 - Al actualizar el código del Worker se conservan los secretos (`keep_bindings: secret_text`).
+
+---
+
+# Urbby (marketplace) · Worker «daymar-urbby»
+
+El Worker `daymar-urbby` (código en `cloudflare/worker-urbby.js`) conecta el sistema con Urbby.
+Ya está instalado en la cuenta `daymarsv`: `https://daymar-urbby.daymarsv.workers.dev` (con Cron cada minuto).
+Las claves de Urbby viven **solo** como secretos de este Worker: nunca en el chat, en el código ni en el navegador.
+
+## Lo que hace el dueño (una sola vez)
+1. En Urbby → **Integraciones** → **Nueva credencial**: ambiente **Sandbox** (prueba), los **5 permisos**. Copia el Client ID y el secreto.
+2. En Cloudflare → **Workers & Pages → daymar-urbby → Settings → Variables and Secrets → Add** (tipo **Secret**):
+   `URBBY_CLIENT_ID` = Client ID · `URBBY_SECRET` = secreto.
+3. En Urbby → **Nuevo webhook**: esa credencial, todos los eventos, URL `https://daymar-urbby.daymarsv.workers.dev/webhook`.
+   Guarda el secreto del webhook como Secret `URBBY_WEBHOOK_SECRET`.
+4. En el sistema: Punto de venta → **Urbby → Ajustes**: activar, elegir la categoría de Urbby y agregar productos.
+
+## Pasar a real
+Crear otra credencial de **Producción** + su webhook y cambiar los 3 secretos. Ojo: Sandbox **sí** escribe el catálogo y el stock reales; solo las compras de prueba (`SBX-…`) son de mentira.
+
+## Variables ya puestas
+`URBBY_URL` = `https://api.urbby.app/v1`, `SUPABASE_URL`, `SUPABASE_KEY` (clave pública), `ORIGENES`, y el secreto `URBBY_DB_CLAVE`
+(lo generó Cloudflare; la base solo guarda su sha256 en `urbby_config.clave_hash`). Si se cambia, hay que poner el sha256 nuevo con una migración.
+
+## Seguridad
+- Los avisos se aceptan solo con la firma HMAC-SHA256 correcta (`x-urbby-signature`).
+- Las rutas de la pantalla solo responden a administradores activos del sistema.
+- Al actualizar el código del Worker, conservar los secretos (`keep_bindings: secret_text`).
