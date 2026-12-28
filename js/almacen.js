@@ -170,6 +170,12 @@ async function togTienda(p){const rid=p.real||p.id,nv=p.publicar_tienda===false;
  const {error}=await db.from("productos").update({publicar_tienda:nv}).eq("id",rid);
  if(error){toast(error.message.includes("publicar_tienda")?"Falta aplicar la migración 057 (se aplica sola desde GitHub).":error.message);return}
  [...S.all,...S.prods,...S.byId.values()].forEach(x=>{if((x.real||x.id)===rid)x.publicar_tienda=nv});filtrar(true);toast(nv?"Ahora se muestra en la tienda":"Oculto en la tienda")}
+function chips(p){if(!ADM)return"";const t=p.publicar_tienda!==false,u=UR&&UR.enUrbby(p.real||p.id);return `<div class="pchp"><button class="chp ${t?"on":""}" data-a="shop" data-id="${p.id}" title="Mostrar u ocultar este producto en la tienda en línea"><i></i>Tienda</button>${UR?`<button class="chp u ${u?"on":""}" data-a="urb" data-id="${p.id}" title="Publicar o quitar este producto de Urbby">Ü Urbby</button>`:""}</div>`}
+function btnsCard(p){return `<button class="btn sm" data-a="sell" data-id="${p.id}" title="Vender">Vender</button>`+(ADM?`<button class="btn g sm amore" data-a="more" data-id="${p.id}" title="Más opciones" aria-label="Más opciones">⋯</button>`:"")}
+function menuCard(b,p){document.querySelectorAll(".cpop").forEach(x=>x._c?x._c():x.remove());const m=document.createElement("div");m.className="cpop";m.innerHTML=`<button data-m="price">Editar precio <span>›</span></button><button data-m="stock">Editar stock <span>›</span></button>`;document.body.appendChild(m);const r=b.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;let top=r.top-h-6;if(top<8)top=r.bottom+6;m.style.top=top+"px";m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+"px";
+ const cerrar=()=>{m.remove();removeEventListener("pointerdown",fuera,true);removeEventListener("scroll",cerrar,true)},fuera=e=>{if(!m.contains(e.target)&&e.target!==b)cerrar()};
+ m._c=cerrar;setTimeout(()=>{addEventListener("pointerdown",fuera,true);addEventListener("scroll",cerrar,true)});
+ m.addEventListener("click",e=>{const x=e.target.closest("[data-m]");if(!x)return;cerrar();x.dataset.m==="price"?editarPrecio(p):editarStock(p)})}
 function btns(p){return `<button class="btn sm" data-a="sell" data-id="${p.id}" title="Vender">Vender</button>`+(ADM?`<button class="btn g sm" data-a="price" data-id="${p.id}" title="Editar precio">Precio</button><button class="btn g sm" data-a="stock" data-id="${p.id}" title="Editar stock">Stock</button><button class="btn g sm tgt ${p.publicar_tienda===false?"shop-off":"shop-on"}" data-a="shop" data-id="${p.id}" title="Mostrar u ocultar este producto en la tienda en línea">${p.publicar_tienda===false?"Oculto":"Tienda"}</button>`+(UR?(u=>`<button class="btn g sm ubtn${u?" on":""}" data-a="urb" data-id="${p.id}" title="Publicar o quitar este producto de Urbby">Urbby${u?" ✓":""}</button>`)(UR.enUrbby(p.real||p.id)):""):"")}
 function pintarInv(){
  const q=$("fSearch").value.trim(),tot=Math.max(1,Math.ceil(S.filt.length/S.size));if(S.page>tot)S.page=tot;
@@ -184,10 +190,10 @@ function pintarInv(){
    <td>${$$(p.precio_venta)}</td><td>${p.descuento_pct>0?`<span class="dsc">${p.descuento_pct}%</span>`:"—"}</td><td><b>${$$(p.fin)}</b></td><td>${fdate(p.dia)}</td>
    <td class="${sIcon(p)}">${p.stock}${resTxt(p)?`<br>${resTxt(p)}`:""}</td><td>${esc(p.cat||"—")}</td><td><div class="ac">${btns(p)}</div></td></tr>`).join("")+`</tbody></table></div>`}
  else{
-  $("invList").innerHTML=`<div class="pg">`+items.map((p,i)=>`<div class="pc" data-id="${p.id}" id="card-${a+i+1}">${thumb(p,"ph")}
+  $("invList").innerHTML=`<div class="pg">`+items.map((p,i)=>`<div class="pc" data-id="${p.id}" id="card-${a+i+1}">${thumb(p,"ph")}${chips(p)}
    <div class="pb">${chk(p)}<b class="n">${hl(p.nombre,q)}</b>${cols(p)}
    <div class="mt"><small class="${sIcon(p)}">Stock: ${p.stock}</small>${resTxt(p)}</div>
-   <div class="pr">${$$(p.fin)}</div><div class="ac">${btns(p)}</div></div></div>`).join("")+`</div>`;
+   <div class="pr">${$$(p.fin)}</div><div class="ac acb">${btnsCard(p)}</div></div></div>`).join("")+`</div>`;
 }
  const pgH=tot>1?`<button class="btn g sm" data-pg="-1" ${S.page<=1?"disabled":""}>‹ Anterior</button><span>Página ${S.page} de ${tot}</span><button class="btn g sm" data-pg="1" ${S.page>=tot?"disabled":""}>Siguiente ›</button>`:"";$("pagerTop").innerHTML=pgH;
  $("pager").innerHTML=tot>1?`<button class="btn g sm" data-pg="-1" ${S.page<=1?"disabled":""}>‹ Anterior</button><span>Página ${S.page} de ${tot}</span><button class="btn g sm" data-pg="1" ${S.page>=tot?"disabled":""}>Siguiente ›</button>`:"";
@@ -1746,7 +1752,7 @@ $("invList").addEventListener("click",e=>{
  if(e.target.closest(".mchk"))return;
  const a=e.target.closest("[data-a]"),row=e.target.closest("[data-id]");
  if(S.multi&&!a&&row&&!e.target.closest("button,a,input")){const pp=S.byId.get(row.dataset.id);if(pp&&pp.stock>=1){togSel(pp.id,pp.vars?true:!S.sel.has(pp.id));pintarInv()}return}const id=a?a.dataset.id:row&&row.dataset.id;const p=id&&S.byId.get(id);if(!p)return;
- if(a){if(a.dataset.a==="sell")abrirVenta(p);else if(a.dataset.a==="price")editarPrecio(p);else if(a.dataset.a==="stock")editarStock(p);else if(a.dataset.a==="shop")togTienda(p);else if(a.dataset.a==="urb"&&UR)UR.tog(p).then(()=>filtrar(true)).catch(e=>toast(e.message));return}
+ if(a){if(a.dataset.a==="sell")abrirVenta(p);else if(a.dataset.a==="price")editarPrecio(p);else if(a.dataset.a==="stock")editarStock(p);else if(a.dataset.a==="shop")togTienda(p);else if(a.dataset.a==="more"){const o=document.querySelector(".cpop");if(o)o._c();else menuCard(a,p)}else if(a.dataset.a==="urb"&&UR)UR.tog(p).then(()=>filtrar(true)).catch(e=>toast(e.message));return}
  if(S.multi)return;detalle(p)});
 
 $("bnav").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b)tab(b.dataset.p)});

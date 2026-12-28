@@ -718,3 +718,17 @@ td .ac .ubtn{white-space:nowrap}
 .ubac{flex-wrap:wrap}
 @media (max-width:420px){.ubf [data-sync]{padding:6px 9px}.ubf [data-sync] .ubsl{display:none}}
 @media (min-width:800px){.ubl2{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}.ubpl{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}}
+/* Tarjetas «B · etiquetas sobre la foto + Vender y ⋯» */
+#invList .pc{position:relative}
+.pchp{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;z-index:1}
+.chp{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;min-height:0;height:26px;padding:0 9px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.93);color:#8a7880;font:800 11.5px/1 "DM Sans",sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08);white-space:nowrap}
+.chp i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.chp.on{color:#1f8a4c;border-color:#bfe3cc}
+.chp.u.on{background:#14205a;color:#ffd23f;border-color:#14205a}
+.pc .pb .ac.acb{display:flex;gap:8px}
+.pc .pb .ac.acb [data-a="sell"]{flex:1}
+.pc .pb .ac.acb .amore{order:2;flex:none;width:44px;padding:0;font-size:20px;letter-spacing:1px}
+.cpop{position:fixed;z-index:1000;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px;min-width:180px;display:flex;flex-direction:column;gap:2px}
+.cpop button{display:flex;justify-content:space-between;align-items:center;gap:14px;background:none;border:0;border-radius:8px;padding:10px 12px;font:700 14px "DM Sans",sans-serif;color:var(--ink,inherit);cursor:pointer;min-height:0;text-align:left}
+.cpop button:hover{background:var(--bg,#f5f2f3)}
+@media(max-width:420px){.chp{height:24px;padding:0 7px;font-size:10.5px;gap:4px}.pchp{top:6px;left:6px;gap:4px}}
