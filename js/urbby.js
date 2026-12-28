@@ -68,7 +68,7 @@ window.URBBY=function(H){
   let acc="";
   if(x.estado==="nuevo")acc=`<button class="btn g sm" data-c="cancelado" data-id="${x.id}">Cancelar</button><button class="btn sm" data-c="preparando" data-id="${x.id}">Preparar</button>`;
   else if(x.estado==="preparando")acc=`<button class="btn g sm" data-g="${x.id}">Guía</button><button class="btn sm" data-c="listo_recoleccion" data-id="${x.id}">Listo para recoger</button>`;
-  else if(x.estado==="listo_recoleccion")acc=`<button class="btn g sm" data-g="${x.id}">Guía</button><button class="btn sm" data-c="recogido" data-id="${x.id}">Ya lo recogieron</button>`;
+  else if(x.estado==="listo_recoleccion")acc=x.envio_estado?`<span class="ubesp">🚚 Espera al repartidor de Urbby</span>${x.prueba?`<button class="btn g sm" data-sim="${x.id}" title="Solo en prueba: simula que el repartidor pasó">🧪 Simular recolección</button>`:""}<button class="btn sm" data-g="${x.id}">Guía</button>`:`<button class="btn g sm" data-g="${x.id}">Guía</button><button class="btn sm" data-c="recogido" data-id="${x.id}">Ya lo recogieron</button>`;
   else if(x.estado==="recogido")acc=`<button class="btn g sm" data-g="${x.id}">Guía</button>`;
   return `<div class="card ubp" data-p="${x.id}">
    <div class="ubr"><div class="ubim">${its[0]?fotoIt(its[0]):""}${its.length>1?`<em>+${its.length-1}</em>`:""}</div>
@@ -184,6 +184,7 @@ window.URBBY=function(H){
   if((b=t.closest("[data-f]"))){S.filtro=b.dataset.f;vPedidos();return}
   if((b=t.closest("[data-c]"))){cambiar(b.dataset.id,b.dataset.c);return}
   if((b=t.closest("[data-g]"))){guia(b.dataset.g);return}
+  if((b=t.closest("[data-sim]"))){const id=b.dataset.sim;espera(()=>api("/pedido/"+id+"/simular","POST",{}),"Simulando la recolección…").then(()=>{toast("Listo: Urbby marcó el pedido como recogido (prueba).");pintar()}).catch(e=>toast(e.message));return}
   if(t.closest("[data-sync]")){const r=await espera(()=>api("/sincronizar","POST"),"Actualizando con Urbby…").catch(x=>{toast(x.message);return null});if(r){toast((r.pedidos?r.pedidos+" pedidos nuevos · ":"")+(r.enviados?r.enviados+" productos enviados":"Todo al día"));await pintar()}return}
   if(t.closest("[data-add]")){agregar();return}
   if(t.closest("[data-retry]")){await espera(()=>rpc("urbby_reintentar",{})).catch(x=>toast(x.message));toast("Se volverán a enviar en un minuto");await pintar();return}

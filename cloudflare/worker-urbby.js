@@ -18,6 +18,7 @@
      GET  /pedido/:id/guia         (admin) datos de la guía de Urbby
      GET  /pedido/:id/etiqueta     (admin) PDF de la guía del transportista
      POST /prueba                  (admin, solo credencial de prueba) {sku|externalId, quantity}
+     POST /pedido/:id/simular      (admin, solo prueba) simula que el transportista recogió
    Cada minuto (Cron) manda a Urbby los productos que cambiaron y, cada 10 min, revisa pedidos nuevos por si se perdió un aviso. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ESTADOS = ['preparando', 'listo_recoleccion', 'recogido', 'cancelado'];
@@ -203,6 +204,13 @@ export default {
           const o = await ub(env, 'PATCH', '/public/orders/' + id + '/status', { status: b.status });
           await db(env, 'evento', { event: 'order_sync', order: o });
           return json({ ok: true, estado: o.status }, 200, c);
+        }
+        if (sub === '/simular' && req.method === 'POST') {
+          if (modo(env) !== 'prueba') return json({ error: 'Solo funciona con la credencial de prueba.' }, 400, c);
+          await ub(env, 'POST', '/public/sandbox/orders/' + id + '/shipment-events', { status: 'picked_up' });
+          let o = null; try { o = await ub(env, 'GET', '/public/orders/' + id); } catch (e) {}
+          if (o) await db(env, 'evento', { event: 'order_sync', order: o });
+          return json({ ok: true, estado: o && o.status }, 200, c);
         }
         if (sub === '' && req.method === 'GET') {
           const o = await ub(env, 'GET', '/public/orders/' + id);

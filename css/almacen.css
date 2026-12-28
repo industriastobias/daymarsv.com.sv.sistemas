@@ -735,3 +735,4 @@ td .ac .ubtn{white-space:nowrap}
 .ptbl td:not(:last-child),.ptbl td:not(:last-child) b,.ptbl td:not(:last-child) .bd,.ptbl td:not(:last-child) span{color:var(--ink)!important}
 .ptbl td small,.ptbl td.m,.ptbl .m{color:var(--mute)!important}
 .ptbl.ptbl.ptbl td .bd.bd,.ptbl.ptbl.ptbl td .bd.bd *{color:var(--ink)!important}
+.ubesp{flex:1 1 100%;font-size:12.5px;font-weight:700;color:var(--mute)}
