@@ -151,12 +151,14 @@ window.BOXFUL=function(H){
   const aun=!!(e.datos&&e.datos.sin_numero)||(e.shipment_id&&e.guia===e.shipment_id);
   if(!aun)try{tr=await espera(()=>api("/rastreo/"+encodeURIComponent(e.guia)),"Consultando la guía…")}catch(x){}
   const s=tr&&tr.shipment;
-  if(s&&s.status!=null&&(String(s.status)!==String(e.estado_codigo))){const d=ESTADO[s.status]||((s.statusHistory||[]).slice(-1)[0]||{}).statusDescription||e.estado;e.estado=d;e.estado_codigo=+s.status;try{await rpc("envio_estado",{p_id:e.id,p_estado:d,p_codigo:+s.status})}catch(x){}}
+  /* una guía que el dueño marcó cancelada no vuelve a «Registrado» aunque Boxful aún la reporte así */
+  const bxDice=s&&s.status!=null&&+e.estado_codigo===5&&+s.status!==5?(ESTADO[s.status]||"otro estado"):"";
+  if(s&&s.status!=null&&!bxDice&&(String(s.status)!==String(e.estado_codigo))){const d=ESTADO[s.status]||((s.statusHistory||[]).slice(-1)[0]||{}).statusDescription||e.estado;e.estado=d;e.estado_codigo=+s.status;try{await rpc("envio_estado",{p_id:e.id,p_estado:d,p_codigo:+s.status})}catch(x){}}
   const hi=(s&&s.statusHistory||[]).map(h=>`<div class="bxh"><i></i><span>${esc(h.statusDescription||ESTADO[h.status]||"")}</span><small>${esc(fdate(h.date||h.createdAt))}</small></div>`).join("");
   const url=e.tracking_url||(s&&s.trackingUrl)||"";
   const puedeCan=!!ctx.admin&&!aun&&![4,5,9].includes(+e.estado_codigo);
   const mv=modal("Guía "+esc(e.guia),`<div class="bxok">${logoDe(e)?`<img class="bxl" src="${esc(logoDe(e))}" alt="" loading="lazy">`:""}<small>${esc(e.courier||"Boxful")}${e.entorno==="prueba"?" · PRUEBA (no es real)":""}</small><b class="bxgn">${esc(e.guia)}</b><span class="bd ${+e.estado_codigo===4?"ok":[5,6,7,8,9,10].includes(+e.estado_codigo)?"or":"bl2"}">${esc(e.estado||"Creado en sistema")}</span></div>${aun?`<p class="hint" style="text-align:center">Boxful todavía no le asigna número a esta guía. Vuelve a abrirla en un rato o búscala en el panel de Boxful.</p>`:""}
-   ${e.cod?`<p class="hint" style="text-align:center">Cobrar al entregar: <b>${$$(e.cod_monto)}</b></p>`:""}${ctx.extra||""}${hi?`<div class="bxsec">Seguimiento</div>${hi}`:""}
+   ${e.cod?`<p class="hint" style="text-align:center">Cobrar al entregar: <b>${$$(e.cod_monto)}</b></p>`:""}${bxDice?`<p class="hint" style="text-align:center">Boxful todavía la muestra como «${esc(bxDice)}». Si no se canceló en Boxful, revísala en app.goboxful.com.</p>`:""}${ctx.extra||""}${hi?`<div class="bxsec">Seguimiento</div>${hi}`:""}
    <div class="bxa">${e.label_url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(e.label_url)}">🖨 Etiqueta</a>`:""}${url?`<a class="btn g" target="_blank" rel="noopener" href="${esc(url)}">📍 Rastrear</a>`:""}<a class="btn g" target="_blank" rel="noopener" href="${esc(wa(ctx.tel||(e.datos&&e.datos.tel),msg(e.cliente_nombre,Object.assign({},e,{tracking_url:url}))))}">💬 WhatsApp</a></div>`,{foot:`${puedeCan?`<button class="btn g bxcan" type="button" id="bxCan">Cancelar guía</button>`:""}<button class="btn" data-x>Cerrar</button>`});mv.el.classList.add("bxm");
   if(puedeCan)mv.q("#bxCan").onclick=()=>cancelar(e,ctx,mv)}
  /* Boxful no tiene opción para cancelar guías desde otro sistema: se abre su panel para cancelarla ahí y luego se marca aquí */
