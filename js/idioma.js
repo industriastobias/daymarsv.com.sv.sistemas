@@ -75,7 +75,7 @@ const P=[
  [/^desde el (.+) · de (\$[\d.,]+)$/,m=>"since "+m[1]+" · of "+m[2]],
  [/^vence (.+) · de (\$[\d.,]+)$/,m=>"due "+m[1]+" · of "+m[2]],[/^sin vencimiento · de (\$[\d.,]+)$/,m=>"no due date · of "+m[1]],
  [/^Abono a la venta #(\d*)$/,m=>"Payment to sale #"+m[1]],
- [/^Venta #(\d+) · debe$/,m=>"Sale #"+m[1]+" · owes"],
+ [/^Venta #(\d+) · debe$/,m=>"Sale #"+m[1]+" · owes"],[/^Devolución #(\d+)( · .+)?$/,m=>"Return #"+m[1]+(m[2]||"")],[/^Cambio #(\d+)( · .+)?$/,m=>"Exchange #"+m[1]+(m[2]||"")],[/^de la venta #(\d+)$/,m=>"from sale #"+m[1]],
  [/^(.+) y (\d+) más$/,m=>m[1]+" and "+m[2]+" more"],
  [/^(\d{2}\/\d{2}\/\d{4})( · .+)$/,m=>m[1]+m[2].split(" · ").map(x=>!x?"":(D[x]||x.replace(/^debe /,"owes "))).join(" · ")],
  [/^Ver todo \((\d+)\)$/,m=>"See all ("+m[1]+")"],
