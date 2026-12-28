@@ -125,22 +125,24 @@ function porDia(R,fila){let html="",cur=null,grp=[];
  const cerrar=()=>{if(!grp.length)return;const net=grp.reduce((t,r)=>t+r.n,0);html+=`<div class="fdh"><span>${diaTxt(cur)}</span><b class="${net<0?"neg":"pos"}">${sgn(net)}</b></div><div class="fdg">${grp.map(fila).join("")}</div>`;grp=[]};
  R.forEach(r=>{if(r.dia!==cur){cerrar();cur=r.dia}grp.push(r)});cerrar();return html}
 const filaMv=(ti,sub,am,cls,attr,tag)=>`<div class="fmv"${attr||""}><span class="fic ${cls}">${cls==="pos"?"+":"−"}</span><span class="ftx"><b>${ti}</b><small>${sub}</small>${tag||""}</span><b class="fam ${cls}">${am}</b></div>`;
+function filasMv(f,q){const R=[];
+ S.M.forEach(m=>{const ent=m.tipo==="ingreso";const esV=ent&&/^venta/i.test(m.categoria||""),esP=!ent&&/salari|viátic|viatic/i.test(m.categoria||"");if(f==="in"&&(!ent||esV)||f==="ven"&&!esV||f==="out"&&(ent||esP)||f==="pers"&&!esP)return;if(q&&!norm((m.categoria||"")+" "+(m.descripcion||"")).includes(q))return;
+  R.push({k:"m",m,dia:String(m.fecha).slice(0,10),n:ent?+m.monto:-m.monto,ts:m.created_at?new Date(m.created_at).getTime():0})});
+ if(f==="all"||f==="ven")S.VD.forEach(v=>{if(q&&!norm("venta "+v.numero+" "+(v.cliente_nombre||"")+" "+(v.metodo_pago||"")).includes(q))return;const t=new Date(v.created_at);R.push({k:"v",v,dia:ymd(t),n:Math.round((+v.total-(+v.envio||0))*100)/100,ts:t.getTime()})});
+ /* Igual que Resumen (fin_ventas_mensuales): la venta cuenta sin el envío y las devoluciones restan o suman su diferencia (pedido del dueño 28 dic 2026: que cuadre con «Queda en caja») */
+ if(f==="all"||f==="ven")(S.DV||[]).forEach(d=>{if(q&&!norm("devolucion cambio "+d.numero+" "+(d.venta_numero||"")+" "+(d.cliente_nombre||"")).includes(q))return;R.push({k:"d",d,dia:String(d.fecha).slice(0,10),n:Math.round((+d.monto_nuevo-+d.monto_devuelto)*100)/100,ts:d.created_at?new Date(d.created_at).getTime():0})});
+ R.sort((a,b)=>a.dia===b.dia?b.ts-a.ts:(b.dia>a.dia?1:-1));
+ return R}
 function lista(){
- const q=norm($("mQ").value),R=[];
+ const q=norm($("mQ").value);
  $("mSg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===S.f));
  if(S.f==="abo"){const A=abonosPeriodo().map(x=>({...x,n:x.a.m})),tot=A.reduce((t,x)=>t+x.a.m,0),deben=(S.D||[]).filter(d=>!d.pag&&d.pend).reduce((t,d)=>t+d.debe,0);
   $("mL").innerHTML=`<div class="fsum"><div><span>Recibido</span><b class="pos">${$$(tot)}</b></div><div><span>Abonos</span><b>${A.length}</b></div><div><span>Todavía deben</span><b class="neg">${$$(deben)}</b></div></div>`+
   (A.length?porDia(A.slice(0,300),({d,a})=>filaMv(esc(DAY.nom?DAY.nom(d.quien):d.quien),`${esc(d.conc)} · ${esc(a.met||"")}`,"+"+$$(a.m),"pos",` data-dv="${d.key}"`,`<span class="ftag${a.queda>0?"":" ok"}">${d.cancel?"Apartado cancelado":a.queda>0?"Le queda "+$$(a.queda):"Pagó todo ✓"}</span>`)):`<div class="empty">No hay abonos en este periodo.</div>`);return}
- S.M.forEach(m=>{const ent=m.tipo==="ingreso";const esV=ent&&/^venta/i.test(m.categoria||""),esP=!ent&&/salari|viátic|viatic/i.test(m.categoria||"");if(S.f==="in"&&(!ent||esV)||S.f==="ven"&&!esV||S.f==="out"&&(ent||esP)||S.f==="pers"&&!esP)return;if(q&&!norm((m.categoria||"")+" "+(m.descripcion||"")).includes(q))return;
-  R.push({k:"m",m,dia:String(m.fecha).slice(0,10),n:ent?+m.monto:-m.monto,ts:m.created_at?new Date(m.created_at).getTime():0})});
- if(S.f==="all"||S.f==="ven")S.VD.forEach(v=>{if(q&&!norm("venta "+v.numero+" "+(v.cliente_nombre||"")+" "+(v.metodo_pago||"")).includes(q))return;const t=new Date(v.created_at);R.push({k:"v",v,dia:ymd(t),n:Math.round((+v.total-(+v.envio||0))*100)/100,ts:t.getTime()})});
- /* Igual que Resumen (fin_ventas_mensuales): la venta cuenta sin el envío y las devoluciones restan o suman su diferencia (pedido del dueño 28 dic 2026: que cuadre con «Queda en caja») */
- if(S.f==="all"||S.f==="ven")(S.DV||[]).forEach(d=>{if(q&&!norm("devolucion cambio "+d.numero+" "+(d.venta_numero||"")+" "+(d.cliente_nombre||"")).includes(q))return;R.push({k:"d",d,dia:String(d.fecha).slice(0,10),n:Math.round((+d.monto_nuevo-+d.monto_devuelto)*100)/100,ts:d.created_at?new Date(d.created_at).getTime():0})});
- R.sort((a,b)=>a.dia===b.dia?b.ts-a.ts:(b.dia>a.dia?1:-1));
- const ent=R.filter(r=>r.n>0).reduce((t,r)=>t+r.n,0),sal=R.filter(r=>r.n<0).reduce((t,r)=>t-r.n,0);
- /* «Queda en caja» = lo que entró menos lo que salió de las ventas (lo pagado a crédito no sale de la caja), igual que en Resumen (pedido del dueño 28 dic 2026) */
- const cred=R.filter(r=>r.k==="m"&&r.n<0&&r.m.origen==="propio").reduce((t,r)=>t-r.n,0),caja=ent-(sal-cred);
- $("mL").innerHTML=`<div class="fsum"><div><span>Entró</span><b class="pos">${$$(ent)}</b></div><div><span>Salió</span><b class="neg">${$$(sal)}</b>${cred>0.004?`<small>${$$(cred)} a crédito</small>`:""}</div><div><span>Queda en caja</span><b class="${caja<0?"neg":""}">${$n(caja)}</b></div></div>`+
+ const R=filasMv(S.f,q),cajaDe=X=>{const e=X.filter(r=>r.n>0).reduce((t,r)=>t+r.n,0),s=X.filter(r=>r.n<0).reduce((t,r)=>t-r.n,0),c=X.filter(r=>r.k==="m"&&r.n<0&&r.m.origen==="propio").reduce((t,r)=>t-r.n,0);return {e,s,c,caja:e-(s-c)}};
+ const {e:ent,s:sal,c:cred,caja}=cajaDe(R),filt=S.f!=="all"||!!q,cajaT=filt?cajaDe(filasMv("all","")).caja:caja;
+ /* «Queda en caja» = lo que entró menos lo que salió de las ventas (lo pagado a crédito no sale de la caja), igual que en Resumen. Con un filtro o búsqueda el tercer recuadro es «Neto de lo filtrado» y abajo la caja de verdad (pedido del dueño 28 dic 2026: en Ventas salía otra «Queda en caja») */
+ $("mL").innerHTML=`<div class="fsum"><div><span>Entró</span><b class="pos">${$$(ent)}</b></div><div><span>Salió</span><b class="neg">${$$(sal)}</b>${cred>0.004?`<small>${$$(cred)} a crédito</small>`:""}</div><div><span>${filt?"Neto de lo filtrado":"Queda en caja"}</span><b class="${caja<0?"neg":""}">${$n(caja)}</b>${filt?`<small>Queda en caja: ${$n(cajaT)}</small>`:""}</div></div>`+
  (R.length?porDia(R.slice(0,200),r=>{
   if(r.k==="v"){const v=r.v;return filaMv(`Venta #${v.numero}${v.cliente_nombre?" · "+esc(DAY.nom?DAY.nom(v.cliente_nombre):v.cliente_nombre):""}`,`${v.metodo_pago?esc(v.metodo_pago)+" · ":""}del sistema de ventas`,"+"+$$(r.n),"pos")}
   if(r.k==="d"){const d=r.d,po=r.n>0;return filaMv(`${d.tipo==="cambio"?"Cambio":"Devolución"} #${d.numero}${d.cliente_nombre?" · "+esc(DAY.nom?DAY.nom(d.cliente_nombre):d.cliente_nombre):""}`,d.venta_numero?`de la venta #${d.venta_numero}`:"devolución",(po?"+":"−")+$$(Math.abs(r.n)),po?"pos":"neg")}
