@@ -76,8 +76,11 @@ async function editar(){
  lista();
  /* la meta de la tienda suma sola las metas de cada persona (si la de la tienda es menor) */
  const sumar=()=>{const T=m.q('#mfL input[data-u="tienda"]');if(!T)return;let t=0;m.el.querySelectorAll('#mfL input[data-u]:not([data-u="tienda"])').forEach(i=>t+=Math.max(0,+i.value||0));t=Math.round(t*100)/100;
-  m.q("#mfSu").textContent=t>0?"Suma del equipo: "+$$(t):"";if(t>0&&(+T.value||0)<t)T.value=String(t)};
- m.q("#mfL").addEventListener("input",e=>{if(e.target.dataset.u!=="tienda")sumar()});
+  m.q("#mfSu").textContent=t>0?"Suma del equipo: "+$$(t):"";
+  /* sigue la suma (sube y baja) mientras no escribas a mano en la tienda; si escribes una meta mayor, se respeta */
+  if(t>0&&(!mano[P]||(+T.value||0)<t))T.value=String(t)};
+ const mano={};
+ m.q("#mfL").addEventListener("input",e=>{if(e.target.dataset.u==="tienda")mano[P]=true;else sumar()});
  m.q("#mfL").addEventListener("change",e=>{if(e.target.dataset.u==="tienda")sumar()});
  sumar();
  m.q("#mfP").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;leer();P=b.dataset.p;lista();sumar()};
