@@ -12,7 +12,7 @@ Léelo completo antes de cambiar algo. Última actualización: 26 de diciembre d
 ## 2. Cómo está hecho
 - Páginas HTML estáticas + JavaScript sin framework (`*.html`, `js/*.js`, `css/*.css`).
 - Base de datos y usuarios: **Supabase** (RLS + funciones RPC). La conexión está en `js/app.js` (`CFG`).
-- **Migraciones**: `migraciones/NNN_nombre.sql`, numeradas en orden (la última es la 120). Un GitHub Action (`.github/workflows/migraciones.yml`) las aplica solas al hacer push. Revisa que el Action termine bien (`gh run list -R industriastobias/daymarsv.com.sv.sistemas -L 2`).
+- **Migraciones**: `migraciones/NNN_nombre.sql`, numeradas en orden (la última es la 121). Un GitHub Action (`.github/workflows/migraciones.yml`) las aplica solas al hacer push. Revisa que el Action termine bien (`gh run list -R industriastobias/daymarsv.com.sv.sistemas -L 2`).
 - **Cloudflare Workers** (carpeta `cloudflare/`): `worker-push.js` (notificaciones push, "daymar-push"), `worker-fotos.js` (fotos en R2, "daymar-fotos") y `worker-envios.js` (guías de Boxful, "daymar-envios") y `worker-urbby.js` (marketplace Urbby, "daymar-urbby").
 - Correos automáticos (facturas, anulaciones, recordatorios, promociones): se envían desde la base de datos con plantillas HTML en las migraciones; todos llevan al pie los íconos de redes (Instagram, TikTok, WhatsApp).
 - `js/app.js` = funciones comunes (sesión, menú `GRUPOS`, íconos `ICON`, ventanas `DAY.ask/say/input`, permisos). `js/comun.js` y `js/almacen.js` = lógica grande de ventas/inventario/facturas.
