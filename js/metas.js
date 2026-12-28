@@ -33,7 +33,7 @@ const quedan=()=>{if(!DATA||PER==="dia")return "";const d=Math.ceil((new Date(DA
 function pintar(){
  $("mP").querySelectorAll("[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===PER));
  const t=DATA.tienda||{},tm=+t.meta||0,tv=+t.vendido||0,tp=pc(tv,tm);
- const tienda=`<div class="mcd"><div class="mlb">${TT[PER]} · Tienda</div>${t.auto?`<div class="mau">Automática · según la meta del mes</div>`:""}<div class="mtp"><b>${$$(tv)}</b>${tp!==null?`<b>${tp}%</b>`:""}</div>${tm?`<div class="mbr big"><i style="width:${Math.min(100,tp)}%"></i></div><div class="mft mlb"><span>de ${$$(tm)}</span><span>${tv>=tm?"¡Meta cumplida! 🎉":"faltan "+$$(tm-tv)}${quedan()}</span></div>`:`<div class="mlb">Sin meta definida${ESP?" · toca «Poner metas»":""}</div>`}</div>`;
+ const tienda=`<div class="mcd"><div class="mlb">${TT[PER]} · Tienda</div>${t.auto?`<div class="mau">Automática · según la meta del mes</div>`:""}${t.suma?`<div class="mau">Suma de las metas del equipo</div>`:""}<div class="mtp"><b>${$$(tv)}</b>${tp!==null?`<b>${tp}%</b>`:""}</div>${tm?`<div class="mbr big"><i style="width:${Math.min(100,tp)}%"></i></div><div class="mft mlb"><span>de ${$$(tm)}</span><span>${tv>=tm?"¡Meta cumplida! 🎉":"faltan "+$$(tm-tv)}${quedan()}</span></div>`:`<div class="mlb">Sin meta definida${ESP?" · toca «Poner metas»":""}</div>`}</div>`;
  const E=(DATA.equipo||[]).map(u=>({...u,m:+u.meta||0,v:+u.vendido||0})).map(u=>({...u,p:pc(u.v,u.m)}));
  E.sort((a,b)=>((b.p??-1)-(a.p??-1))||(b.v-a.v));
  const con=E.filter(u=>u.m>0),sin=E.filter(u=>!u.m&&u.v>0);
