@@ -170,7 +170,7 @@ async function togTienda(p){const rid=p.real||p.id,nv=p.publicar_tienda===false;
  const {error}=await db.from("productos").update({publicar_tienda:nv}).eq("id",rid);
  if(error){toast(error.message.includes("publicar_tienda")?"Falta aplicar la migración 057 (se aplica sola desde GitHub).":error.message);return}
  [...S.all,...S.prods,...S.byId.values()].forEach(x=>{if((x.real||x.id)===rid)x.publicar_tienda=nv});filtrar(true);toast(nv?"Ahora se muestra en la tienda":"Oculto en la tienda")}
-function chips(p){if(!ADM)return"";const t=p.publicar_tienda!==false,u=UR&&UR.enUrbby(p.real||p.id);return `<div class="pchp"><button class="chp ${t?"on":""}" data-a="shop" data-id="${p.id}" title="Mostrar u ocultar este producto en la tienda en línea"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 8V7a5 5 0 0 1 10 0v1h2.2a1 1 0 0 1 1 .9l1 11A2 2 0 0 1 19.2 22H4.8a2 2 0 0 1-2-2.1l1-11a1 1 0 0 1 1-.9zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>Tienda</button>${UR?`<button class="chp u ${u?"on":""}" data-a="urb" data-id="${p.id}" title="Publicar o quitar este producto de Urbby">Ü Urbby</button>`:""}</div>`}
+function chips(p){if(!ADM)return"";const t=p.publicar_tienda!==false,u=UR&&UR.enUrbby(p.real||p.id);return `<div class="pchp"><button class="chp ${t?"on":""}" data-a="shop" data-id="${p.id}" title="${t?"En la tienda en línea · tocar para ocultar":"Oculto en la tienda · tocar para mostrar"}" aria-label="Tienda"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 8V7a5 5 0 0 1 10 0v1h2.2a1 1 0 0 1 1 .9l1 11A2 2 0 0 1 19.2 22H4.8a2 2 0 0 1-2-2.1l1-11a1 1 0 0 1 1-.9zm2 0h6V7a3 3 0 0 0-6 0z"/></svg></button>${UR?`<button class="chp u ${u?"on":""}" data-a="urb" data-id="${p.id}" title="${u?"Publicado en Urbby · tocar para quitar":"No está en Urbby · tocar para publicar"}" aria-label="Urbby">Ü</button>`:""}</div>`}
 function btnsCard(p){return `<button class="btn sm" data-a="sell" data-id="${p.id}" title="Vender">Vender</button>`+(ADM?`<button class="btn g sm aic" data-a="price" data-id="${p.id}" title="Editar precio" aria-label="Editar precio"><b>$</b></button><button class="btn g sm aic" data-a="stock" data-id="${p.id}" title="Editar stock" aria-label="Editar stock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></button>`:"")}
 function btns(p){return `<button class="btn sm" data-a="sell" data-id="${p.id}" title="Vender">Vender</button>`+(ADM?`<button class="btn g sm" data-a="price" data-id="${p.id}" title="Editar precio">Precio</button><button class="btn g sm" data-a="stock" data-id="${p.id}" title="Editar stock">Stock</button><button class="btn g sm tgt ${p.publicar_tienda===false?"shop-off":"shop-on"}" data-a="shop" data-id="${p.id}" title="Mostrar u ocultar este producto en la tienda en línea">${p.publicar_tienda===false?"Oculto":"Tienda"}</button>`+(UR?(u=>`<button class="btn g sm ubtn${u?" on":""}" data-a="urb" data-id="${p.id}" title="Publicar o quitar este producto de Urbby">Urbby${u?" ✓":""}</button>`)(UR.enUrbby(p.real||p.id)):""):"")}
 function pintarInv(){
@@ -186,10 +186,10 @@ function pintarInv(){
    <td>${$$(p.precio_venta)}</td><td>${p.descuento_pct>0?`<span class="dsc">${p.descuento_pct}%</span>`:"—"}</td><td><b>${$$(p.fin)}</b></td><td>${fdate(p.dia)}</td>
    <td class="${sIcon(p)}">${p.stock}${resTxt(p)?`<br>${resTxt(p)}`:""}</td><td>${esc(p.cat||"—")}</td><td><div class="ac">${btns(p)}</div></td></tr>`).join("")+`</tbody></table></div>`}
  else{
-  $("invList").innerHTML=`<div class="pg">`+items.map((p,i)=>`<div class="pc" data-id="${p.id}" id="card-${a+i+1}">${thumb(p,"ph")}${chips(p)}
+  $("invList").innerHTML=`<div class="pg">`+items.map((p,i)=>`<div class="pc" data-id="${p.id}" id="card-${a+i+1}">${thumb(p,"ph")}
    <div class="pb">${chk(p)}<b class="n">${hl(p.nombre,q)}</b>${cols(p)}
    <div class="mt"><small class="${sIcon(p)}">Stock: ${p.stock}</small>${resTxt(p)}</div>
-   <div class="pr">${$$(p.fin)}</div><div class="ac acb">${btnsCard(p)}</div></div></div>`).join("")+`</div>`;
+   <div class="prl"><div class="pr">${$$(p.fin)}</div>${chips(p)}</div><div class="ac acb">${btnsCard(p)}</div></div></div>`).join("")+`</div>`;
 }
  const pgH=tot>1?`<button class="btn g sm" data-pg="-1" ${S.page<=1?"disabled":""}>‹ Anterior</button><span>Página ${S.page} de ${tot}</span><button class="btn g sm" data-pg="1" ${S.page>=tot?"disabled":""}>Siguiente ›</button>`:"";$("pagerTop").innerHTML=pgH;
  $("pager").innerHTML=tot>1?`<button class="btn g sm" data-pg="-1" ${S.page<=1?"disabled":""}>‹ Anterior</button><span>Página ${S.page} de ${tot}</span><button class="btn g sm" data-pg="1" ${S.page>=tot?"disabled":""}>Siguiente ›</button>`:"";
@@ -1093,7 +1093,7 @@ async function tab(k){
  document.documentElement.removeAttribute("data-h");document.documentElement.setAttribute("data-tab",k);S.tab=k;
  if(!SOLO){const T={inv:["Almacenamiento",""],hoy:["Hoy","Ventas y movimientos del día"],ven:["Ventas","Historial de ventas del punto de venta"],fac:["Facturas","Emite y consulta tus facturas"],urb:["Urbby","Pedidos y productos en Urbby"]}[k];
   if(T){const h=document.querySelector(".head h1"),s=document.querySelector(".head h1+small");if(h)h.textContent=T[0];if(s)s.textContent=T[1];document.title="DAYMARSV – "+T[0]}}document.querySelectorAll("#bnav button").forEach(b=>b.classList.toggle("on",b.dataset.p===k));
- ALLT.forEach(t=>$("p-"+t[0]).classList.toggle("hidden",t[0]!==k));
+ ALLT.forEach(t=>{const e=$("p-"+t[0]);if(e)e.classList.toggle("hidden",t[0]!==k)});
  {const sd=$("side");if(sd&&!SOLO){const hf=k==="fac"?"almacenamiento.html#fac":"almacenamiento.html";sd.querySelectorAll("nav a").forEach(l=>{const h=l.getAttribute("href");if(h==="almacenamiento.html"||h==="almacenamiento.html#fac")l.classList.toggle("on",h===hf)})}}
  if(k==="pend"){if(!S.pend.length)await cargarPend().catch(e=>toast(e.message));pintarPend()}
  if(k==="hoy")pintarHoy();

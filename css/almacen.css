@@ -719,15 +719,19 @@ td .ac .ubtn{white-space:nowrap}
 @media (max-width:420px){.ubf [data-sync]{padding:6px 9px}.ubf [data-sync] .ubsl{display:none}}
 @media (min-width:800px){.ubl2{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}.ubpl{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}}
 /* Tarjetas «B · etiquetas sobre la foto + Vender y ⋯» */
-#invList .pc{position:relative}
-.pchp{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;z-index:1}
-.chp{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;min-height:0;height:26px;padding:0 9px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.93);color:#8a7880;font:800 11.5px/1 "DM Sans",sans-serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08);white-space:nowrap}
-.chp i{width:7px;height:7px;border-radius:50%;background:currentColor}
-.chp svg{width:13px;height:13px;flex:none;opacity:.75}
-.chp.on{background:#6B2D3E;color:#fff;border-color:#6B2D3E}.chp.on svg{color:#F5C542;opacity:1}
+.pc .prl{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pchp{display:flex;gap:5px;flex:none}
+.chp{display:grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:#9a8a90;font:900 13px/1 "DM Sans",sans-serif;cursor:pointer}
+.chp svg{width:13px;height:13px}
+.chp.on{background:#6B2D3E;color:#F5C542;border-color:#6B2D3E}
 .chp.u.on{background:#14205a;color:#ffd23f;border-color:#14205a}
+:root[data-theme="dark"] .chp.u.on{border-color:#3a4a9a}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .chp.u.on{border-color:#3a4a9a}}
 .pc .pb .ac.acb{display:flex;gap:8px}
 .pc .pb .ac.acb [data-a="sell"]{flex:1}
 .pc .pb .ac.acb{gap:6px}.pc .pb .ac.acb [data-a="sell"]{padding:8px 4px}
 .pc .pb .ac.acb .aic{order:2;flex:none;width:36px;padding:0}.pc .pb .ac.acb [data-a="stock"]{order:3}.pc .pb .ac.acb .aic b{font-size:18px;font-weight:800}.pc .pb .ac.acb .aic svg{width:19px;height:19px}
-@media(max-width:420px){.chp{height:24px;padding:0 7px;font-size:10.5px;gap:4px}.pchp{top:6px;left:6px;gap:4px}}
+/* Pendientes tipo Excel sin letras de colores (pedido del dueño, 28 dic 2026): montos, pago y estado en el color normal */
+.ptbl td:not(:last-child),.ptbl td:not(:last-child) b,.ptbl td:not(:last-child) .bd,.ptbl td:not(:last-child) span{color:var(--ink)!important}
+.ptbl td small,.ptbl td.m,.ptbl .m{color:var(--mute)!important}
+.ptbl.ptbl.ptbl td .bd.bd,.ptbl.ptbl.ptbl td .bd.bd *{color:var(--ink)!important}
