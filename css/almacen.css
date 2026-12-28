@@ -728,8 +728,6 @@ td .ac .ubtn{white-space:nowrap}
 .chp.u.on{background:#14205a;color:#ffd23f;border-color:#14205a}
 .pc .pb .ac.acb{display:flex;gap:8px}
 .pc .pb .ac.acb [data-a="sell"]{flex:1}
-.pc .pb .ac.acb .amore{order:2;flex:none;width:44px;padding:0;font-size:20px;letter-spacing:1px}
-.cpop{position:fixed;z-index:1000;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);padding:6px;min-width:180px;display:flex;flex-direction:column;gap:2px}
-.cpop button{display:flex;justify-content:space-between;align-items:center;gap:14px;background:none;border:0;border-radius:8px;padding:10px 12px;font:700 14px "DM Sans",sans-serif;color:var(--ink,inherit);cursor:pointer;min-height:0;text-align:left}
-.cpop button:hover{background:var(--bg,#f5f2f3)}
+.pc .pb .ac.acb{gap:6px}.pc .pb .ac.acb [data-a="sell"]{padding:8px 4px}
+.pc .pb .ac.acb .aic{order:2;flex:none;width:36px;padding:0}.pc .pb .ac.acb [data-a="stock"]{order:3}.pc .pb .ac.acb .aic b{font-size:18px;font-weight:800}.pc .pb .ac.acb .aic svg{width:19px;height:19px}
 @media(max-width:420px){.chp{height:24px;padding:0 7px;font-size:10.5px;gap:4px}.pchp{top:6px;left:6px;gap:4px}}
