@@ -42,7 +42,7 @@ function pintar(){
  const rank=con.length?`<div class="mcd mrk"><div class="mlb">Ranking del equipo · por % de su meta</div>${con.map(fila).join("")}</div>`:`<div class="mcd mvac">${vacio}</div>`;
  const otros=sin.length?`<div class="mcd mrk"><div class="mlb">Vendieron sin meta</div>${sin.map(u=>`<div class="mrw">${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b></div><span class="mpc">${$$(u.v)}</span></div>`).join("")}</div>`:"";
  const bot=ESP?`<button class="mbt" id="mEd" type="button">✏️ Poner metas</button>`:`<p class="msm">Solo el dueño o un principal pone las metas.</p>`;
- const nota=PER==="dia"?`<p class="msm mnt">Si alguien no tiene meta del día pero sí del mes, su meta de hoy se calcula sola: lo que le falta del mes ÷ los días que quedan.</p>`:"";
+ const nota=PER!=="mes"?`<p class="msm mnt">Si alguien no tiene meta ${PER==="dia"?"del día":"de la semana"} pero sí del mes, se calcula sola: lo que le falta del mes repartido en los días que quedan.</p>`:"";
  $("mL").innerHTML=`<div class="mc1">${tienda}${bot}${nota}</div><div class="mc2"><h3 class="mh4">Equipo</h3>${rank}${otros}</div>`;
  if($("mEd"))$("mEd").onclick=editar}
 
