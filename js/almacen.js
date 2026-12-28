@@ -280,7 +280,7 @@ function optHTML(){return `
   <div><label data-clab>Comisión (%)</label><input name="cval" type="number" min="0" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="entrega_pendiente"><div class="fg"><div><label>Envío</label>${INP("envio2")}</div><div><label>Comisión (%)</label><input name="cval2" type="number" min="0" max="100" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="cobro_pendiente"><div class="fg"><div class="full"><label>Monto abonado</label>${INP("abono")}</div></div></div>
- <div class="vdd vvd hidden" data-dd="vd"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi></span><span class="vdx"><small>Venta de</small><b data-ddv></b></span><em aria-hidden="true">▾</em></button><div class="vpop" role="listbox" data-vdl></div></div>
+ <div class="vdd vvd hidden" data-dd="vd"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdx"><small>Venta de</small><b data-ddv></b></span><em aria-hidden="true">▾</em></button><div class="vpop" role="listbox" data-vdl></div></div>
  <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><button type="button" class="btn g sm" data-varios title="Cuando el cliente no está registrado">👥 Clientes varios</button><span data-clichip></span></div>
  <div class="calc" data-calc></div><div class="err2" data-err role="alert"></div>`}
 
@@ -308,7 +308,6 @@ function elegirCliente(){return new Promise(async res=>{
   toast("Cliente guardado");fin({id:nc.id,nombre:nc.nombre||n,telefono:nc.telefono,correo:nc.correo});m.close()}})}
 let _equipo=null;
 async function equipoVend(){if(_equipo)return _equipo;try{const {data,error}=await DAY.db.rpc("equipo_vendedores");if(!error&&Array.isArray(data))_equipo=data}catch(e){}return _equipo||[]}
-const avVend=u=>{const p=nom(u.nombre||"?").split(/\s+/).filter(Boolean),ini=((p[0]||"?")[0]+(p[1]?p[1][0]:"")).toUpperCase();return u.avatar?`<span class="vdi vav"><img src="${esc(u.avatar)}" alt="" loading="lazy"></span>`:`<span class="vdi vav">${esc(ini)}</span>`};
 function optForm(root,getSub,onChange){
  const st={ty:"inmediata",pm:"Efectivo",who:"client",cli:null,vd:null,pagos:[{m:"Efectivo",v:"",a:false},{m:"Tarjeta",v:"",a:true}]},q=s=>root.querySelector(s);
  const val=n=>{const v=q(`[name=${n}]`).value.trim(),x=v===""?0:Number(v);if(!isFinite(x)||x<0)throw new Error("Revisa los importes: deben ser números válidos y no negativos.");return x};
@@ -369,7 +368,7 @@ function optForm(root,getSub,onChange){
   if(wh){st.who=wh.dataset.who;wh.parentNode.querySelectorAll("[data-who]").forEach(b=>b.classList.toggle("on",b===wh));calc()}});
  /* menús desplegables «Tipo de venta» y «Pago» */
  const ddCerrar=x=>root.querySelectorAll(".vdd.op").forEach(d=>{if(d!==x){d.classList.remove("op");d.querySelector("[data-ddt]").setAttribute("aria-expanded","false")}});
- const ddPintar=()=>root.querySelectorAll(".vdd").forEach(d=>{const on=d.querySelector(".vpop .on");if(!on)return;d.querySelector("[data-ddv]").textContent=on.querySelector(".vdx b").textContent;d.querySelector("[data-ddi]").innerHTML=on.querySelector(".vdi").innerHTML});
+ const ddPintar=()=>root.querySelectorAll(".vdd").forEach(d=>{const on=d.querySelector(".vpop .on");if(!on)return;d.querySelector("[data-ddv]").textContent=on.querySelector(".vdx b").textContent;const di=d.querySelector("[data-ddi]"),oi=on.querySelector(".vdi");if(di&&oi)di.innerHTML=oi.innerHTML});
  root.addEventListener("click",e=>{const t=e.target.closest("[data-ddt]");
   if(t){const d=t.closest(".vdd"),abre=!d.classList.contains("op");ddCerrar(d);d.classList.toggle("op",abre);t.setAttribute("aria-expanded",String(abre));return}
   const vd=e.target.closest(".vpop [data-vd]");if(vd){st.vd=vd.dataset.vd;root.querySelectorAll("[data-vd]").forEach(b=>b.classList.toggle("on",b===vd))}
@@ -383,7 +382,7 @@ function optForm(root,getSub,onChange){
  root.addEventListener("input",calc);root.addEventListener("change",calc);
  /* «Venta de»: a quién se le cuenta la venta (migración 126) */
  equipoVend().then(L=>{const box=q("[data-vdl]"),dd=q('[data-dd="vd"]');if(!box||!dd||L.length<2)return;st.vd=me.id;
-  box.innerHTML=L.map(u=>`<button type="button" data-vd="${u.id}"${u.id===me.id?' class="on"':""}>${avVend(u)}<span class="vdx"><b>${esc(nom(u.nombre||"Sin nombre"))}</b>${u.id===me.id?"<small>Tú</small>":""}</span></button>`).join("");
+  box.innerHTML=L.map(u=>`<button type="button" data-vd="${u.id}"${u.id===me.id?' class="on"':""}><span class="vdx"><b>${esc(nom(u.nombre||"Sin nombre"))}</b>${u.id===me.id?"<small>Tú</small>":""}</span></button>`).join("");
   dd.classList.remove("hidden");ddPintar()});
  /* cliente elegido desde su ficha en Clientes («Vender») */
  try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}
@@ -1106,7 +1105,7 @@ async function excel(){
 
 /* ---------- navegación entre secciones ---------- */
 const ALLT=[["inv"],["pend"],["hoy"],["ven"],["fac"],["urb"]];
-const TABS=SOLO?[]:[["inv","Inventario",IC.box],["hoy","Hoy",IC.cal],["ven","Ventas",IC.rec],["fac","Facturas",IC.fac]].concat(UR?[["urb","Urbby",'<path d="M6 4v9a6 6 0 0012 0V4"/><circle cx="9" cy="1.6" r=".4"/><circle cx="15" cy="1.6" r=".4"/>']]:[]);
+const TABS=SOLO?[]:[["inv","Almacenamiento",IC.box],["hoy","Hoy",IC.cal],["ven","Ventas",IC.rec],["fac","Facturas",IC.fac]].concat(UR?[["urb","Urbby",'<path d="M6 4v9a6 6 0 0012 0V4"/><circle cx="9" cy="1.6" r=".4"/><circle cx="15" cy="1.6" r=".4"/>']]:[]);
 if(SOLO){["bnav","bScan","bPhoto","bUsb","bMulti","bFast","bEye"].forEach(i=>{const e=$(i);if(e)e.classList.add("hidden")});const t=document.querySelector(".head .tot");if(t)t.classList.add("hidden");const mo=document.querySelector(".head .more");if(mo)mo.classList.add("hidden")}
 $("bnav").innerHTML=TABS.map(t=>`<button type="button" data-p="${t[0]}">${ic(t[2])}<span>${t[1]}</span><span class="nb hidden">0</span></button>`).join("");
 /* Botones de la cabecera: solo íconos (el nombre queda como ayuda al mantener el dedo/ratón y para lectores de pantalla) */

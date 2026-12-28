@@ -194,3 +194,18 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;o
 .ctit span{display:flex;flex-direction:column;min-width:0;gap:1px}
 .ctit small{color:var(--mute);overflow-wrap:anywhere}
 .ctit em{font-style:normal;font-size:12px;font-weight:600;color:#b9822f}
+/* Celular: título de cada página centrado arriba, «‹ Menú» a la izquierda y los botones pequeños a la derecha (pedido del dueño 28 dic 2026).
+   Si la cabecera trae el valor del inventario o muchos botones, esos van en la fila de abajo. */
+@media(max-width:799px){
+ html body .head:has(>.back){display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:10px}
+ html body .head:has(>.back)>.back{grid-column:1;grid-row:1;justify-self:start;margin:0;white-space:nowrap;min-width:62px}
+ html body .head:has(>.back)>.back+div{grid-column:2;grid-row:1;text-align:center;min-width:0!important;flex:none!important;width:auto!important}
+ html body .head:has(>.back)>.back+div h1{white-space:normal;line-height:1.1;overflow-wrap:break-word;font-size:clamp(19px,6vw,26px)!important;margin:0}
+ html body .head:has(>.back)>.back+div small{display:block;text-align:center}
+ html body .head:has(>.back)>.hact{grid-column:3;grid-row:1;justify-self:end;margin:0!important;width:auto!important;order:0!important;flex-wrap:nowrap}
+ html body .head:has(>.back)>.hact:empty{display:none}
+ /* sin botones a la derecha: un espacio igual al de «‹ Menú» para que el título quede al centro */
+ html body .head:has(>.back):not(:has(>.hact:not(:empty)))>.back+div,
+ html body .head:has(>.back):has(>.hact.hfull)>.back+div,html body .head:has(>.back):has(>.hact .tot)>.back+div{margin-right:70px}
+ html body .head:has(>.back)>.hact:has(.tot),html body .head:has(>.back)>.hact.hfull{grid-column:1/-1;grid-row:2;justify-self:stretch;width:100%!important}
+}
