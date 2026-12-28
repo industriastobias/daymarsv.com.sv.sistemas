@@ -209,3 +209,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;o
  html body .head:has(>.back):has(>.hact.hfull)>.back+div,html body .head:has(>.back):has(>.hact .tot)>.back+div{margin-right:70px}
  html body .head:has(>.back)>.hact:has(.tot),html body .head:has(>.back)>.hact.hfull{grid-column:1/-1;grid-row:2;justify-self:stretch;width:100%!important}
 }
+/* Punto de venta en Hoy/Ventas/Facturas/Urbby: el valor del inventario se oculta y solo queda «•••» → va arriba a la derecha, junto al título */
+@media(max-width:799px){
+ html[data-tab]:not([data-tab=inv]) body .head:has(>.back)>.hact:has(.tot),html[data-h] body .head:has(>.back)>.hact:has(.tot){grid-column:3;grid-row:1;justify-self:end;width:auto!important}
+ html[data-tab]:not([data-tab=inv]) body .head:has(>.back):has(>.hact .tot)>.back+div,html[data-h] body .head:has(>.back):has(>.hact .tot)>.back+div{margin-right:0}
+ html[data-tab]:not([data-tab=inv]) body .head:has(>.back)>.back,html[data-h] body .head:has(>.back)>.back{min-width:46px}
+}
