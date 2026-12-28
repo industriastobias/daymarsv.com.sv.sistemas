@@ -47,12 +47,21 @@
 .gcl{font-weight:600}.gr{text-align:right}.gst{font-weight:700;font-size:12.5px}
 @media(max-width:1199px){.gcd{display:none}.gth,.gtr{grid-template-columns:minmax(120px,1fr) minmax(130px,1.4fr) minmax(90px,.8fr) 80px 96px 80px 80px minmax(110px,1fr)}}
 @media(max-width:979px){.gcp,.gcc{display:none}.gth,.gtr{grid-template-columns:minmax(120px,1fr) minmax(130px,1.4fr) minmax(90px,.8fr) 96px 80px minmax(110px,1fr)}}
+/* + solo el signo (pedido del dueño) */
+.head .hact .gadd,.gadd{width:44px!important;min-width:44px;height:44px;flex:none;min-height:0;padding:0;border-radius:12px;font-size:28px!important;line-height:1!important;font-weight:600;display:grid;place-items:center}
+/* deslizar para eliminar (celular) */
+.gsw{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:#d93a4a}.gsw:last-child{border-bottom:0}
+.gsw .grw{position:relative;z-index:1;background:var(--card);border-bottom:0;transition:transform .2s ease;touch-action:pan-y}
+.gdel{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;border-radius:0;background:#d93a4a;color:#fff;font:700 12px "DM Sans",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;min-height:0;font-size:18px}
+.gdel span{font-size:12px}
+.gtr>span.gst{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gdl{flex:none;border:0;background:none;padding:2px 4px;margin-left:8px;cursor:pointer;font-size:14px;min-height:0;opacity:.75;vertical-align:middle}.gdl:hover{opacity:1}
 </style></head><body>
 <div class="shell hidden" id="app">
 <aside class="side" id="side" aria-label="Navegación principal"></aside>
 <main class="wide">
  <div class="gw">
- <div class="head"><a class="back" href="menu.html">‹ Menú</a><div><h1>Guías</h1></div><div class="hact"><button class="btn" type="button" id="gAdd" title="Agregar una guía creada en app.goboxful.com">+ Agregar</button></div></div>
+ <div class="head"><a class="back" href="menu.html">‹ Menú</a><div><h1>Guías</h1></div><div class="hact"><button class="btn gadd" type="button" id="gAdd" title="Agregar una guía creada en app.goboxful.com" aria-label="Agregar una guía creada en app.goboxful.com">+</button></div></div>
  <div class="gk3" id="gK"></div>
  <div class="gtop"><div class="gfl" id="gF" role="tablist" aria-label="Filtrar guías"></div>
  <input class="gq" id="gQ" type="search" placeholder="Buscar cliente, número de guía o paquetería" aria-label="Buscar guías"></div>
@@ -62,7 +71,7 @@
 <div class="ov" id="ov"><div><span class="spin"></span><span id="ovT">Procesando…</span></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script src="js/app.js?v=202612292300"></script>
+<script src="js/app.js?v=202612292345"></script>
 <script src="js/boxful.js?v=202612292300"></script>
-<script src="js/guias.js?v=202612292330"></script>
+<script src="js/guias.js?v=202612292345"></script>
 </body></html>

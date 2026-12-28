@@ -87,8 +87,10 @@ function tabla(L){
   <span>${sn?"sin número aún":esc(e.guia)}</span><span class="gcp">${v&&v.codigo?esc(numPed(v.codigo)):"—"}</span>
   <span class="gcd">${esc(e.destino||"—")}</span><span>${fdate(e.created_at)}</span>
   <span class="gcc">${e.cod&&+e.cod_monto?$$(e.cod_monto):"—"}</span><span class="gr"><b>${e.costo!=null?$$(e.costo):"—"}</b></span>
-  <span class="${clsEst(e)} gst">${esc(e.estado||ESTADO[e.estado_codigo]||"Creado en sistema")}</span></div>`}).join("")+`</div>`}
-function fila(e){
+  <span class="${clsEst(e)} gst">${esc(e.estado||ESTADO[e.estado_codigo]||"Creado en sistema")}${borrable(e)?`<button type="button" class="gdl" data-del="${esc(e.id)}" title="Eliminar guía" aria-label="Eliminar guía">🗑</button>`:""}</span></div>`}).join("")+`</div>`}
+const borrable=e=>+e.estado_codigo===5||e.entorno==="prueba";
+function fila(e){const h=fila0(e);return borrable(e)?`<div class="gsw" data-sw="${esc(e.id)}"><button type="button" class="gdel" data-del="${esc(e.id)}" tabindex="-1">🗑<span>Eliminar</span></button>${h}</div>`:h}
+function fila0(e){
  const c=e.courier||"Boxful",sn=e.datos&&e.datos.sin_numero;
  return `<button type="button" class="grw" data-id="${esc(e.id)}">${(lg=>lg?`<img class="glg gim" src="${esc(lg)}" alt="${esc(c)}" loading="lazy">`:`<span class="glg" style="background:${color(c)}">${esc(c.trim()[0]||"B").toUpperCase()}</span>`)(BX&&BX.logoDe(e))}
  <span class="gtx"><b>${esc(nom(e.cliente_nombre)||"Cliente")}${e.entorno==="prueba"?`<span class="gpr">prueba</span>`:""}</b><small>${esc(c)} · ${sn?"sin número aún":esc(e.guia)} · ${cuando(e.created_at)}${e.cod&&+e.cod_monto?" · cobra "+$$(e.cod_monto):""}</small></span>
@@ -105,6 +107,8 @@ function extra(e){
 $("gF").onclick=ev=>{const b=ev.target.closest("[data-f]");if(!b)return;S.f=b.dataset.f;S.lim=150;pintar()};
 $("gQ").oninput=ev=>{S.q=ev.target.value;S.lim=150;pintar()};
 $("gL").onclick=ev=>{if(ev.target.closest("#gMas")){S.lim+=150;pintar();return}
+ const dl=ev.target.closest("[data-del]");if(dl){ev.stopPropagation();eliminar(dl.dataset.del);return}
+ const ab=ev.target.closest(".gsw.op");if(ab){cerrarSw();return}
  const b=ev.target.closest("[data-id]");if(!b)return;const e=S.rows.find(x=>String(x.id)===b.dataset.id);if(!e)return;
  if(!BX){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
  BX.ver(e,{tel:e.datos&&e.datos.tel,admin:true,extra:extra(e),onChange:cargar}).then(()=>pintar()).catch(()=>{})};
@@ -144,6 +148,30 @@ $("gAdd").onclick=()=>{
   const ok=await espera(()=>rpc("guardar_envio",{p_venta:V?V.id:null,p:{guia:G.guia,entorno:"real",courier:G.courier,costo:c===""?null:String(Math.max(0,+c)),cod:G.cod,cod_monto:G.codm,
    tracking_url:G.url,estado:G.est,estado_codigo:G.codigo,cliente_nombre:G.cliente?nom(G.cliente):"",destino:G.destino||G.dir.slice(0,120),fecha:G.fecha,datos:{importada:true,dir:G.dir,logo:G.logo||undefined}}}),"Guardando…");
   if(ok===undefined)return;m.close();toast("Guía agregada");cargar()}};
+/* Eliminar guías canceladas o de prueba (pedido del dueño, 28 dic 2026): en celular se desliza la fila a la izquierda como en el correo; en computadora 🗑 junto al estado */
+async function eliminar(id){
+ const e=S.rows.find(x=>String(x.id)===String(id));if(!e)return;
+ const A=DAY.ask?DAY.ask:(t=>Promise.resolve(confirm(t)));
+ if(!await A(`¿Eliminar la guía ${e.guia} de ${nom(e.cliente_nombre)||"este cliente"}? Ya no aparecerá en Guías.`,{titulo:"Eliminar guía",ok:"Eliminar",no:"Cancelar",peligro:true})){cerrarSw();return}
+ const ok=await espera(()=>rpc("eliminar_envio",{p_id:e.id}),"Eliminando…");
+ if(ok===undefined){cerrarSw();return}
+ S.rows=S.rows.filter(x=>x!==e);toast("Guía eliminada");pintar()}
+const cerrarSw=x=>document.querySelectorAll(".gsw.op").forEach(w=>{if(w!==x){w.classList.remove("op");const r=w.querySelector(".grw");if(r)r.style.transform=""}});
+(()=>{let w=null,r=null,x0=0,y0=0,dx=0,eje=null;const ANCHO=96;
+ const L=$("gL");
+ L.addEventListener("touchstart",ev=>{const g=ev.target.closest(".gsw");if(!g||ev.target.closest("[data-del]"))return;cerrarSw(g);w=g;r=g.querySelector(".grw");const t=ev.touches[0];x0=t.clientX;y0=t.clientY;dx=g.classList.contains("op")?-ANCHO:0;eje=null;r.style.transition="none"},{passive:true});
+ L.addEventListener("touchmove",ev=>{if(!w)return;const t=ev.touches[0],mx=t.clientX-x0,my=t.clientY-y0;
+  if(!eje){if(Math.abs(mx)<8&&Math.abs(my)<8)return;eje=Math.abs(mx)>Math.abs(my)?"x":"y"}
+  if(eje!=="x")return;ev.preventDefault();const base=w.classList.contains("op")?-ANCHO:0;dx=Math.max(-w.offsetWidth,Math.min(0,base+mx));r.style.transform=`translateX(${dx}px)`},{passive:false});
+ const fin=()=>{if(!w)return;r.style.transition="";
+  if(eje==="x"){const lejos=-dx>w.offsetWidth*.6;
+   if(lejos){r.style.transform=`translateX(${-w.offsetWidth}px)`;const id=w.dataset.sw;w=null;setTimeout(()=>eliminar(id),180);return}
+   if(-dx>ANCHO/2){w.classList.add("op");r.style.transform=`translateX(${-ANCHO}px)`}else{w.classList.remove("op");r.style.transform=""}
+   const g=w;g.dataset.mov="1";setTimeout(()=>{delete g.dataset.mov},350)}
+  w=null};
+ L.addEventListener("touchend",fin);L.addEventListener("touchcancel",fin);
+ /* que el deslizamiento no abra la guía */
+ L.addEventListener("click",ev=>{const g=ev.target.closest(".gsw");if(g&&g.dataset.mov){ev.stopPropagation();ev.preventDefault()}},true)})();
 let anchoTb=innerWidth>=800;addEventListener("resize",()=>{const t=innerWidth>=800;if(t!==anchoTb){anchoTb=t;pintar()}});
 $("gL").addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.classList.contains("gtr"))ev.target.click()});
 cargar();
