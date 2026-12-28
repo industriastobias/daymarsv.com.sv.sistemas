@@ -969,6 +969,15 @@ async function eliminarVenta(id,after){
   const cons=m.q("[name=evf]").checked,fac=cons?null:await facturaDeVenta(id);
   const ok=await espera(async()=>{await rpc("eliminar_venta",{p_venta:id,p_devolver:dev,p_conservar_factura:cons});return true});
   if(ok){m.close();toast(dev?"Venta eliminada y stock devuelto":"Venta eliminada");snd("ok");await cargarProductos();filtrar(true);await after();await avisoAnulacion(fac)}}}
+/* «Mi meta»: avance de la persona según sus ventas (Metas del equipo, migración 122) */
+async function miMeta(hoy){
+ let el=$("hMeta");if(!el){el=document.createElement("div");el.id="hMeta";$("hKpi").before(el)}
+ if(!hoy){el.innerHTML="";return}
+ const yo=me.id;const T={dia:"Mi meta de hoy",mes:"Mi meta del mes"};let h="";
+ for(const t of ["dia","mes"]){try{const {data}=await db.rpc("metas_avance",{p_tipo:t});const u=((data&&data.equipo)||[]).find(x=>x.id===yo);
+  if(u&&+u.meta>0){const v=+u.vendido||0,m=+u.meta,p=Math.round(v/m*100);
+   h+=`<div class="hmt"><div class="hmr"><div><b>${T[t]}</b><small>${$$(v)} de ${$$(m)}${v<m?" · faltan "+$$(m-v):" · ¡Cumplida! 🎉"}</small></div><span>${p}%</span></div><div class="hmb"><i style="width:${Math.min(100,p)}%"></i></div></div>`}}catch(e){}}
+ el.innerHTML=h}
 async function pintarHoy(){
  const d=$("hDate").value||ymd(new Date());$("hDate").value=d;cargarCaja();
  const L=await espera(()=>ventasRango(d,d));if(!L)return;S.ventas=L;
@@ -980,6 +989,7 @@ async function pintarHoy(){
  const kp=(n,k)=>`<div><span>${n}</span><b>${$$(g[k][0])}</b><small>${g[k][1]} ventas</small>${(k==="ent"||k==="cod")&&g[k][1]?`<small style="display:block;color:var(--mut,#777)">ya incluido en Efectivo/Transferencia/Tarjeta</small>`:""}</div>`;
  $("hKpi").innerHTML=kp("Efectivo","ef")+kp("Transferencia","tr")+kp("Tarjeta","tj")+kp("Pend. entrega","ent")+kp("Contra entrega","cod")+kp("Cobrado (fiado)","cob");
  $("hList").innerHTML=L.length?L.map(filaVenta).join(""):`<div class="empty card">No hay ventas para esta fecha</div>`;
+ miMeta(d===ymd(new Date()));
  navBadge("hoy",d===ymd(new Date())?L.length:+document.querySelector('#bnav [data-p="hoy"] .nb').textContent||0)}
 function aplicarQuick(){
  const q=$("vQuick").value;if(q==="all"||q==="custom")return;const t=new Date();let a;

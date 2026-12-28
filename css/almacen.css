@@ -736,3 +736,10 @@ td .ac .ubtn{white-space:nowrap}
 .ptbl td small,.ptbl td.m,.ptbl .m{color:var(--mute)!important}
 .ptbl.ptbl.ptbl td .bd.bd,.ptbl.ptbl.ptbl td .bd.bd *{color:var(--ink)!important}
 .ubesp{flex:1 1 100%;font-size:12.5px;font-weight:700;color:var(--mute)}
+/* Hoy · «Mi meta» (Metas del equipo, 28 dic 2026; sin colores como «C2») */
+#hMeta{display:grid;gap:8px;margin:0 0 10px}#hMeta:empty{display:none}
+.hmt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px}
+.hmr{display:flex;justify-content:space-between;align-items:center;gap:10px}.hmr b{display:block;font-size:14.5px}.hmr small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+.hmr span{font:700 18px "Bricolage Grotesque",sans-serif}
+.hmb{height:8px;border-radius:99px;background:color-mix(in srgb,var(--mute) 22%,transparent);overflow:hidden;margin-top:8px}.hmb i{display:block;height:100%;border-radius:99px;background:var(--ink)}
+@media(min-width:800px){#hMeta{grid-template-columns:repeat(2,minmax(0,360px))}}
