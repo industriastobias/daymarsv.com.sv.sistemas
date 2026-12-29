@@ -742,7 +742,7 @@ td .ac .ubtn{white-space:nowrap}
 .hmr{display:flex;justify-content:space-between;align-items:center;gap:10px}.hmr b{display:block;font-size:14.5px}.hmr small{display:block;color:var(--mute);font-size:12px;margin-top:1px}
 .hmr span{font:700 18px "Bricolage Grotesque",sans-serif}
 .hmb{height:8px;border-radius:99px;background:color-mix(in srgb,var(--mute) 22%,transparent);overflow:hidden;margin-top:8px}.hmb i{display:block;height:100%;border-radius:99px;background:var(--ink)}
-@media(min-width:800px){#hMeta{grid-template-columns:repeat(2,minmax(0,360px))}}
+@media(min-width:800px){#hMeta{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
 
 /* Vender · «Venta de» (a qué vendedor se le cuenta la venta, 28 dic 2026) */
 .vdd.vvd{margin:0 0 10px}.vdd.vvd .vpop{max-height:260px;overflow-y:auto}
