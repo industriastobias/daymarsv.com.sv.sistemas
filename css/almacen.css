@@ -785,3 +785,13 @@ dialog:has(#evQ) .eco.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--win
 .cli0 .ccb [data-chcli]{min-width:0;max-width:none}
 .cli0 [data-vdb]{flex:none;white-space:nowrap}
 @media(max-width:799px){.afc{justify-content:center;text-align:center}.cli0 .ccb,.cli0 [data-vdb]{padding-left:10px}.cli0 [data-vdb]{padding-right:10px}}
+/* Vender: Cantidad y Precio «F · recuadro blanco fino» y «Desbloquear…» centrado (elegido por el dueño 29 dic 2026) */
+dialog .fg:has(#sQty) label{font-size:12.5px;color:var(--mute)}
+dialog .fg:has(#sQty) .stp{align-items:center;border:1px solid var(--line);border-radius:10px;height:44px;overflow:hidden;background:var(--card)}
+dialog .fg:has(#sQty) .stp button{border:0!important;background:none!important;width:42px;height:42px;font-size:18px;border-radius:0!important}
+dialog .fg:has(#sQty) .stp input{background:none!important;border:0!important;box-shadow:none;font-weight:700;font-size:16px;flex:1;min-width:0;height:42px}
+dialog .fg:has(#sQty) .ig{background:var(--card)!important;border:1px solid var(--line);border-radius:10px;height:44px;padding-left:12px;overflow:hidden}
+dialog .fg:has(#sQty) .ig span{background:none!important;border:0!important;color:var(--mute);padding:0;width:auto;height:auto}
+dialog .fg:has(#sQty) #sPrice{background:none!important;border:0!important;box-shadow:none;font-weight:700;font-size:16px;height:42px}
+dialog .fg:has(#sQty) .stp:focus-within,dialog .fg:has(#sQty) .ig:focus-within{border-color:var(--wine)}
+dialog:has(#sQty) #sLock{display:flex;margin:10px auto 0;justify-content:center;width:max-content;max-width:100%}
