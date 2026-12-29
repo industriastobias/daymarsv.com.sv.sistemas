@@ -795,3 +795,7 @@ dialog .fg:has(#sQty) .ig span{background:none!important;border:0!important;colo
 dialog .fg:has(#sQty) #sPrice{background:none!important;border:0!important;box-shadow:none;font-weight:700;font-size:16px;height:42px}
 dialog .fg:has(#sQty) .stp:focus-within,dialog .fg:has(#sQty) .ig:focus-within{border-color:var(--wine)}
 dialog:has(#sQty) #sLock{display:flex;margin:10px auto 0;justify-content:center;width:max-content;max-width:100%}
+/* Efectivo recibido: botón con ícono que abre su propia ventana (pedido del dueño 29 dic 2026) */
+.cashb{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.cashb:hover{border-color:var(--wine)}.cashb .cashi{font-size:18px;flex:none}.cashb [data-cashs]{flex:1;min-width:0}.cashb em{font-style:normal;color:var(--mute);font-size:18px}
+.cfg[data-cfg="cash"]{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}

@@ -277,7 +277,7 @@ function optHTML(){return `
   <div class="vdd" data-dd="pm"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.Transferencia}</span><span class="vdx"><small>Pago</small><b data-ddv>Transferencia</b></span><em aria-hidden="true">▾</em></button>
    <div class="vpop" role="listbox">${[["Efectivo"],["Transferencia"],["Tarjeta"],["Mixto","Varios pagos","Parte y parte (ej. efectivo + tarjeta)"]].map(([k,t,d],i)=>`<button type="button" data-pm="${k}"${k==="Transferencia"?' class="on"':""}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t||k}</b>${d?`<small>${d}</small>`:""}</span></button>`).join("")}</div></div>
  </div>
- <div class="cfg hidden" data-cfg="cash"><div class="fg"><div class="full"><label>Efectivo recibido (opcional)</label>${INP("recibe")}<div class="qc"><button type="button" data-qc="x">Exacto</button><button type="button" data-qc="5">$5</button><button type="button" data-qc="10">$10</button><button type="button" data-qc="20">$20</button><button type="button" data-qc="50">$50</button><button type="button" data-qc="100">$100</button></div></div><div class="full cambio" data-cambio></div></div></div>
+ <div class="cfg hidden" data-cfg="cash"><input type="hidden" name="recibe" value=""><button type="button" class="cashb" data-cashb><span class="cashi" aria-hidden="true">💵</span><span data-cashs>Efectivo recibido · calcular cambio</span><em aria-hidden="true">›</em></button></div>
  <div class="cfg hidden" data-cfg="mix"><label>Pagos</label><div class="pgl" data-pgl></div><button type="button" class="pga" data-pgadd>+ Agregar otro pago</button><div class="pgs" data-pgs></div></div>
  <div class="cfg hidden" data-cfg="cod"><div class="fg">
   <div class="full"><label>¿Quién paga la comisión?</label><div class="tp"><button type="button" data-who="client" class="on">El cliente</button><button type="button" data-who="we">Nosotros</button></div></div>
@@ -351,6 +351,7 @@ function optForm(root,getSub,onChange){
    if(o.tipo==="cobro_pendiente"){rows.push(["Abonado",m(t.paid)]);rows.push(["Pendiente por cobrar",m(t.pend)])}
    const lab=o.tipo==="cod"||o.tipo==="entrega_pendiente"?"Total a cobrar":"Total";
    box.innerHTML=rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")+`<div class="t"><span>${lab}</span><b>${m(t.total)}</b></div>`;er.textContent="";
+   const cs=q("[data-cashs]");if(cs){const rc=cents(+q("[name=recibe]").value||0);cs.innerHTML=rc>0?(rc>=t.total?`Recibido <b>${m(rc)}</b> · Cambio <b style="color:var(--ok)">${m(rc-t.total)}</b>`:`Recibido <b>${m(rc)}</b> · <b style="color:var(--bad,#b3261e)">Faltan ${m(t.total-rc)}</b>`):"Efectivo recibido · calcular cambio"}
    const cb=q("[data-cambio]");if(cb){const rc=cents(+q("[name=recibe]").value||0);cb.innerHTML=o.tipo==="inmediata"&&o.metodo==="Efectivo"&&rc>0?(rc>=t.total?`Cambio a devolver: <b style="color:var(--ok)">${m(rc-t.total)}</b>`:`<b style="color:var(--bad,#b3261e)">Faltan ${m(t.total-rc)}</b>`):""}
    q("[data-clab]").textContent=o.comision_tipo==="fixed"?"Comisión ($)":"Comisión (%)";
    if(o.metodo==="Mixto")estPg();
@@ -373,6 +374,16 @@ function optForm(root,getSub,onChange){
   const x=e.target.closest("[data-pgx]");if(x&&st.pagos.length>2){st.pagos.splice(+x.closest(".pgr").dataset.i,1);pintPg();calc()}});
  root.addEventListener("click",e=>{
   const qc=e.target.closest("[data-qc]");
+  /* «Efectivo recibido» en ventana aparte (pedido del dueño 29 dic 2026) */
+  if(e.target.closest("[data-cashb]")){const r0=calc();const tot=r0?r0.t.total:0,inp=q("[name=recibe]"),mm=v=>"$"+(v/100).toFixed(2);
+   const w=modal("Efectivo recibido",`<p class="hint" style="margin:0 0 8px">Total: <b>${mm(tot)}</b></p><div class="ig"><span>$</span><input id="crI" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" value="${esc(inp.value)}"></div>
+    <div class="qc" style="margin-top:10px"><button type="button" data-q="x">Exacto</button><button type="button" data-q="5">$5</button><button type="button" data-q="10">$10</button><button type="button" data-q="20">$20</button><button type="button" data-q="50">$50</button><button type="button" data-q="100">$100</button></div>
+    <div class="cambio" id="crC" style="margin-top:10px;min-height:22px"></div>`,{foot:`<button class="btn g" type="button" id="crQ">Quitar</button><button class="btn" type="button" id="crOk">Listo</button>`});
+   const I=w.q("#crI"),pc=()=>{const rc=Math.round((+I.value||0)*100);w.q("#crC").innerHTML=rc>0?(rc>=tot?`Cambio a devolver: <b style="color:var(--ok)">${mm(rc-tot)}</b>`:`<b style="color:var(--bad,#b3261e)">Faltan ${mm(tot-rc)}</b>`):""};
+   I.addEventListener("input",pc);pc();
+   w.el.addEventListener("click",ev=>{const b=ev.target.closest("[data-q]");if(!b)return;I.value=b.dataset.q==="x"?(tot/100).toFixed(2):b.dataset.q;pc()});
+   const fin=v=>{inp.value=v;calc();w.close()};w.q("#crOk").onclick=()=>fin(+I.value>0?(+I.value).toFixed(2):"");w.q("#crQ").onclick=()=>fin("");
+   setTimeout(()=>{try{I.focus()}catch(x){}},150);return}
   if(qc){const inp=q("[name=recibe]");if(qc.dataset.qc==="x"){const r=calc();if(r)inp.value=(r.t.total/100).toFixed(2)}else inp.value=qc.dataset.qc;calc();return}
   const ty=e.target.closest("[data-ty]"),pm=e.target.closest("[data-pm]"),wh=e.target.closest("[data-who]");
   if(ty){st.ty=ty.dataset.ty;root.querySelectorAll("[data-ty]").forEach(b=>b.classList.toggle("on",b===ty));
