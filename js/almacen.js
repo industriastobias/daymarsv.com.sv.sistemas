@@ -277,7 +277,7 @@ function optHTML(){return `
   <div class="vdd" data-dd="pm"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.Transferencia}</span><span class="vdx"><small>Pago</small><b data-ddv>Transferencia</b></span><em aria-hidden="true">▾</em></button>
    <div class="vpop" role="listbox">${[["Efectivo"],["Transferencia"],["Tarjeta"],["Mixto","Varios pagos","Parte y parte (ej. efectivo + tarjeta)"]].map(([k,t,d],i)=>`<button type="button" data-pm="${k}"${k==="Transferencia"?' class="on"':""}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t||k}</b>${d?`<small>${d}</small>`:""}</span></button>`).join("")}</div></div>
  </div>
- <div class="cfg hidden" data-cfg="cash"><input type="hidden" name="recibe" value=""><button type="button" class="cashb" data-cashb><span class="cashi" aria-hidden="true">💵</span><span data-cashs>Efectivo recibido · calcular cambio</span><em aria-hidden="true">›</em></button></div>
+ <div class="cfg hidden" data-cfg="cash"><input type="hidden" name="recibe" value=""><button type="button" class="cashb" data-cashb><span class="cashi" aria-hidden="true">💵</span><span data-cashs>Cambio</span></button></div>
  <div class="cfg hidden" data-cfg="mix"><label>Pagos</label><div class="pgl" data-pgl></div><button type="button" class="pga" data-pgadd>+ Agregar otro pago</button><div class="pgs" data-pgs></div></div>
  <div class="cfg hidden" data-cfg="cod"><div class="fg">
   <div class="full"><label>¿Quién paga la comisión?</label><div class="tp"><button type="button" data-who="client" class="on">El cliente</button><button type="button" data-who="we">Nosotros</button></div></div>
@@ -351,7 +351,7 @@ function optForm(root,getSub,onChange){
    if(o.tipo==="cobro_pendiente"){rows.push(["Abonado",m(t.paid)]);rows.push(["Pendiente por cobrar",m(t.pend)])}
    const lab=o.tipo==="cod"||o.tipo==="entrega_pendiente"?"Total a cobrar":"Total";
    box.innerHTML=rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join("")+`<div class="t"><span>${lab}</span><b>${m(t.total)}</b></div>`;er.textContent="";
-   const cs=q("[data-cashs]");if(cs){const rc=cents(+q("[name=recibe]").value||0);cs.innerHTML=rc>0?(rc>=t.total?`Recibido <b>${m(rc)}</b> · Cambio <b style="color:var(--ok)">${m(rc-t.total)}</b>`:`Recibido <b>${m(rc)}</b> · <b style="color:var(--bad,#b3261e)">Faltan ${m(t.total-rc)}</b>`):"Efectivo recibido · calcular cambio"}
+   const cs=q("[data-cashs]");if(cs){const rc=cents(+q("[name=recibe]").value||0);cs.innerHTML=rc>0?(rc>=t.total?`Cambio <b style="color:var(--ok)">${m(rc-t.total)}</b>`:`<b style="color:var(--bad,#b3261e)">Faltan ${m(t.total-rc)}</b>`):"Cambio"}
    const cb=q("[data-cambio]");if(cb){const rc=cents(+q("[name=recibe]").value||0);cb.innerHTML=o.tipo==="inmediata"&&o.metodo==="Efectivo"&&rc>0?(rc>=t.total?`Cambio a devolver: <b style="color:var(--ok)">${m(rc-t.total)}</b>`:`<b style="color:var(--bad,#b3261e)">Faltan ${m(t.total-rc)}</b>`):""}
    q("[data-clab]").textContent=o.comision_tipo==="fixed"?"Comisión ($)":"Comisión (%)";
    if(o.metodo==="Mixto")estPg();
@@ -553,12 +553,13 @@ function abrirVenta(p){if(!S.multi&&cajaBloqueada()){pedirCaja();return}if(p.var
   <div class="fg"><div><label>Cantidad</label><div class="stp"><button type="button" data-d="-1" aria-label="Menos">−</button><input id="sQty" class="lk" type="number" min="1" step="1" value="1" readonly><button type="button" data-d="1" aria-label="Más">+</button></div></div>
    <div><label>Precio de venta</label><div class="ig"><span>$</span><input id="sPrice" class="lk" type="number" min="0" step="0.01" value="${p.fin.toFixed(2)}" readonly></div></div>
    <div class="full hidden" id="sStockRow"><label>Stock en inventario (editable)</label><input id="sStock" type="number" min="0" step="1" value="${p.stock}"></div></div>
-  ${ADM?`<button type="button" class="lockbtn" id="sLock">Desbloquear precio, cantidad y stock</button>`:""}
+  ${ADM?`<button type="button" class="lockbtn" id="sLock" title="Desbloquear precio, cantidad y stock">🔒 Desbloquear</button>`:""}
   <div id="sOpts">${optHTML()}</div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><span id="sFt1"><button class="btn" id="sGo">Vender</button></span><span id="sFt2" class="hidden" style="display:flex;gap:8px"><button class="btn g" id="sSave">Guardar cambios sin vender</button><button class="btn" id="sGo2">Vender</button></span>`});
  const qty=()=>parseInt(m.q("#sQty").value,10)||0,price=()=>parseFloat(m.q("#sPrice").value),stockEf=()=>unl?(parseInt(m.q("#sStock").value,10)):p.stock;
  const _cerrar=m.close;m.close=()=>{S.venta=null;_cerrar()};
  S.venta={p,inc:()=>{const n=qty()+1;if(n>stockEf()){snd("err");toast("Ya tienes todo el stock de "+p.nombre);return}m.q("#sQty").value=n;syncBtns();snd("beep");toast("Cantidad: "+n+" · "+p.nombre)}};
+ {const so=m.q("#sOpts"),rw=document.createElement("div");rw.className="srow";const lk=m.q("#sLock");if(lk)rw.appendChild(lk);const cg=so.querySelector('[data-cfg="cash"]');if(cg)rw.appendChild(cg);so.prepend(rw)}
  const of=optForm(m.q("#sOpts"),()=>cents(isNaN(price())?0:price())*Math.max(0,qty()),null);
  const syncBtns=()=>{const q=qty(),mx=stockEf();m.q('[data-d="-1"]').disabled=q<=1;m.q('[data-d="1"]').disabled=!(q<mx);m.q("#sSt").textContent=isNaN(mx)?"—":mx;of.calc()};
  m.el.addEventListener("click",e=>{const d=e.target.closest("[data-d]");if(d){const n=Math.min(Math.max(1,qty()+(+d.dataset.d)),Math.max(1,stockEf()));m.q("#sQty").value=n;syncBtns()}

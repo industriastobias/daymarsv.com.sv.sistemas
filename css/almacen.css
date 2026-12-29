@@ -799,3 +799,8 @@ dialog:has(#sQty) #sLock{display:flex;margin:10px auto 0;justify-content:center;
 .cashb{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .cashb:hover{border-color:var(--wine)}.cashb .cashi{font-size:18px;flex:none}.cashb [data-cashs]{flex:1;min-width:0}.cashb em{font-style:normal;color:var(--mute);font-size:18px}
 .cfg[data-cfg="cash"]{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+/* «Desbloquear» y «Cambio» como botoncitos iguales, lado a lado (opción H, pedido del dueño 29 dic 2026) */
+.cashb,dialog .srow #sLock{display:inline-flex!important;width:auto!important;align-items:center;gap:6px!important;margin:0 0 10px!important;padding:0 12px!important;height:32px;border:1px solid var(--line)!important;border-radius:999px!important;font-size:13px!important;font-weight:700;color:var(--wine)!important;background:none!important;line-height:1}
+.cashb .cashi{font-size:15px!important}.cashb em{display:none}
+dialog .srow{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
+dialog .srow #sLock,dialog .srow .cashb,dialog .srow .cfg[data-cfg="cash"]{margin:0!important}
