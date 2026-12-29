@@ -42,11 +42,13 @@ function pintar(){
   const nm=u.modulos_ocultos&&Array.isArray(u.modulos_ocultos)?u.modulos_ocultos.length:0,btns=[];
   if(ok&&!yo)btns.push(`<button type="button" data-pw="${u.id}" title="Contraseña" aria-label="Contraseña de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></button>`);
   if(ok&&u.rol!=="admin")btns.push(`<button type="button" data-perm="${u.id}" title="Permisos" aria-label="Permisos de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>${nm?`<i>${nm}</i>`:""}</button>`);
+  const ed=ESP&&(yo||(!pr&&(DUENO||!otroPri(u))));
+  if(ed)btns.push(`<button type="button" data-ed="${u.id}" title="Nombre y foto" aria-label="Nombre y foto de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>`);
   const alt=ESP&&u.activo&&u.rol==="admin"&&(pr||otroPri(u))&&(DUENO||yo);
   if(alt)btns.push(`<button type="button" data-alt="${u.id}" title="Correo extra para entrar" aria-label="Correo extra para entrar de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></button>`);
   if(ESP&&!pr&&!yo)btns.push(`<button type="button" data-mas="${u.id}" title="Más opciones" aria-label="Más opciones de ${esc(u.nombre)}">•••</button>`);
   return `<div class="uk${u.activo?"":" off"}"><div class="av">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:esc((u.nombre||"?")[0].toUpperCase())}</div>
-   <b>${esc(u.nombre)}</b><div class="bds">${rol}${bdg}${est}</div><small>${esc(u.email||"sin correo")}</small>${AL[u.id]?`<small class="ualt">También entra con: <b>${esc(AL[u.id])}</b></small>`:""}<small>desde ${fdate(u.created_at)}</small>
+   <b>${esc(u.nombre)}</b>${u.codigo?`<span class="ucod" title="Código de identificación">ID ${esc(u.codigo)}</span>`:""}<div class="bds">${rol}${bdg}${est}</div><small>${esc(u.email||"sin correo")}</small>${AL[u.id]?`<small class="ualt">También entra con: <b>${esc(AL[u.id])}</b></small>`:""}<small>desde ${fdate(u.created_at)}</small>
    ${btns.length?`<div class="ib">${btns.join("")}</div>`:""}</div>`}).join(""):`<div class="empty">No hay cuentas aquí.</div>`}
 /* ---- + Nueva cuenta (sin correo real) ---- */
 if(ESP){
@@ -136,6 +138,28 @@ function masOpciones(u){const ok=puede(u),op=[];
 $("uF").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;FIL=b.dataset.f;pintar()});
 if(ESP){const nb=document.createElement("button");nb.className="btn";nb.type="button";nb.id="uNew";nb.textContent="+ Nueva";document.querySelector(".head .hact").appendChild(nb);
  nb.onclick=()=>{const c=$("nCta"),d=$("nDet");const ab=c.classList.contains("hidden");c.classList.toggle("hidden",!ab);if(d)d.open=ab;if(ab){c.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>{try{$("nNom").focus()}catch(e){}},250)}}}
+/* Nombre y foto de otra persona (dueño o principal; migración 131). La foto se recorta cuadrada a 240 px */
+function editarPerfil(u){let foto=null,quitar=false;
+ const av=()=>foto?`<img src="${foto}" alt="">`:(!quitar&&u.avatar)?`<img src="${esc(u.avatar)}" alt="">`:esc((u.nombre||"?")[0].toUpperCase());
+ const m=modal("Nombre y foto",`<div style="display:flex;align-items:center;gap:14px;margin-bottom:12px"><div class="av" id="edAv" style="width:72px;height:72px;font-size:28px;flex:none">${av()}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn g sm" id="edF" type="button">Cambiar foto</button><button class="btn g sm" id="edQ" type="button">Quitar foto</button><input type="file" id="edFile" accept="image/*" hidden></div></div>
+  <label for="edN">Nombre</label><input id="edN" maxlength="60" value="${esc(u.nombre||"")}" autocomplete="off">
+  ${u.codigo?`<p class="hint" style="margin:8px 0 0">Código de identificación: <b>${esc(u.codigo)}</b></p>`:""}
+  <div id="edE" role="alert" style="color:var(--bad);min-height:18px;margin-top:6px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn g" data-x type="button">Cancelar</button><button class="btn" id="edG" type="button">Guardar</button></div>`);
+ const q=x=>m.el.querySelector(x),pinta=()=>{q("#edAv").innerHTML=av()};
+ q("#edF").onclick=()=>q("#edFile").click();q("#edQ").onclick=()=>{foto=null;quitar=true;pinta()};
+ q("#edFile").onchange=function(){const f=this.files[0];if(!f)return;const im=new Image();
+  im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=240;const x=c.getContext("2d"),k=Math.min(im.width,im.height);
+   x.fillStyle="#efe7e4";x.fillRect(0,0,240,240);x.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,240,240);foto=c.toDataURL("image/jpeg",.85);quitar=false;pinta()};
+  im.onerror=()=>{q("#edE").textContent="No se pudo leer esa imagen."};im.src=URL.createObjectURL(f)};
+ m.el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>m.close());
+ q("#edG").onclick=async()=>{const n=q("#edN").value.trim();q("#edE").textContent="";if(!n){q("#edE").textContent="Escribe el nombre.";return}
+  const nom=DAY.nom?DAY.nom(n):n;q("#edG").disabled=true;
+  const r=await db.rpc("editar_perfil_equipo",{p_id:u.id,p_nombre:nom,p_avatar:foto,p_quitar_avatar:quitar});q("#edG").disabled=false;
+  if(r.error){q("#edE").textContent=r.error.message;return}
+  if(u.id===me.id&&DAY.me){DAY.me.nombre=nom;if(foto)DAY.me.avatar=foto;if(quitar)DAY.me.avatar=null}
+  m.close();toast("Guardado");await cargar();pintar()}}
 /* Correo extra o usuario corto para entrar (solo dueño y principales; misma cuenta y contraseña) */
 function accesoExtra(u){const v=AL[u.id]||"";
  const m=modal("Correo extra para entrar",`<p class="hint" style="margin:0 0 10px"><b>${esc(u.nombre)}</b> podrá iniciar sesión escribiendo su correo de siempre <b>o</b> este correo extra o usuario corto, con la <b>misma contraseña</b>. Es la misma cuenta.</p>
@@ -151,7 +175,8 @@ function accesoExtra(u){const v=AL[u.id]||"";
  m.el.querySelector("#altG").onclick=()=>g(false);const qb=m.el.querySelector("#altQ");if(qb)qb.onclick=()=>g(true);
  m.el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>m.close());
  setTimeout(()=>{try{m.el.querySelector("#altI").focus()}catch(e){}},200)}
-$("uList").addEventListener("click",e=>{const a=e.target.closest("[data-alt]");if(a){const u=U.find(x=>x.id===a.dataset.alt);if(u)accesoExtra(u);return}
+$("uList").addEventListener("click",e=>{const ed=e.target.closest("[data-ed]");if(ed){const u=U.find(x=>x.id===ed.dataset.ed);if(u)editarPerfil(u);return}
+ const a=e.target.closest("[data-alt]");if(a){const u=U.find(x=>x.id===a.dataset.alt);if(u)accesoExtra(u);return}
  const b=e.target.closest("[data-pw],[data-perm],[data-mas]");if(!b)return;
  const id=b.dataset.pw||b.dataset.perm||b.dataset.mas,u=U.find(x=>x.id===id);if(!u)return;
  if(b.dataset.mas)masOpciones(u);else accion(b.dataset.pw?"pw":"perm",u)});
