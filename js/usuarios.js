@@ -48,7 +48,7 @@ function pintar(){
   if(alt)btns.push(`<button type="button" data-alt="${u.id}" title="Correo extra para entrar" aria-label="Correo extra para entrar de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></button>`);
   if(ESP&&!pr&&!yo)btns.push(`<button type="button" data-mas="${u.id}" title="Más opciones" aria-label="Más opciones de ${esc(u.nombre)}">•••</button>`);
   return `<div class="uk${u.activo?"":" off"}"><div class="av">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:esc((u.nombre||"?")[0].toUpperCase())}</div>
-   <b>${esc(u.nombre)}</b>${u.codigo?`<span class="ucod" title="Código de identificación">ID ${esc(u.codigo)}</span>`:""}<div class="bds">${rol}${bdg}${est}</div><small>${esc(u.email||"sin correo")}</small>${AL[u.id]?`<small class="ualt">También entra con: <b>${esc(AL[u.id])}</b></small>`:""}<small>desde ${fdate(u.created_at)}</small>
+   <b>${esc(u.nombre)}</b>${u.codigo?`<span class="ucod" title="Código de identificación">ID ${esc(u.codigo)}</span>`:""}<div class="bds">${rol}${bdg}${est}</div><small>${esc(u.email||"sin correo")}</small>${AL[u.id]?`<small class="ualt" title="También entra con este">${esc(AL[u.id])}</small>`:""}<small>desde ${fdate(u.created_at)}</small>
    ${btns.length?`<div class="ib">${btns.join("")}</div>`:""}</div>`}).join(""):`<div class="empty">No hay cuentas aquí.</div>`}
 /* ---- + Nueva cuenta (sin correo real) ---- */
 if(ESP){
