@@ -64,9 +64,14 @@ function form(c){
  const d=modal(nuevo?"Nuevo cliente":"Editar cliente",`${nuevo&&DAY.hayContactos&&DAY.hayContactos()?`<div class="ctbar"><button type="button" class="btn g sm" id="fCt">📇 Desde mis contactos</button><button type="button" class="btn g sm" id="fCv">Varios a la vez</button></div>`:""}<div class="fg"><div class="full"><label>Nombre</label><input name="n" maxlength="100" value="${esc(c.nombre||"")}" autocomplete="off"${c.generico?" readonly":""}></div>
   <div><label>Teléfono</label><input name="t" type="tel" maxlength="30" inputmode="tel" value="${esc(c.telefono||"")}"></div><div><label>Correo</label><input name="c" type="email" maxlength="100" value="${esc(c.correo||"")}"></div>
   <div><label>DUI / NIT <small>(para factura)</small></label><input name="d" maxlength="30" value="${esc(c.documento||"")}"></div><div><label>Dirección <small>(opcional)</small></label><input name="a" maxlength="200" value="${esc(c.direccion||"")}"></div>
+  <div><label>Departamento <small>(opcional)</small></label><select name="dp" data-nosb><option value="">Elegir…</option>${(window.SV_LUG||[]).map(x=>`<option${x[0]===c.departamento?" selected":""}>${esc(x[0])}</option>`).join("")}</select></div><div><label>Municipio <small>(opcional)</small></label><select name="mu" data-nosb></select></div>
   <div class="full"><label>Notas <small>(opcional)</small></label><input name="o" maxlength="300" value="${esc(c.notas||"")}"></div><div class="full"><label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="ap" ${c.acepta_promos?"checked":""} style="width:auto;flex:none"> Acepta recibir promociones por correo</label>${c.baja_promos_en&&!c.acepta_promos?`<small style="color:var(--mute)">Se dio de baja el ${fdate(c.baja_promos_en)}.</small>`:""}</div></div><div class="err2" id="fE" role="alert"></div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="fOk">Guardar</button>`});
  const g=n=>d.q(`[name=${n}]`).value.trim();setTimeout(()=>d.q("[name=n]").focus(),60);
+ /* Departamento y municipio (pedido del dueño 29 dic 2026): el municipio lista los distritos de siempre agrupados por municipio nuevo (Ley 2024) */
+ const muL=(dep,sel)=>{const dd=(window.SV_LUG||[]).find(x=>x[0]===dep),M=d.q("[name=mu]");M.disabled=!dd;
+  M.innerHTML=`<option value="">${dd?"Elegir…":"Primero el departamento"}</option>`+(dd?dd[1].map(m=>`<optgroup label="${esc(m[0])}">${m[1].map(t=>`<option value="${esc(m[0]+"|"+t)}"${sel===m[0]+"|"+t?" selected":""}>${esc(t)}</option>`).join("")}</optgroup>`).join(""):"")};
+ muL(c.departamento||"",(c.municipio||"")+"|"+(c.distrito||""));d.q("[name=dp]").onchange=e=>muL(e.target.value,"");
  if(d.q("#fCt")){d.q("#fCt").onclick=async()=>{const L=await DAY.elegirContactos(false);if(!L||!L[0])return;const k=L[0];
    if(k.nombre)d.q("[name=n]").value=k.nombre;if(k.telefono)d.q("[name=t]").value=k.telefono;if(k.correo)d.q("[name=c]").value=k.correo;
    if(k.telefonos.length>1)toast("Tiene "+k.telefonos.length+" números: se puso "+k.telefono)};
@@ -75,9 +80,10 @@ function form(c){
   const dup=S.C.find(x=>x.id!==c.id&&(norm(x.nombre)===norm(g("n"))||(g("t")&&x.telefono&&x.telefono.replace(/\D/g,"")===g("t").replace(/\D/g,""))));
   if(dup&&!await confirmar(`Ya existe un cliente parecido: <b>${esc(nom(dup.nombre))}</b>${dup.telefono?" ("+esc(dup.telefono)+")":""}. ¿Guardar igual?`,{titulo:"Posible duplicado",ok:"Guardar igual"}))return;
   const row={nombre:c.generico?g("n"):nom(g("n")),telefono:g("t")||null,correo:g("c")||null,documento:g("d")||null,direccion:g("a")||null,notas:g("o")||null};
+  {const mu=g("mu").split("|");row.departamento=g("dp")||null;row.municipio=g("dp")&&mu[0]||null;row.distrito=g("dp")&&mu[1]||null}
   const ap=d.q("[name=ap]").checked&&!!g("c");if(d.q("[name=ap]").checked&&!g("c")){d.q("#fE").textContent="Para activar las promociones, escribe el correo del cliente.";return}
   if(ap!==!!c.acepta_promos||!c.id){row.acepta_promos=ap;if(ap)row.baja_promos_en=null}
-  const ok=await espera(async()=>{const {error}=c.id?await db.from("clientes").update(row).eq("id",c.id):await db.from("clientes").insert(row);if(error)throw new Error(/documento|direccion/.test(error.message)?"Falta aplicar la migración de clientes (002_clientes.sql).":error.message);return true});
+  const ok=await espera(async()=>{const {error}=c.id?await db.from("clientes").update(row).eq("id",c.id):await db.from("clientes").insert(row);if(error)throw new Error(/departamento|municipio|distrito/.test(error.message)?"Falta aplicar la migración 134 (departamento y municipio).":/documento|direccion/.test(error.message)?"Falta aplicar la migración de clientes (002_clientes.sql).":error.message);return true});
   if(ok){d.close();toast("Cliente guardado");await recargar()}}}
 
 /* ---------- crear varios clientes desde los contactos del teléfono (solo Android) ---------- */
@@ -171,7 +177,7 @@ function ficha(id){
   <div class="fxk"><div><small>Total comprado</small><b>${$$(s.t)}</b></div><div><small>Compras</small><b>${s.n}</b></div><div><small>Ticket promedio</small><b>${$$(s.n?s.t/s.n:0)}</b></div><div><small>Le gusta</small><b id="fxGusta">${s.n?"…":"—"}</b></div></div>
   <h3 class="fxs">Historial</h3><div id="fxHist" class="fxhl"><p class="hint">${s.n||s.pend.length||s.devs.length?"Cargando…":"Todavía no tiene compras. Para que aparezcan aquí, elige al cliente al hacer una venta."}</p></div>
   ${c.notas?`<h3 class="fxs">Notas</h3><p class="fxn">${esc(c.notas)}</p>`:""}
-  ${c.direccion||c.documento?`<h3 class="fxs">Datos</h3><p class="fxn">${[c.documento&&"DUI / NIT: "+esc(c.documento),c.direccion&&esc(c.direccion)].filter(Boolean).join("<br>")}</p>`:""}
+  ${c.direccion||c.documento||c.departamento?`<h3 class="fxs">Datos</h3><p class="fxn">${[c.documento&&"DUI / NIT: "+esc(c.documento),c.direccion&&esc(c.direccion),c.departamento&&esc([c.distrito&&c.distrito+(c.municipio&&c.municipio!==c.distrito?" ("+c.municipio+")":""),c.departamento].filter(Boolean).join(", "))].filter(Boolean).join("<br>")}</p>`:""}
   <div class="fxm">${tel?`<a class="btn g sm" href="tel:${esc(c.telefono)}">Llamar</a>`:""}${c.correo?`<a class="btn g sm" href="mailto:${esc(c.correo)}">Correo</a>`:""}<a class="btn g sm" href="almacenamiento.html#fac">Facturar</a>${s.deuda>0&&c.correo?`<button class="btn g sm" type="button" id="cRec">Recordar saldo por correo</button>`:""}${ADM&&!c.generico?`<button class="btn g sm" type="button" id="fNC">Nueva cuenta por cobrar</button><button class="btn g sm" type="button" id="fDel" style="color:var(--bad)">Eliminar</button>`:""}</div></div>`;
  $("cx").classList.add("vf");scrollTo(0,0);
  historial(c,s);
