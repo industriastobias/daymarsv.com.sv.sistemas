@@ -112,11 +112,13 @@ $("pvP").addEventListener("click",async e=>{const b=e.target.closest("button[dat
 
 /* ---------- nuevo apartado ---------- */
 async function apartar(pid){
- if(!S.P.length){await DAY.say("No hay productos en preventa. Actívala primero en Compra → «Preventa».",{titulo:"Apartar"});return}
+ /* también productos con unidades en el sistema (pedido del dueño 29 dic 2026) */
+ const LP=S.P.concat(Object.values(S.todos||{}).filter(p=>!p.preventa&&+p.stock>0).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),"es")));
+ if(!LP.length){await DAY.say("No hay productos con unidades ni en preventa.",{titulo:"Apartar"});return}
  if(!S.C.length){try{S.C=await fetchAll(()=>db.from("clientes").select("id,nombre,telefono").order("nombre"))}catch(e){S.C=[]}}
  let cli=null;
  const d=modal("Apartar producto",`<div class="fg">
-  <div class="full"><label>Producto en preventa</label><select name="p">${S.P.map(p=>`<option value="${p.id}" ${p.id===pid?"selected":""}>${esc(p.nombre)} · ${$$(fin(p))}</option>`).join("")}</select><small class="h" id="apCupo"></small></div>
+  <div class="full"><label>Producto</label><select name="p">${LP.map(p=>`<option value="${p.id}" ${p.id===pid?"selected":""}>${esc(p.nombre)} · ${$$(fin(p))} · ${p.preventa?"Preventa":"Stock "+p.stock}</option>`).join("")}</select><small class="h" id="apCupo"></small></div>
   <div class="full hidden" id="apVw"><label>Variante</label><select name="v"></select></div>
   <div><label>Cantidad</label><input name="q" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"></div>
   <div><label>Total</label><input name="t" readonly></div>
@@ -127,10 +129,12 @@ async function apartar(pid){
   <div class="full"><label>Nota <small>(opcional)</small></label><input name="n" maxlength="200" placeholder="Ej. lo pidió por WhatsApp"></div></div><div class="err2" id="apE" role="alert"></div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="apOk">Apartar</button>`});
  const g=n=>d.q(`[name=${n}]`);
- const prod=()=>S.P.find(p=>p.id===g("p").value);
- const pintaProd=()=>{const p=prod(),vs=S.V[p.id]||[],ap=S.AP[p.id]||0;
+ const prod=()=>LP.find(p=>p.id===g("p").value);
+ const pintaProd=()=>{const p=prod();
+  if(!p.preventa&&!S.V[p.id]){S.V[p.id]=[];db.from("producto_variantes").select("*").eq("producto_id",p.id).order("orden").order("nombre").then(r=>{if(r.data&&r.data.length){S.V[p.id]=r.data;if(prod()===p)pintaProd()}})}
+  const vs=S.V[p.id]||[],ap=S.AP[p.id]||0;
   d.q("#apVw").classList.toggle("hidden",!vs.length);g("v").innerHTML=vs.map(v=>`<option value="${v.id}">${esc(v.nombre)}</option>`).join("");
-  d.q("#apCupo").textContent=(p.preventa_llega?"Llega aprox. "+fCorta(p.preventa_llega)+" · ":"")+(p.preventa_limite?"Quedan "+Math.max(0,p.preventa_limite-ap)+" de "+p.preventa_limite:"Sin límite");tot()};
+  d.q("#apCupo").textContent=!p.preventa?"En el sistema · Stock: "+p.stock:(p.preventa_llega?"Llega aprox. "+fCorta(p.preventa_llega)+" · ":"")+(p.preventa_limite?"Quedan "+Math.max(0,p.preventa_limite-ap)+" de "+p.preventa_limite:"Sin límite");tot()};
  const tot=()=>{const p=prod(),q=Math.max(1,Math.trunc(Number(g("q").value)||1));g("t").value=$$(fin(p)*q)};
  g("p").onchange=pintaProd;g("q").oninput=tot;pintaProd();
  const sug=d.q("#apSug");

@@ -231,3 +231,5 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;o
  .sbd .sbo.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset;background:color-mix(in srgb,var(--wine) 7%,var(--card))}
  .sbd .sbo>span{overflow-wrap:anywhere;font-size:14px;line-height:1.2}
 }
+/* Filtros tipo ventana en celular: si sobra una tarjeta al final, va centrada entre las dos columnas (pedido del dueño 29 dic 2026) */
+@media(max-width:799px){dialog.sbd .sbl .sbo:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 4px)}}
