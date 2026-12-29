@@ -286,14 +286,21 @@ function optHTML(){return `
   <div><label data-clab>Comisión (%)</label><input name="cval" type="number" min="0" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="entrega_pendiente"><div class="fg"><div><label>Envío</label>${INP("envio2")}</div><div><label>Comisión (%)</label><input name="cval2" type="number" min="0" max="100" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="cobro_pendiente"><div class="fg"><div class="full"><label>Monto abonado</label>${INP("abono")}</div></div></div>
- <div class="vdd vvd hidden" data-dd="vd"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdx"><small>Venta de</small><b data-ddv></b></span><em aria-hidden="true">▾</em></button><div class="vpop" role="listbox" data-vdl></div></div>
- <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><button type="button" class="btn g sm" data-varios title="Cuando el cliente no está registrado">👥 Clientes varios</button><span data-clichip></span></div>
+ <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><button type="button" class="btn g sm" data-varios title="Cuando el cliente no está registrado">👥 Clientes varios</button><button type="button" class="btn g sm hidden" data-vdb title="A quién se le cuenta la venta">🧑‍💼 Venta de: <b data-vdn>Tú</b></button><span data-clichip></span></div>
  <div class="calc" data-calc></div><div class="err2" data-err role="alert"></div>`}
 
 /* elegir o crear cliente desde la venta */
 /* «Clientes varios» (migración 105): cliente general para ventas a personas no registradas */
 let _varios=null;
 async function clienteVarios(){try{const {data}=await DAY.db.from("clientes").select("id,nombre,telefono,correo,documento,direccion").eq("generico",true).limit(1).maybeSingle();if(data)_varios={id:data.id,nombre:data.nombre,telefono:data.telefono,correo:data.correo,documento:data.documento,direccion:data.direccion,generico:true}}catch(e){}return _varios?Object.assign({},_varios):null}
+/* «Venta de» como ventana con buscador (pedido del dueño 29 dic 2026): nombre o ID de 4 dígitos */
+function elegirVendedor(act){return new Promise(async res=>{const L=await equipoVend();let hecho=false;const fin=v=>{if(hecho)return;hecho=true;res(v)};
+ const me=DAY.me||{};
+ const m=modal("Venta de",`<p class="hint" style="margin:0 0 8px">¿A quién se le cuenta esta venta? Suma a su meta y sale a su nombre.</p><input id="evQ" type="search" placeholder="Buscar por nombre o ID…" autocomplete="off"><div class="ecl" id="evL"></div>`,{onclose:()=>fin(null)});
+ const pint=()=>{const t=norm(m.q("#evQ").value);const R=L.filter(u=>!t||norm((u.nombre||"")+" "+(u.codigo||"")).includes(t));
+  m.q("#evL").innerHTML=R.length?R.map(u=>`<button type="button" class="eco${u.id===act?" on":""}" data-u="${u.id}"><b>${esc(nom(u.nombre||"Sin nombre"))}${u.id===act?" ✓":""}</b><small>${[u.id===me.id?"Tú":"",u.codigo?"ID "+esc(u.codigo):"",u.rol==="admin"?"Administrador":u.rol==="vendedor"?"Vendedor":""].filter(Boolean).join(" · ")}</small></button>`).join(""):'<p class="hint">Sin resultados.</p>'};
+ pint();m.q("#evQ").addEventListener("input",pint);
+ m.el.addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(b){const u=L.find(x=>x.id===b.dataset.u);if(u){fin(u);m.close()}}})})}
 function elegirCliente(){return new Promise(async res=>{
  let L=[];try{const {data}=await DAY.db.from("clientes").select("id,nombre,telefono,codigo,correo,documento,direccion,generico").order("nombre").limit(1000);L=(data||[]).sort((a,b)=>(b.generico?1:0)-(a.generico?1:0))}catch(e){}
  let hecho=false;const fin=v=>{if(hecho)return;hecho=true;res(v)};
@@ -377,19 +384,18 @@ function optForm(root,getSub,onChange){
  const ddPintar=()=>root.querySelectorAll(".vdd").forEach(d=>{const on=d.querySelector(".vpop .on");if(!on)return;d.querySelector("[data-ddv]").textContent=on.querySelector(".vdx b").textContent;const di=d.querySelector("[data-ddi]"),oi=on.querySelector(".vdi");if(di&&oi)di.innerHTML=oi.innerHTML});
  root.addEventListener("click",e=>{const t=e.target.closest("[data-ddt]");
   if(t){const d=t.closest(".vdd"),abre=!d.classList.contains("op");ddCerrar(d);d.classList.toggle("op",abre);t.setAttribute("aria-expanded",String(abre));return}
-  const vd=e.target.closest(".vpop [data-vd]");if(vd){st.vd=vd.dataset.vd;root.querySelectorAll("[data-vd]").forEach(b=>b.classList.toggle("on",b===vd))}
-  if(e.target.closest(".vpop [data-ty],.vpop [data-pm],.vpop [data-vd]")){ddPintar();ddCerrar(null);return}
+  if(e.target.closest(".vpop [data-ty],.vpop [data-pm]")){ddPintar();ddCerrar(null);return}
   if(!e.target.closest(".vdd"))ddCerrar(null)});
  root.addEventListener("keydown",e=>{if(e.key==="Escape"&&root.querySelector(".vdd.op")){e.stopPropagation();ddCerrar(null)}});
  const chip=()=>{const c=q("[data-clichip]"),B=q("[data-addcli]"),BV=q("[data-varios]");if(!c)return;B.classList.toggle("hidden",!!st.cli);if(BV)BV.classList.toggle("hidden",!!st.cli||st.ty==="cobro_pendiente");c.innerHTML=st.cli?`<span class="cchip">👤 ${esc(st.cli.nombre)}<button type="button" data-delcli aria-label="Quitar cliente">×</button></span>`+(st.cli.correo?`<label class="autof" style="display:block;font-size:13px;margin-top:6px"><input type="checkbox" data-autofac checked> Emitir factura y enviarla a <b>${esc(st.cli.correo)}</b></label>`:`<small style="display:block;margin-top:4px;color:var(--mut,#777)">Este cliente no tiene correo guardado: no se enviará factura.</small>`):"";cfgVis()};
  root.addEventListener("click",async e=>{if(e.target.closest("[data-delcli]")){st.cli=null;chip();calc();return}
   if(e.target.closest("[data-addcli]")){const c=await elegirCliente();if(c){st.cli=c;chip();calc()}}
+  if(e.target.closest("[data-vdb]")){const u=await elegirVendedor(st.vd);if(u){st.vd=u.id;vdPinta()}return}
   if(e.target.closest("[data-varios]")){const c=await clienteVarios();if(c){st.cli=c;chip();calc()}else toast("No se encontró «Clientes varios»")}});
  root.addEventListener("input",calc);root.addEventListener("change",calc);
  /* «Venta de»: a quién se le cuenta la venta (migración 126) */
- equipoVend().then(L=>{const box=q("[data-vdl]"),dd=q('[data-dd="vd"]');if(!box||!dd||L.length<2)return;st.vd=me.id;
-  box.innerHTML=L.map(u=>`<button type="button" data-vd="${u.id}"${u.id===me.id?' class="on"':""}><span class="vdx"><b>${esc(nom(u.nombre||"Sin nombre"))}</b>${u.id===me.id||u.codigo?`<small>${[u.id===me.id?"Tú":"",u.codigo?"ID "+esc(u.codigo):""].filter(Boolean).join(" · ")}</small>`:""}</span></button>`).join("");
-  dd.classList.remove("hidden");ddPintar()});
+ const vdPinta=()=>{const b=q("[data-vdn]");if(!b)return;const u=(_equipo||[]).find(x=>x.id===st.vd);b.textContent=!u||u.id===me.id?"Tú":nom(u.nombre||"Sin nombre");q("[data-vdb]").classList.toggle("on",!!u&&u.id!==me.id)};
+ equipoVend().then(L=>{const b=q("[data-vdb]");if(!b||L.length<2)return;st.vd=me.id;b.classList.remove("hidden");vdPinta()});
  /* cliente elegido desde su ficha en Clientes («Vender») */
  try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}
  cfgVis();calc();return {read,check,calc,st,setCli:c=>{st.cli=c;chip();calc()},setTy:t=>{const b=root.querySelector(`[data-ty="${t}"]`);if(b)b.click()},facOff:()=>{const k=q("[data-autofac]");return !!(k&&!k.checked)},autoFac:()=>{const k=q("[data-autofac]");return !!(st.cli&&st.cli.correo&&k&&k.checked&&st.ty==="inmediata")?st.cli:null}}}

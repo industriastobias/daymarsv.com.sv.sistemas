@@ -766,3 +766,8 @@ td .ac .ubtn{white-space:nowrap}
 @media(max-width:520px){.vsel{gap:8px}.vdd .vdt{gap:6px;padding:8px 8px 8px 10px}.vdd .vdt .vdi svg{width:17px;height:17px}.vdd .vdt .vdx b{font-size:13.5px;letter-spacing:-.01em}.vdd .vdt em{font-size:10px}}
 @media(min-width:800px){dialog:has(.vsel),dialog:has(#mlT){width:min(760px,94vw)!important;max-width:94vw}}
 @media(min-width:1200px){dialog:has(.vsel),dialog:has(#mlT){width:min(860px,80vw)!important}}
+/* Ventanas Cliente y «Venta de» (pedido del dueño 29 dic 2026): más anchas en computadora y tablet; en celular igual */
+@media(min-width:800px){dialog:has(#ecQ),dialog:has(#evQ){width:min(640px,92vw)!important;max-width:92vw}dialog:has(#ecQ) .ecl,dialog:has(#evQ) .ecl{max-height:46dvh}}
+@media(min-width:1200px){dialog:has(#ecQ),dialog:has(#evQ){width:min(720px,70vw)!important}}
+dialog:has(#evQ) .eco.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset}
+.cli0 [data-vdb].on{border-color:var(--wine);color:var(--wine)}.cli0 [data-vdb] b{font-weight:700}
