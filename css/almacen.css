@@ -779,3 +779,9 @@ dialog:has(#evQ) .eco.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--win
 .afc{display:flex;align-items:center;justify-content:flex-start;gap:8px;text-align:left;font-size:13px;margin:4px 0 6px;flex-wrap:wrap}
 .afc input{margin:0;width:18px;height:18px;flex:none}.afc b{overflow-wrap:anywhere}
 .afn{color:var(--mute)}
+/* Celular: cliente y «Venta de» en la misma fila (el nombre se corta con …) y «Emitir factura» centrado (pedido del dueño 29 dic 2026) */
+.cli0:has(.cchw:not(:empty)){flex-wrap:nowrap}
+.cli0 .cchw{min-width:0;display:flex;flex:0 1 auto}.cli0 .cchw .ccb{min-width:0;max-width:100%}
+.cli0 .ccb [data-chcli]{min-width:0;max-width:none}
+.cli0 [data-vdb]{flex:none;white-space:nowrap}
+@media(max-width:799px){.afc{justify-content:center;text-align:center}.cli0 .ccb,.cli0 [data-vdb]{padding-left:10px}.cli0 [data-vdb]{padding-right:10px}}
