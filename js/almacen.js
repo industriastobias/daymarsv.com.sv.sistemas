@@ -394,7 +394,7 @@ function optForm(root,getSub,onChange){
   if(e.target.closest("[data-varios]")){const c=await clienteVarios();if(c){st.cli=c;chip();calc()}else toast("No se encontró «Clientes varios»")}});
  root.addEventListener("input",calc);root.addEventListener("change",calc);
  /* «Venta de»: a quién se le cuenta la venta (migración 126) */
- const vdPinta=()=>{const b=q("[data-vdn]");if(!b)return;const u=(_equipo||[]).find(x=>x.id===st.vd);b.textContent=!u||u.id===me.id?"Tú":nom(u.nombre||"Sin nombre");q("[data-vdb]").classList.toggle("on",!!u&&u.id!==me.id)};
+ const vdPinta=()=>{const b=q("[data-vdn]");if(!b)return;const u=(_equipo||[]).find(x=>x.id===st.vd);b.textContent=(!u||u.id===me.id?"Tú":nom(u.nombre||"Sin nombre"))+(u&&u.codigo?" · ID "+u.codigo:"");q("[data-vdb]").classList.toggle("vdon",!!u&&u.id!==me.id)};
  equipoVend().then(L=>{const b=q("[data-vdb]");if(!b||L.length<2)return;st.vd=me.id;b.classList.remove("hidden");vdPinta()});
  /* cliente elegido desde su ficha en Clientes («Vender») */
  try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}

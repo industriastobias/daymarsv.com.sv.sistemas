@@ -224,3 +224,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;o
  .sbd .sbo.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset;background:color-mix(in srgb,var(--wine) 7%,var(--card))}
  .sbd .sbo>span{overflow-wrap:anywhere}
 }
+/* Filtros tipo ventana en celular: mismas tarjetas, 2 por fila (mismo tamaño de ventana) */
+@media(max-width:799px){
+ .sbd .sbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+ .sbd .sbo{min-height:52px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+ .sbd .sbo.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset;background:color-mix(in srgb,var(--wine) 7%,var(--card))}
+ .sbd .sbo>span{overflow-wrap:anywhere;font-size:14px;line-height:1.2}
+}

@@ -770,4 +770,4 @@ td .ac .ubtn{white-space:nowrap}
 @media(min-width:800px){dialog:has(#ecQ),dialog:has(#evQ){width:min(640px,92vw)!important;max-width:92vw}dialog:has(#ecQ) .ecl,dialog:has(#evQ) .ecl{max-height:46dvh}}
 @media(min-width:1200px){dialog:has(#ecQ),dialog:has(#evQ){width:min(720px,70vw)!important}}
 dialog:has(#evQ) .eco.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset}
-.cli0 [data-vdb].on{border-color:var(--wine);color:var(--wine)}.cli0 [data-vdb] b{font-weight:700}
+.cli0 [data-vdb].vdon{border-color:var(--wine);color:var(--wine);background:color-mix(in srgb,var(--wine) 7%,var(--card));box-shadow:0 0 0 1px var(--wine) inset}.cli0 [data-vdb] b{font-weight:700}
