@@ -388,7 +388,7 @@ function optForm(root,getSub,onChange){
  root.addEventListener("input",calc);root.addEventListener("change",calc);
  /* «Venta de»: a quién se le cuenta la venta (migración 126) */
  equipoVend().then(L=>{const box=q("[data-vdl]"),dd=q('[data-dd="vd"]');if(!box||!dd||L.length<2)return;st.vd=me.id;
-  box.innerHTML=L.map(u=>`<button type="button" data-vd="${u.id}"${u.id===me.id?' class="on"':""}><span class="vdx"><b>${esc(nom(u.nombre||"Sin nombre"))}</b>${u.id===me.id?"<small>Tú</small>":""}</span></button>`).join("");
+  box.innerHTML=L.map(u=>`<button type="button" data-vd="${u.id}"${u.id===me.id?' class="on"':""}><span class="vdx"><b>${esc(nom(u.nombre||"Sin nombre"))}</b>${u.id===me.id||u.codigo?`<small>${[u.id===me.id?"Tú":"",u.codigo?"ID "+esc(u.codigo):""].filter(Boolean).join(" · ")}</small>`:""}</span></button>`).join("");
   dd.classList.remove("hidden");ddPintar()});
  /* cliente elegido desde su ficha en Clientes («Vender») */
  try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}
