@@ -804,3 +804,10 @@ dialog:has(#sQty) #sLock{display:flex;margin:10px auto 0;justify-content:center;
 .cashb .cashi{font-size:15px!important}.cashb em{display:none}
 dialog .srow{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
 dialog .srow #sLock,dialog .srow .cashb,dialog .srow .cfg[data-cfg="cash"]{margin:0!important}
+/* Un solo recuadro de guiones con «Desbloquear | Cambio» alineados (pedido del dueño 29 dic 2026) */
+dialog .srow{width:max-content;max-width:100%;margin:10px auto 12px;padding:0;gap:0;flex-wrap:nowrap;border:1px dashed var(--line);border-radius:8px}
+dialog .srow #sLock,dialog .srow .cashb{border:0!important;border-radius:0!important;height:30px;padding:0 12px!important;font-size:13px!important}
+dialog .srow .cfg[data-cfg="cash"]:not(.hidden){border-left:1px dashed var(--line)!important}
+dialog .srow:not(:has(#sLock)):has(.cfg.hidden){display:none}
+dialog .srow .cashi,dialog .srow #sLock{font-size:13px}
+.cashb{border-style:dashed!important;border-radius:8px!important}
