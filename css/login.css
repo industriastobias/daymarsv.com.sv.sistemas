@@ -74,3 +74,22 @@ dialog.big{height:92vh;height:92dvh;max-height:92dvh}
 @media(prefers-color-scheme:dark){.lx-ft{box-shadow:none}.rs .fld input:focus{box-shadow:0 0 0 4px #E07A9926}}
 @media(prefers-color-scheme:dark) and (max-width:899.98px){.rs .lc{box-shadow:0 24px 50px -18px #0009,0 2px 6px #0004}}
 @media(prefers-color-scheme:dark) and (min-width:900px){.box{box-shadow:0 40px 80px -30px #000a,0 2px 8px #0004}}
+
+/* «B · pantalla dividida vino» (elegido por el dueño 29 dic 2026): en computadora y tablet la pantalla se parte en dos, sin tarjeta.
+   Izquierda vino con el logo DAY MAR y «A FAMILY COMPANY» pegado abajo; derecha el formulario */
+.lgi{display:none}
+@media(min-width:900px){
+ .rs{padding:0;justify-content:stretch}
+ .rs>.f{display:none}
+ .box{max-width:none;width:100%;min-height:100vh;min-height:100dvh;border-radius:0;grid-template-columns:1fr 1fr;box-shadow:none!important;background:var(--bg1)}
+ .pane{background:#662C42;padding:48px}.pane:after{display:none}.pi{display:none}
+ .pane .lgi{display:block;width:min(300px,62%);height:auto;margin:0 auto}
+ .pane .logo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .pane .lc-sl{margin-top:14px;font-size:13px;font-weight:700;letter-spacing:.3em;color:#e2b45a}
+ .pq{margin-top:0;padding-top:22px;font:400 17px "DM Sans",system-ui,sans-serif;color:#f3e6dc;opacity:.92}
+ .pq:before{content:"";display:block;width:60px;height:2px;margin:0 auto 20px;background:#e2b45a}.pq:after{display:none}
+ .col{flex-direction:column;justify-content:center;background:linear-gradient(180deg,var(--bg1),var(--bg2) 320px)}
+ .lc{max-width:400px;text-align:left}.lc h2{font:800 34px/1.15 "Bricolage Grotesque","DM Sans",sans-serif}.lc .sub{margin:8px 0 26px;font-size:15px}
+ .lc .err{text-align:left}.rs .lc .btn{border-radius:14px}
+ .lx-ft{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 22px);left:75%;transform:translateX(-50%);margin:0;white-space:nowrap;animation:none}
+}
