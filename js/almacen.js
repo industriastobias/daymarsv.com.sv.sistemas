@@ -131,7 +131,7 @@ function confirmar(texto,o){o=o||{};return new Promise(ok=>{let r=false;
  const m=modal(esc(o.titulo||"Confirmar"),`<div>${texto}</div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn ${o.peligro?"dg":""}" id="cfOk">${esc(o.ok||"Confirmar")}</button>`,onclose:()=>ok(r)});
  m.q("#cfOk").onclick=()=>{r=true;m.close()};setTimeout(()=>m.q("#cfOk").focus(),50)})}
 /* Pide la contraseña de la cuenta (protege precios, stock y borrados) */
-function pedirClave(motivo){return new Promise(ok=>{let r=false;
+function pedirClave(motivo){/* El dueño y los principales no ponen contraseña (pedido del dueño 29 dic 2026) */if(window.DAY&&(DAY.principal||DAY.dueno))return Promise.resolve(true);return new Promise(ok=>{let r=false;
  const m=modal("Acceso restringido",`<p class="pw">${esc(motivo)} Ingresa tu contraseña para continuar:</p><input id="pwI" type="password" autocomplete="current-password" placeholder="Contraseña"><div class="err2" id="pwE" role="alert"></div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="pwOk">Continuar</button>`,onclose:()=>ok(r)});
  const go=async()=>{const b=m.q("#pwOk");b.disabled=true;m.q("#pwE").textContent="";

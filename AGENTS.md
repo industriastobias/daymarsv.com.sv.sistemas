@@ -32,6 +32,7 @@ Léelo completo antes de cambiar algo. Última actualización: 26 de diciembre d
 - La **factura electrónica** (`dte.html`, `js/dte.js`) es solo una **simulación**: debe seguir diciendo "Simulación · sin validez fiscal" y "Sello de recepción — no enviado" hasta que se conecte de verdad con Hacienda. No quitar esas marcas.
 - No inventar datos ni registros. No borrar información del negocio sin que el dueño lo pida claramente.
 - No escribir contraseñas, claves ni datos de tarjetas en ningún campo.
+- **Sin contraseña para el dueño y los principales** (pedido del dueño 29 dic 2026): `pedirClave` (almacen.js y comun.js) deja pasar directo si `DAY.principal` o `DAY.dueno` (editar precio/stock, editar/anular/eliminar ventas, pendientes, facturas). Los demás administradores la siguen poniendo. Siguen pidiéndola: «Eliminar stock 0» en Compra, salir del modo kiosco y las acciones de cuentas del equipo en Usuarios.
 
 ## 5. Diseño actual
 - Colores: vino `#6B2D3E`, dorado `#C9973F` / `#e2b45a`, fondo `#F5F2F3`. Letras: DM Sans y Bricolage Grotesque.
