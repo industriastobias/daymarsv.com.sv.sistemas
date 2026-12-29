@@ -286,7 +286,7 @@ function optHTML(){return `
   <div><label data-clab>Comisión (%)</label><input name="cval" type="number" min="0" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="entrega_pendiente"><div class="fg"><div><label>Envío</label>${INP("envio2")}</div><div><label>Comisión (%)</label><input name="cval2" type="number" min="0" max="100" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="cobro_pendiente"><div class="fg"><div class="full"><label>Monto abonado</label>${INP("abono")}</div></div></div>
- <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><button type="button" class="btn g sm hidden" data-vdb title="A quién se le cuenta la venta">🧑‍💼 Venta de: <b data-vdn>Tú</b></button><span data-clichip></span></div>
+ <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><span data-clichip class="cchw"></span><button type="button" class="btn g sm hidden" data-vdb title="A quién se le cuenta la venta">🧑‍💼 Venta de: <b data-vdn>Tú</b></button></div><div data-clifac></div>
  <div class="calc" data-calc></div><div class="err2" data-err role="alert"></div>`}
 
 /* elegir o crear cliente desde la venta */
@@ -387,9 +387,10 @@ function optForm(root,getSub,onChange){
   if(e.target.closest(".vpop [data-ty],.vpop [data-pm]")){ddPintar();ddCerrar(null);return}
   if(!e.target.closest(".vdd"))ddCerrar(null)});
  root.addEventListener("keydown",e=>{if(e.key==="Escape"&&root.querySelector(".vdd.op")){e.stopPropagation();ddCerrar(null)}});
- const chip=()=>{const c=q("[data-clichip]"),B=q("[data-addcli]"),BV=q("[data-varios]");if(!c)return;B.classList.toggle("hidden",!!st.cli);if(BV)BV.classList.toggle("hidden",!!st.cli||st.ty==="cobro_pendiente");c.innerHTML=st.cli?`<span class="cchip">👤 ${esc(st.cli.nombre)}<button type="button" data-delcli aria-label="Quitar cliente">×</button></span>`+(st.cli.correo?`<label class="autof" style="display:block;font-size:13px;margin-top:6px"><input type="checkbox" data-autofac checked> Emitir factura y enviarla a <b>${esc(st.cli.correo)}</b></label>`:`<small style="display:block;margin-top:4px;color:var(--mut,#777)">Este cliente no tiene correo guardado: no se enviará factura.</small>`):"";cfgVis()};
+ const chip=()=>{const c=q("[data-clichip]"),B=q("[data-addcli]"),BV=q("[data-varios]");if(!c)return;B.classList.toggle("hidden",!!st.cli);if(BV)BV.classList.toggle("hidden",!!st.cli||st.ty==="cobro_pendiente");c.innerHTML=st.cli?`<span class="btn g sm ccb"><span data-chcli title="Cambiar cliente">👤 ${esc(nom(st.cli.nombre||""))}</span><button type="button" data-delcli aria-label="Quitar cliente">×</button></span>`:"";
+  const fc=q("[data-clifac]");if(fc)fc.innerHTML=st.cli?(st.cli.correo?`<label class="autof afc"><input type="checkbox" data-autofac checked><span>Emitir factura y enviarla a <b>${esc(st.cli.correo)}</b></span></label>`:`<small class="afc afn">Este cliente no tiene correo guardado: no se enviará factura.</small>`):"";cfgVis()};
  root.addEventListener("click",async e=>{if(e.target.closest("[data-delcli]")){st.cli=null;chip();calc();return}
-  if(e.target.closest("[data-addcli]")){const c=await elegirCliente();if(c){st.cli=c;chip();calc()}}
+  if(e.target.closest("[data-addcli],[data-chcli]")){const c=await elegirCliente();if(c){st.cli=c;chip();calc()}}
   if(e.target.closest("[data-vdb]")){const u=await elegirVendedor(st.vd);if(u){st.vd=u.id;vdPinta()}return}
   if(e.target.closest("[data-varios]")){const c=await clienteVarios();if(c){st.cli=c;chip();calc()}else toast("No se encontró «Clientes varios»")}});
  root.addEventListener("input",calc);root.addEventListener("change",calc);

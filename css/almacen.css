@@ -771,3 +771,11 @@ td .ac .ubtn{white-space:nowrap}
 @media(min-width:1200px){dialog:has(#ecQ),dialog:has(#evQ){width:min(720px,70vw)!important}}
 dialog:has(#evQ) .eco.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset}
 .cli0 [data-vdb].vdon{border-color:var(--wine);color:var(--wine);background:color-mix(in srgb,var(--wine) 7%,var(--card));box-shadow:0 0 0 1px var(--wine) inset}.cli0 [data-vdb] b{font-weight:700}
+/* Cliente elegido como botón igual a «Venta de» (solo el nombre, × para quitar) y factura centrada (pedido del dueño 29 dic 2026) */
+.cli0 .cchw:empty{display:none}
+.cli0 .ccb{display:inline-flex;align-items:center;gap:8px;padding-right:6px;cursor:default}
+.cli0 .ccb [data-chcli]{cursor:pointer;max-width:52vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cli0 .ccb [data-delcli]{border:0;background:var(--chip);color:var(--ink);width:24px;height:24px;border-radius:50%;cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center;padding:0}
+.afc{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:13px;margin:4px 0 6px;flex-wrap:wrap}
+.afc input{margin:0;width:18px;height:18px;flex:none}.afc b{overflow-wrap:anywhere}
+.afn{color:var(--mute)}
