@@ -801,12 +801,43 @@ async function guiaPend(v,a){
  if(!soloAdmin())return;
  let correoNegocio="",negocio={};try{const {data}=await db.from("config_negocio").select("correo,direccion,telefono").eq("id",1).maybeSingle();negocio=data||{};correoNegocio=negocio.correo||""}catch(x){}
  BX.crear(v,{cli,correoNegocio,negocio,onSaved:recarga})}
+/* Ligar una guía de Boxful ya hecha (en app.goboxful.com o agregada en Guías) a este pedido (pedido del dueño 29 dic 2026, migración 136) */
+async function ligarGuia(v){
+ if(!BX||!BX.rastrear){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
+ if(!soloAdmin())return;
+ const recarga=async()=>{await cargarPend();pintarPend()};
+ const m=modal("Ligar guía de Boxful",`<p class="hint" style="margin-top:0">Pedido de <b>${esc(nom(v.cliente_nombre)||"Cliente")}</b>${v.codigo?" · N.º "+esc(numPed(v.codigo)):""}. Escribe o pega el número de guía.</p>
+  <div style="display:flex;gap:8px"><input id="lgN" inputmode="numeric" autocomplete="off" placeholder="Número de guía (ej. 8352943)" maxlength="40" style="flex:1;min-width:0"><button class="btn" type="button" id="lgB">Buscar</button></div>
+  <div id="lgR"></div><div class="err2" id="lgE" role="alert"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="lgOk" disabled>Ligar al pedido</button>`});
+ const n=m.q("#lgN"),R=m.q("#lgR"),E=m.q("#lgE"),ok=m.q("#lgOk");setTimeout(()=>n.focus(),50);
+ let G=null,YA=null;
+ const ficha=(x)=>`<div class="bxok" style="margin-top:10px">${x.logo?`<img class="bxl" src="${esc(x.logo)}" alt="" loading="lazy">`:""}<small>${esc(x.courier||"Boxful")}</small><b class="bxgn">${esc(x.guia)}</b><span>${esc(x.est||"")}</span></div>
+  <p class="hint" style="margin:6px 0 0">${esc(nom(x.cliente)||"—")}${x.destino?" · "+esc(x.destino):""}${x.cod?" · cobra "+$$(x.codm):""}</p>
+  <div style="margin-top:10px"><label for="lgC">¿Cuánto te costó? <small>(opcional)</small></label><input id="lgC" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$0.00" value="${x.costo!=null&&x.costo!==""?esc(x.costo):""}"></div>`;
+ const buscar=async()=>{const g=n.value.replace(/\s+/g,"");G=null;YA=null;ok.disabled=true;E.textContent="";R.innerHTML="";
+  if(!/^[A-Za-z0-9_-]{3,40}$/.test(g)){E.textContent="Escribe el número de guía.";return}
+  let ex=null;try{const {data}=await db.from("envios").select("*").eq("guia",g).neq("estado_codigo",5).limit(1);ex=data&&data[0]}catch(x){}
+  if(ex){if(ex.venta_id&&ex.venta_id!==v.id){E.textContent="Esa guía ya está ligada a otro pedido.";return}
+   YA=ex;R.innerHTML=ficha({guia:ex.guia,courier:ex.courier,logo:ex.datos&&ex.datos.logo,est:ex.estado,cliente:ex.cliente_nombre,destino:ex.destino,cod:ex.cod,codm:ex.cod_monto,costo:ex.costo});ok.disabled=false;return}
+  let r;try{r=await espera(()=>BX.rastrear(g).catch(()=>null),"Buscando la guía en Boxful…")}catch(x){r=null}
+  const sh=r&&r.shipment;if(!sh){E.textContent="No se encontró esa guía en Boxful. Revisa el número.";return}
+  const st=(sh.states||[])[0]||{},ci=(st.Cities||st.cities||[])[0]||{},cod=+sh.status;
+  G={guia:String(sh.shipmentNumber||g),courier:sh.courier||"Boxful",cliente:sh.customerName||"",dir:sh.customerAddress||"",destino:[ci.name,st.name].filter(Boolean).join(", "),
+   fecha:sh.createdAt||"",cod:!!sh.cod&&+sh.codAmount>0,codm:+sh.codAmount||0,est:(BX.ESTADO&&BX.ESTADO[cod])||"Registrado",codigo:isFinite(cod)?cod:1,url:sh.trackingUrl||"",logo:sh.courierLogo||""};
+  R.innerHTML=ficha(G);ok.disabled=false};
+ m.q("#lgB").onclick=buscar;n.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscar()}});
+ ok.onclick=async()=>{const c=(m.q("#lgC")||{}).value;const costo=c===""||c==null?null:Math.max(0,+c);
+  let res;
+  if(YA)res=await espera(()=>rpc("ligar_envio_venta",{p_envio:YA.id,p_venta:v.id,p_costo:costo}).then(()=>true),"Ligando…");
+  else if(G)res=await espera(()=>rpc("guardar_envio",{p_venta:v.id,p:{guia:G.guia,entorno:"real",courier:G.courier,costo:costo==null?null:String(costo),cod:G.cod,cod_monto:G.codm,
+   tracking_url:G.url,estado:G.est,estado_codigo:G.codigo,cliente_nombre:G.cliente?nom(G.cliente):"",destino:G.destino||G.dir.slice(0,120),fecha:G.fecha,datos:{importada:true,dir:G.dir,logo:G.logo||undefined}}}).then(()=>true),"Ligando…");
+  if(!res)return;m.close();toast("Guía ligada al pedido");await recarga()}}
 function opcionesPend(v){
  const t=v.tipo,b=(a,txt,c)=>`<button type="button" class="btn ${c||"g"}" data-a="${a}" data-v="${v.id}">${txt}</button>`;
  /* Opciones como menú desplegable (pedido del dueño, 28 dic 2026): número arriba con Copiar número / Copiar enlace / WhatsApp, «Estado del pedido» se despliega y el resto va en lista */
  const it=(a,ic,txt,c)=>`<button type="button" class="omi${c?" "+c:""}" data-a="${a}" data-v="${v.id}"><span class="oic">${ic}</span><span>${txt}</span></button>`;
  const acc=[];
- if(ADM&&BX&&t!=="cobro_pendiente"&&v.estado==="pendiente")acc.push(it("guia","📦",S.env&&S.env[v.id]&&+S.env[v.id].estado_codigo!==5?"Ver guía Boxful":"Crear guía Boxful"));
+ if(ADM&&BX&&t!=="cobro_pendiente"&&v.estado==="pendiente"){const tg=S.env&&S.env[v.id]&&+S.env[v.id].estado_codigo!==5;acc.push(it("guia","📦",tg?"Ver guía Boxful":"Crear guía Boxful"));if(!tg)acc.push(it("ligar","🔗","Ligar guía de Boxful"))}
  if(t==="cobro_pendiente")acc.push(it("rem","🔔","Recordatorio de pago"));
  else if(t==="cod"&&v.entregado_en)acc.push(it("noent","↩︎","Deshacer entrega"));
  else if(t==="cod")acc.push(it("edit","✎","Editar"),it("ent","✓","Marcar entregado"));
@@ -856,6 +887,7 @@ async function accionPend(a,id){
  if(a.startsWith("seg:")){const k=a.slice(4)===v.seguimiento?"":a.slice(4);
   const ok=await espera(async()=>{await rpc("venta_seguimiento",{p_id:id,p_seg:k});return true},"Guardando…");if(ok){toast(k?"Marcado: "+SEGV[k]:"Seguimiento quitado");await cargarPend();pintarPend()}return}
  if(a==="guia"||a==="vguia")return guiaPend(v,a);
+ if(a==="ligar")return ligarGuia(v);
  if(a==="rem")return recordatorio(v);
  if(a==="abono")return abonarPend(v);
  if(a==="edit")return editarPedido(v);
