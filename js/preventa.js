@@ -19,7 +19,7 @@ const prodDe=r=>{const it=(r.items||[])[0];return it?S.P.find(p=>p.id===it.produ
 /* ---------- datos ---------- */
 async function cargar(){
  const [prods,res,ap]=await Promise.all([
-  fetchAll(()=>db.from("productos").select("id,nombre,precio_venta,descuento_pct,stock,foto_url,preventa,preventa_llega,preventa_limite,preventa_anticipo,created_at").eq("activo",true)),
+  fetchAll(()=>db.from("productos").select("id,nombre,codigo,codigo_barras,precio_venta,descuento_pct,stock,foto_url,preventa,preventa_llega,preventa_limite,preventa_anticipo,created_at").eq("activo",true)),
   fetchAll(()=>db.from("reservas").select("*").eq("preventa",true).order("created_at",{ascending:false})),
   rpc("preventa_resumen").catch(()=>[])]);
  S.todos={};prods.forEach(p=>S.todos[p.id]=p);
@@ -118,7 +118,7 @@ async function apartar(pid){
  if(!S.C.length){try{S.C=await fetchAll(()=>db.from("clientes").select("id,nombre,telefono").order("nombre"))}catch(e){S.C=[]}}
  let cli=null;
  const d=modal("Apartar producto",`<div class="fg">
-  <div class="full"><label>Producto</label><select name="p">${LP.map(p=>`<option value="${p.id}" ${p.id===pid?"selected":""}>${esc(p.nombre)} · ${$$(fin(p))} · ${p.preventa?"Preventa":"Stock "+p.stock}</option>`).join("")}</select><small class="h" id="apCupo"></small></div>
+  <div class="full"><label>Producto</label><button type="button" class="appk" id="apPk"></button><select name="p" data-nosb class="hidden">${LP.map(p=>`<option value="${p.id}" ${p.id===pid?"selected":""}>${esc(p.nombre)} · ${$$(fin(p))} · ${p.preventa?"Preventa":"Stock "+p.stock}</option>`).join("")}</select><small class="h" id="apCupo"></small></div>
   <div class="full hidden" id="apVw"><label>Variante</label><select name="v"></select></div>
   <div><label>Cantidad</label><input name="q" type="number" min="1" max="99" step="1" value="1" inputmode="numeric"></div>
   <div><label>Total</label><input name="t" readonly></div>
@@ -134,8 +134,17 @@ async function apartar(pid){
   if(!p.preventa&&!S.V[p.id]){S.V[p.id]=[];db.from("producto_variantes").select("*").eq("producto_id",p.id).order("orden").order("nombre").then(r=>{if(r.data&&r.data.length){S.V[p.id]=r.data;if(prod()===p)pintaProd()}})}
   const vs=S.V[p.id]||[],ap=S.AP[p.id]||0;
   d.q("#apVw").classList.toggle("hidden",!vs.length);g("v").innerHTML=vs.map(v=>`<option value="${v.id}">${esc(v.nombre)}</option>`).join("");
-  d.q("#apCupo").textContent=!p.preventa?"En el sistema · Stock: "+p.stock:(p.preventa_llega?"Llega aprox. "+fCorta(p.preventa_llega)+" · ":"")+(p.preventa_limite?"Quedan "+Math.max(0,p.preventa_limite-ap)+" de "+p.preventa_limite:"Sin límite");tot()};
+  pintaPk();d.q("#apCupo").textContent=!p.preventa?"En el sistema · Stock: "+p.stock:(p.preventa_llega?"Llega aprox. "+fCorta(p.preventa_llega)+" · ":"")+(p.preventa_limite?"Quedan "+Math.max(0,p.preventa_limite-ap)+" de "+p.preventa_limite:"Sin límite");tot()};
  const tot=()=>{const p=prod(),q=Math.max(1,Math.trunc(Number(g("q").value)||1));g("t").value=$$(fin(p)*q)};
+ const foto=p=>p.foto_url?`<img src="${esc(p.foto_url)}" alt="" loading="lazy">`:`<i>${esc((p.nombre||"?").trim().charAt(0).toUpperCase())}</i>`;
+ const info=p=>`<span class="apn">${esc(p.nombre)}</span><small>${$$(fin(p))} · ${p.preventa?"Preventa":"Stock "+p.stock}</small>`;
+ const pk=d.q("#apPk");const pintaPk=()=>{const p=prod();pk.innerHTML=`${foto(p)}<span class="apt">${info(p)}</span><b>Cambiar</b>`};
+ pk.onclick=()=>{const m=modal("Elegir producto",`<input type="search" class="apq" placeholder="Buscar por nombre o código" autocomplete="off"><div class="apl"></div>`);
+  const L=m.q(".apl"),Q=m.q(".apq");
+  const pinta=()=>{const t=norm(Q.value.trim());const V=LP.filter(p=>!t||norm([p.nombre,p.codigo,p.codigo_barras].join(" ")).includes(t)).slice(0,80);
+   L.innerHTML=V.length?V.map(p=>`<button type="button" class="apo${p.id===g("p").value?" on":""}" data-p="${p.id}">${foto(p)}<span class="apt">${info(p)}</span></button>`).join(""):`<div class="empty">No hay productos con ese nombre.</div>`};
+  Q.oninput=pinta;pinta();setTimeout(()=>Q.focus(),60);
+  L.onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;g("p").value=b.dataset.p;m.close();pintaProd()}};
  g("p").onchange=pintaProd;g("q").oninput=tot;pintaProd();
  const sug=d.q("#apSug");
  const elegir=c=>{cli=c;g("c").value=c.nombre;sug.classList.add("hidden");d.q("#apSel").textContent="✓ Cliente registrado"+(c.telefono?" · "+c.telefono:"");d.q("#apSel").classList.remove("hidden");if(c.telefono)g("tel").value=c.telefono};
