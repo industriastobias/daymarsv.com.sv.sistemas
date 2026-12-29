@@ -761,3 +761,8 @@ td .ac .ubtn{white-space:nowrap}
 .fic.u.on{background:#14205a;color:#ffd23f;border-color:#14205a}
 .fvs .fok{margin-left:auto;color:var(--wine);font-weight:800;visibility:hidden}.fvs .vpop button.on .fok{visibility:visible}
 @media(min-width:700px){.fm .fvs{grid-column:1/-1;max-width:520px}}
+/* Ventana Vender (pedido del dueño 29 dic 2026): en celular «Transferencia» no se parte letra por letra; en computadora y tablet la ventana es más ancha */
+.vdd .vdt .vdx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;overflow-wrap:normal}
+@media(max-width:520px){.vsel{gap:8px}.vdd .vdt{gap:6px;padding:8px 8px 8px 10px}.vdd .vdt .vdi svg{width:17px;height:17px}.vdd .vdt .vdx b{font-size:13.5px;letter-spacing:-.01em}.vdd .vdt em{font-size:10px}}
+@media(min-width:800px){dialog:has(.vsel),dialog:has(#mlT){width:min(760px,94vw)!important;max-width:94vw}}
+@media(min-width:1200px){dialog:has(.vsel),dialog:has(#mlT){width:min(860px,80vw)!important}}
