@@ -5,6 +5,8 @@ self.addEventListener("activate",e=>e.waitUntil(Promise.all([self.clients.claim(
 const CACHE="dms-estaticos-1";
 self.addEventListener("fetch",e=>{const r=e.request;if(r.method!=="GET")return;let u;try{u=new URL(r.url)}catch(x){return}
  const fijo=/(^|\.)(cdn\.jsdelivr\.net|fonts\.gstatic\.com|fonts\.googleapis\.com)$/.test(u.hostname),ver=u.origin===self.location.origin&&u.searchParams.has("v")&&/\.(js|css|png|webmanifest|onnx)$/.test(u.pathname);
+ /* Páginas (HTML): siempre preguntar al servidor si cambiaron (GitHub las deja 10 min en el teléfono y se veía la versión vieja; pedido del dueño 29 dic 2026) */
+ if(r.mode==="navigate"&&u.origin===self.location.origin){e.respondWith(fetch(r,{cache:"no-cache"}).catch(()=>fetch(r)));return}
  if(!fijo&&!ver)return;
  e.respondWith(caches.open(CACHE).then(c=>c.match(r).then(h=>h||fetch(r).then(n=>{if(n&&(n.ok||n.type==="opaque"))c.put(r,n.clone()).catch(()=>{});return n}))))});
 
