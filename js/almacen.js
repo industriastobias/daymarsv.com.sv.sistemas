@@ -286,7 +286,7 @@ function optHTML(){return `
   <div><label data-clab>Comisión (%)</label><input name="cval" type="number" min="0" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="entrega_pendiente"><div class="fg"><div><label>Envío</label>${INP("envio2")}</div><div><label>Comisión (%)</label><input name="cval2" type="number" min="0" max="100" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="cobro_pendiente"><div class="fg"><div class="full"><label>Monto abonado</label>${INP("abono")}</div></div></div>
- <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><button type="button" class="btn g sm" data-varios title="Cuando el cliente no está registrado">👥 Clientes varios</button><button type="button" class="btn g sm hidden" data-vdb title="A quién se le cuenta la venta">🧑‍💼 Venta de: <b data-vdn>Tú</b></button><span data-clichip></span></div>
+ <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><button type="button" class="btn g sm hidden" data-vdb title="A quién se le cuenta la venta">🧑‍💼 Venta de: <b data-vdn>Tú</b></button><span data-clichip></span></div>
  <div class="calc" data-calc></div><div class="err2" data-err role="alert"></div>`}
 
 /* elegir o crear cliente desde la venta */
@@ -394,7 +394,7 @@ function optForm(root,getSub,onChange){
   if(e.target.closest("[data-varios]")){const c=await clienteVarios();if(c){st.cli=c;chip();calc()}else toast("No se encontró «Clientes varios»")}});
  root.addEventListener("input",calc);root.addEventListener("change",calc);
  /* «Venta de»: a quién se le cuenta la venta (migración 126) */
- const vdPinta=()=>{const b=q("[data-vdn]");if(!b)return;const u=(_equipo||[]).find(x=>x.id===st.vd);b.textContent=(!u||u.id===me.id?"Tú":nom(u.nombre||"Sin nombre"))+(u&&u.codigo?" · ID "+u.codigo:"");q("[data-vdb]").classList.toggle("vdon",!!u&&u.id!==me.id)};
+ const vdPinta=()=>{const b=q("[data-vdn]");if(!b)return;const u=(_equipo||[]).find(x=>x.id===st.vd);b.textContent=u&&u.codigo?"ID "+u.codigo:(!u||u.id===me.id?"Tú":nom(u.nombre||"Sin nombre"));q("[data-vdb]").classList.toggle("vdon",!!u&&u.id!==me.id)};
  equipoVend().then(L=>{const b=q("[data-vdb]");if(!b||L.length<2)return;st.vd=me.id;b.classList.remove("hidden");vdPinta()});
  /* cliente elegido desde su ficha en Clientes («Vender») */
  try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.id){sessionStorage.removeItem("dms_cli_sel");st.cli=c;chip()}}catch(e){}
