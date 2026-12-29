@@ -13,10 +13,11 @@ const ESP=DUENO||(me.rol==="admin"&&me.principal===true);
 mountSide($("side"),"usuarios",me.rol);$("app").classList.remove("hidden");$("bnav").remove();
 document.querySelector("main").style.paddingBottom="30px";
 $("inv").classList.add("hidden");/* la invitación por correo se abre desde «+ Nueva cuenta» */
-let U=[],I=[];
+let U=[],I=[],AL={};/* AL = correo extra o usuario corto de cada dueño/principal (migración 130) */
 async function cargar(){
  const [a,b]=await Promise.all([db.from("profiles").select("*").order("created_at"),db.from("invitaciones").select("*").eq("usada",false).order("created_at",{ascending:false})]);
- if(a.error)throw new Error(a.error.message);U=a.data||[];I=b.data||[]}
+ if(a.error)throw new Error(a.error.message);U=a.data||[];I=b.data||[];
+ AL={};if(ESP){const r=await db.rpc("accesos_alternos_lista");if(!r.error)(r.data||[]).forEach(x=>AL[x.usuario_id]=x.alias)}}
 const esDueno=u=>(u.email||"").toLowerCase()===PRINCIPAL;
 const otroPri=u=>u.principal&&u.rol==="admin";
 const puede=u=>ESP&&!esDueno(u)&&(DUENO||!otroPri(u));
@@ -41,9 +42,11 @@ function pintar(){
   const nm=u.modulos_ocultos&&Array.isArray(u.modulos_ocultos)?u.modulos_ocultos.length:0,btns=[];
   if(ok&&!yo)btns.push(`<button type="button" data-pw="${u.id}" title="Contraseña" aria-label="Contraseña de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg></button>`);
   if(ok&&u.rol!=="admin")btns.push(`<button type="button" data-perm="${u.id}" title="Permisos" aria-label="Permisos de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>${nm?`<i>${nm}</i>`:""}</button>`);
+  const alt=ESP&&u.activo&&u.rol==="admin"&&(pr||otroPri(u))&&(DUENO||yo);
+  if(alt)btns.push(`<button type="button" data-alt="${u.id}" title="Correo extra para entrar" aria-label="Correo extra para entrar de ${esc(u.nombre)}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg></button>`);
   if(ESP&&!pr&&!yo)btns.push(`<button type="button" data-mas="${u.id}" title="Más opciones" aria-label="Más opciones de ${esc(u.nombre)}">•••</button>`);
   return `<div class="uk${u.activo?"":" off"}"><div class="av">${u.avatar?`<img src="${esc(u.avatar)}" alt="">`:esc((u.nombre||"?")[0].toUpperCase())}</div>
-   <b>${esc(u.nombre)}</b><div class="bds">${rol}${bdg}${est}</div><small>${esc(u.email||"sin correo")}</small><small>desde ${fdate(u.created_at)}</small>
+   <b>${esc(u.nombre)}</b><div class="bds">${rol}${bdg}${est}</div><small>${esc(u.email||"sin correo")}</small>${AL[u.id]?`<small class="ualt">También entra con: <b>${esc(AL[u.id])}</b></small>`:""}<small>desde ${fdate(u.created_at)}</small>
    ${btns.length?`<div class="ib">${btns.join("")}</div>`:""}</div>`}).join(""):`<div class="empty">No hay cuentas aquí.</div>`}
 /* ---- + Nueva cuenta (sin correo real) ---- */
 if(ESP){
@@ -133,7 +136,23 @@ function masOpciones(u){const ok=puede(u),op=[];
 $("uF").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;FIL=b.dataset.f;pintar()});
 if(ESP){const nb=document.createElement("button");nb.className="btn";nb.type="button";nb.id="uNew";nb.textContent="+ Nueva";document.querySelector(".head .hact").appendChild(nb);
  nb.onclick=()=>{const c=$("nCta"),d=$("nDet");const ab=c.classList.contains("hidden");c.classList.toggle("hidden",!ab);if(d)d.open=ab;if(ab){c.scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>{try{$("nNom").focus()}catch(e){}},250)}}}
-$("uList").addEventListener("click",e=>{const b=e.target.closest("[data-pw],[data-perm],[data-mas]");if(!b)return;
+/* Correo extra o usuario corto para entrar (solo dueño y principales; misma cuenta y contraseña) */
+function accesoExtra(u){const v=AL[u.id]||"";
+ const m=modal("Correo extra para entrar",`<p class="hint" style="margin:0 0 10px"><b>${esc(u.nombre)}</b> podrá iniciar sesión escribiendo su correo de siempre <b>o</b> este correo extra o usuario corto, con la <b>misma contraseña</b>. Es la misma cuenta.</p>
+  <label for="altI">Correo extra o usuario</label><input id="altI" value="${esc(v)}" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ej.: ernesto o otro@correo.com">
+  <p class="hint" style="margin:6px 0 0">Sin espacios. Los correos del sistema (facturas, recuperar contraseña) siguen llegando a ${esc(u.email||"su correo principal")}.</p>
+  <div class="err2" id="altE" role="alert" style="color:var(--bad);min-height:18px;margin-top:6px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">${v?'<button class="btn g" id="altQ" style="color:var(--bad);margin-right:auto">Quitar</button>':""}<button class="btn g" data-x>Cancelar</button><button class="btn" id="altG">Guardar</button></div>`);
+ const g=async q=>{const val=q?"":m.el.querySelector("#altI").value.trim();m.el.querySelector("#altE").textContent="";
+  if(!q&&!val){m.el.querySelector("#altE").textContent="Escribe el correo extra o el usuario.";return}
+  const r=await db.rpc("guardar_acceso_alterno",{p_usuario:u.id,p_alias:val});
+  if(r.error){m.el.querySelector("#altE").textContent=r.error.message;return}
+  m.close();toast(q?"Acceso extra quitado":"Listo: ya puede entrar con «"+r.data+"»");await cargar();pintar()};
+ m.el.querySelector("#altG").onclick=()=>g(false);const qb=m.el.querySelector("#altQ");if(qb)qb.onclick=()=>g(true);
+ m.el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>m.close());
+ setTimeout(()=>{try{m.el.querySelector("#altI").focus()}catch(e){}},200)}
+$("uList").addEventListener("click",e=>{const a=e.target.closest("[data-alt]");if(a){const u=U.find(x=>x.id===a.dataset.alt);if(u)accesoExtra(u);return}
+ const b=e.target.closest("[data-pw],[data-perm],[data-mas]");if(!b)return;
  const id=b.dataset.pw||b.dataset.perm||b.dataset.mas,u=U.find(x=>x.id===id);if(!u)return;
  if(b.dataset.mas)masOpciones(u);else accion(b.dataset.pw?"pw":"perm",u)});
 if(ESP){const bt=document.createElement("button");bt.className="btn g sm";bt.id="cTodas";bt.style.cssText="color:var(--bad);margin:0 0 10px";bt.textContent="Cerrar la sesión de todos los demás";$("uPie").appendChild(bt);

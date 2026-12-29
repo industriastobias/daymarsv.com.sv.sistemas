@@ -10,7 +10,7 @@
 <div class="col">
 <form class="lc" id="lf">
  <h2 id="ht">¡Hola de nuevo!</h2><p class="sub" id="hs">Inicia sesión para continuar.</p>
- <div class="fld"><input id="u" type="email" autocomplete="username" required placeholder=" "><label for="u">Correo</label></div>
+ <div class="fld"><input id="u" type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required placeholder=" "><label for="u">Correo o usuario</label></div>
  <div class="fld"><input id="p" type="password" autocomplete="current-password" required placeholder=" "><label for="p">Contraseña</label><button type="button" id="eye" aria-label="Mostrar contraseña">Mostrar</button></div>
  <div id="rg" class="hidden"><div class="fld"><input id="rn" autocomplete="name" maxlength="60" placeholder=" "><label for="rn">Tu nombre</label></div>
  <div class="fld"><input id="p2" type="password" autocomplete="new-password" placeholder=" "><label for="p2">Repite la contraseña</label></div></div>
@@ -27,7 +27,7 @@
 </div></div>
 <div class="lx-ft"><span class="a2">Acceso solo para usuarios autorizados</span><span class="a1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Conexión segura</span></span></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script src="js/app.js?v=202612291630"></script>
+<script src="js/app.js?v=202612291800"></script>
 <script>
 (async()=>{const {db}=DAY,$=i=>document.getElementById(i);
 if(location.search.indexOf("e=perfil")>-1)$("le").textContent="No se encontró tu perfil o tu usuario está desactivado. Habla con el administrador.";
@@ -38,7 +38,7 @@ else{const s=await DAY.sesionActual();if(s&&s!=="red")location.replace("menu.htm
 const REC=/type=recovery/.test(location.hash);
 if(/error_code=otp_expired|error=access_denied/.test(location.hash)){$("le").textContent="El enlace venció o ya se usó. Pide otro con «¿Olvidaste tu contraseña?»."}
 if(REC){$("lf").classList.add("hidden");$("rf").classList.remove("hidden");$("le").textContent=""}
-$("fg").onclick=async()=>{const email=$("u").value.trim();$("le").style.color="";
+$("fg").onclick=async()=>{const email=await correoReal($("u").value);$("le").style.color="";
  if(!email){$("le").textContent="Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».";$("u").focus();return}
  $("fg").disabled=true;
  const cta=await db.rpc("correo_tiene_cuenta",{p_email:email}).then(r=>r,()=>({error:1}));
@@ -59,12 +59,14 @@ const disp=(()=>{const u=navigator.userAgent,t=navigator.maxTouchPoints>1;
  const navegador=/Edg\//.test(u)?"Edge":/OPR\//.test(u)?"Opera":/Chrome|CriOS/.test(u)?"Chrome":/Firefox|FxiOS/.test(u)?"Firefox":/Safari/.test(u)?"Safari":"Otro";
  let id="";try{id=localStorage.getItem("dms_dev")||"";if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem("dms_dev",id)}}catch(e){}
  return {dispositivo,sistema,navegador,huella:id||(dispositivo+sistema+navegador)}})();
+/* correo extra o usuario corto del dueño / principales (migración 130) → su correo principal */
+const correoReal=async v=>{v=(v||"").trim();if(!v)return v;try{const r=await conTope(db.rpc("correo_para_entrar",{p_alias:v}),6000);if(r&&!r.error&&r.data)return r.data}catch(e){}return v};
 const conTope=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
 if(/[?&]registro=1/.test(location.search))$("tg").classList.remove("hidden");
 $("eye").onclick=()=>{const s=$("p").type==="password";$("p").type=s?"text":"password";$("eye").textContent=s?"Ocultar":"Mostrar"};
 $("tg").onclick=()=>{reg=!reg;$("ht").textContent=reg?"Crea tu cuenta":"¡Hola de nuevo!";$("hs").textContent=reg?"Usa el correo con el que te invitaron.":"Inicia sesión para continuar.";$("rg").classList.toggle("hidden",!reg);$("lb").textContent=reg?"Crear cuenta":"Ingresar";$("tg").textContent=reg?"Ya tengo cuenta: iniciar sesión":"¿Te invitaron? Crear cuenta";$("p").autocomplete=reg?"new-password":"current-password";$("le").textContent="";$("le").style.color=""};
 $("lf").onsubmit=async e=>{e.preventDefault();$("le").textContent="";$("le").style.color="";$("lb").disabled=true;
- const email=$("u").value.trim(),password=$("p").value;
+ const password=$("p").value,email=reg?$("u").value.trim():await correoReal($("u").value);
  if(reg){
   if(password.length<8){$("le").textContent="La contraseña debe tener al menos 8 caracteres.";$("lb").disabled=false;return}
   if(password!==$("p2").value){$("le").textContent="Las contraseñas no coinciden.";$("lb").disabled=false;return}
