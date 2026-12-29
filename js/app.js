@@ -1,6 +1,8 @@
 /* DAYMAR-SHOP · funciones compartidas (conexión, sesión y utilidades) */
 (function(){
 try{if(localStorage.getItem("dms_lang")==="en"){const sc=document.createElement("script");sc.src=(document.currentScript&&document.currentScript.src?document.currentScript.src.replace(/app\.js.*$/,""):"js/")+"idioma.js?v=202612300130";if(document.readyState==="loading")document.write('<script src="'+sc.src+'"><\/script>');else document.head.appendChild(sc)}}catch(e){}
+/* Tablet grande (pantalla táctil de 1000 px o más): se agranda todo un poco, si no se ve muy pequeño (pedido del dueño 29 dic 2026) */
+try{const vpT=()=>{const m=document.querySelector('meta[name="viewport"]');if(!m||!matchMedia("(pointer:coarse)").matches)return;const fit=/viewport-fit=cover/.test(m.content)?", viewport-fit=cover":"";const a=screen.width,b=screen.height,lan=screen.orientation&&screen.orientation.type?/landscape/.test(screen.orientation.type):matchMedia("(orientation:landscape)").matches,w=Math.min(a,b)>=600?(lan?Math.max(a,b):Math.min(a,b)):0;const f=w>=1200?1.4:w>=1000?1.2:1;const c=f>1?"width="+Math.round(w/f)+fit:"width=device-width, initial-scale=1"+fit;if(m.content!==c)m.content=c};vpT();addEventListener("orientationchange",()=>setTimeout(vpT,250))}catch(e){}
 const CFG={url:"https://itafqiemoulcztmhfqah.supabase.co",key:"sb_publishable_gkdG2OvACj7eGxaa5JSsLw_wO7w0bEB"};
 /* Ninguna consulta puede quedarse colgada para siempre: a los 30 s se corta y la pantalla vuelve a responder (las subidas de archivos quedan fuera) */
 /* Las peticiones de inicio de sesión (/auth/) tampoco se cortan: si se corta una renovación a medias, Supabase invalida la sesión y hay que volver a entrar */
