@@ -277,7 +277,7 @@ function optHTML(){return `
   <div class="vdd" data-dd="pm"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.Transferencia}</span><span class="vdx"><small>Pago</small><b data-ddv>Transferencia</b></span><em aria-hidden="true">▾</em></button>
    <div class="vpop" role="listbox">${[["Efectivo"],["Transferencia"],["Tarjeta"],["Mixto","Varios pagos","Parte y parte (ej. efectivo + tarjeta)"]].map(([k,t,d],i)=>`<button type="button" data-pm="${k}"${k==="Transferencia"?' class="on"':""}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t||k}</b>${d?`<small>${d}</small>`:""}</span></button>`).join("")}</div></div>
  </div>
- <div class="cfg hidden" data-cfg="cash"><input type="hidden" name="recibe" value=""><button type="button" class="cashb" data-cashb><span class="cashi" aria-hidden="true">💵</span><span data-cashs>Cambio</span></button></div>
+ <div class="cfg hidden" data-cfg="cash"><input type="hidden" name="recibe" value=""><button type="button" class="cashb" data-cashb><span data-cashs>Cambio</span></button></div>
  <div class="cfg hidden" data-cfg="mix"><label>Pagos</label><div class="pgl" data-pgl></div><button type="button" class="pga" data-pgadd>+ Agregar otro pago</button><div class="pgs" data-pgs></div></div>
  <div class="cfg hidden" data-cfg="cod"><div class="fg">
   <div class="full"><label>¿Quién paga la comisión?</label><div class="tp"><button type="button" data-who="client" class="on">El cliente</button><button type="button" data-who="we">Nosotros</button></div></div>
@@ -286,7 +286,7 @@ function optHTML(){return `
   <div><label data-clab>Comisión (%)</label><input name="cval" type="number" min="0" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="entrega_pendiente"><div class="fg"><div><label>Envío</label>${INP("envio2")}</div><div><label>Comisión (%)</label><input name="cval2" type="number" min="0" max="100" step="0.01" placeholder="0"></div></div></div>
  <div class="cfg hidden" data-cfg="cobro_pendiente"><div class="fg"><div class="full"><label>Monto abonado</label>${INP("abono")}</div></div></div>
- <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><span data-clichip class="cchw"></span><button type="button" class="btn g sm hidden" data-vdb title="A quién se le cuenta la venta">🧑‍💼 Venta de: <b data-vdn>Tú</b></button></div><div data-clifac></div>
+ <div class="cli0" data-cli><button type="button" class="btn g sm" data-addcli>+ Agregar cliente</button><span data-clichip class="cchw"></span><button type="button" class="btn g sm hidden" data-vdb title="A quién se le cuenta la venta">Venta de: <b data-vdn>Tú</b></button></div><div data-clifac></div>
  <div class="calc" data-calc></div><div class="err2" data-err role="alert"></div>`}
 
 /* elegir o crear cliente desde la venta */
@@ -553,7 +553,7 @@ function abrirVenta(p){if(!S.multi&&cajaBloqueada()){pedirCaja();return}if(p.var
   <div class="fg"><div><label>Cantidad</label><div class="stp"><button type="button" data-d="-1" aria-label="Menos">−</button><input id="sQty" class="lk" type="number" min="1" step="1" value="1" readonly><button type="button" data-d="1" aria-label="Más">+</button></div></div>
    <div><label>Precio de venta</label><div class="ig"><span>$</span><input id="sPrice" class="lk" type="number" min="0" step="0.01" value="${p.fin.toFixed(2)}" readonly></div></div>
    <div class="full hidden" id="sStockRow"><label>Stock en inventario (editable)</label><input id="sStock" type="number" min="0" step="1" value="${p.stock}"></div></div>
-  ${ADM?`<button type="button" class="lockbtn" id="sLock" title="Desbloquear precio, cantidad y stock">🔒 Desbloquear</button>`:""}
+  ${ADM?`<button type="button" class="lockbtn" id="sLock" title="Desbloquear precio, cantidad y stock">Desbloquear</button>`:""}
   <div id="sOpts">${optHTML()}</div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><span id="sFt1"><button class="btn" id="sGo">Vender</button></span><span id="sFt2" class="hidden" style="display:flex;gap:8px"><button class="btn g" id="sSave">Guardar cambios sin vender</button><button class="btn" id="sGo2">Vender</button></span>`});
  const qty=()=>parseInt(m.q("#sQty").value,10)||0,price=()=>parseFloat(m.q("#sPrice").value),stockEf=()=>unl?(parseInt(m.q("#sStock").value,10)):p.stock;

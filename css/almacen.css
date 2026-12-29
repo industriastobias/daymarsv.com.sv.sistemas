@@ -821,3 +821,5 @@ dialog:has(.vsel) .vdd .vdt{min-height:48px}
 dialog:has(.vsel) .srow #sLock,dialog:has(.vsel) .srow .cashb,dialog:has(.vsel) .cli0 .btn,dialog:has(.vsel) .cli0 .ccb{height:36px}
 dialog:has(.vsel) .cli0 .ccb .btn,dialog:has(.vsel) .cli0 .ccb button{border:0!important;height:auto;background:none!important}
 dialog:has(.vsel) .cli0 [data-vdb].vdon{border-color:var(--wine)!important}
+/* Desbloquear y Cambio a un lado (izquierda), sin emojis (pedido del dueño 29 dic 2026) */
+dialog .srow{justify-content:flex-start;margin:10px 0 12px}
