@@ -215,3 +215,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;o
  html[data-tab]:not([data-tab=inv]) body .head:has(>.back):has(>.hact .tot)>.back+div,html[data-h] body .head:has(>.back):has(>.hact .tot)>.back+div{margin-right:0}
  html[data-tab]:not([data-tab=inv]) body .head:has(>.back)>.back,html[data-h] body .head:has(>.back)>.back{min-width:46px}
 }
+/* Filtros (ventana de opciones, p. ej. Categoría) en computadora y tablet: más anchos y opciones como tarjetas (pedido del dueño 29 dic 2026); celular sin cambio */
+@media(min-width:800px){
+ dialog.sbd{width:min(760px,92vw);max-height:82dvh}
+ .sbd .sbl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:12px}
+ .sbd .sbo{min-height:58px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+ .sbd .sbo:hover{border-color:color-mix(in srgb,var(--wine) 45%,var(--line));background:var(--card)}
+ .sbd .sbo.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset;background:color-mix(in srgb,var(--wine) 7%,var(--card))}
+ .sbd .sbo>span{overflow-wrap:anywhere}
+}
