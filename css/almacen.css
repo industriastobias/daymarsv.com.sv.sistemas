@@ -811,3 +811,7 @@ dialog .srow .cfg[data-cfg="cash"]:not(.hidden){border-left:1px dashed var(--lin
 dialog .srow:not(:has(#sLock)):has(.cfg.hidden){display:none}
 dialog .srow .cashi,dialog .srow #sLock{font-size:13px}
 .cashb{border-style:dashed!important;border-radius:8px!important}
+/* Dos recuadros de guiones separados, misma altura y alineados (pedido del dueño 29 dic 2026) */
+dialog .srow{border:0;border-radius:0;gap:8px;padding:0}
+dialog .srow #sLock,dialog .srow .cashb{border:1px dashed var(--line)!important;border-radius:8px!important;height:32px}
+dialog .srow .cfg[data-cfg="cash"]:not(.hidden){border-left:0!important}
