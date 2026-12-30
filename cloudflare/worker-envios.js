@@ -8,6 +8,8 @@
      SUPABASE_URL     https://itafqiemoulcztmhfqah.supabase.co
      SUPABASE_KEY     la clave pública (sb_publishable_...) del sistema
      ORIGENES         páginas permitidas, separadas por coma. Ej: https://industriastobias.github.io
+     ENVIOS_DB_CLAVE  (secreto) clave para guardar el estado de las guías en la base (envios_w; la base solo guarda su sha256)
+   Cron cada 30 min: revisa en Boxful las guías reales activas y guarda su estado (el pedido pasa solo a «En camino»).
    Solo pueden usarlo administradores activos del sistema (se comprueba con Supabase en cada llamada). */
 const ID = /^[A-Za-z0-9_\-]{1,64}$/;
 let TOK = null, TOK_EXP = 0, ESTADOS = null, ESTADOS_EXP = 0;
@@ -74,7 +76,36 @@ async function bx(env, metodo, ruta, cuerpo) {
   }
 }
 
+const ESTADO = { 1: 'Registrado', 2: 'Recolectado', 3: 'En ruta a destino', 4: 'Entregado', 5: 'Guía cancelada', 6: 'Problemas en gestión', 7: 'Finalizada con problemas', 8: 'No entregado', 9: 'Devuelto en bodega', 10: 'No recolectado', 11: 'Ubicado en locker' };
+async function dbw(env, accion, datos) {
+  const r = await fetch(env.SUPABASE_URL + '/rest/v1/rpc/envios_w', {
+    method: 'POST', headers: { apikey: env.SUPABASE_KEY, Authorization: 'Bearer ' + env.SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_clave: env.ENVIOS_DB_CLAVE, p_accion: accion, p_datos: datos || {} })
+  });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error('Base: ' + r.status + ' ' + JSON.stringify(d).slice(0, 200));
+  return d;
+}
+/* Revisa en Boxful las guías activas y guarda el estado nuevo (sin datos del cliente en el registro) */
+async function revisarGuias(env) {
+  if (!env.ENVIOS_DB_CLAVE || !env.SUPABASE_URL || !env.SUPABASE_KEY || entorno(env) !== 'real') return;
+  const L = await dbw(env, 'activas');
+  let cambios = 0, errores = 0;
+  for (const g of (L || []).slice(0, 40)) {
+    try {
+      const d = await bx(env, 'GET', '/tracking/' + encodeURIComponent(g.guia));
+      const sh = d && d.shipment;
+      if (!sh || sh.status == null || String(sh.status) === String(g.codigo)) continue;
+      const st = +sh.status, txt = ESTADO[st] || ((sh.statusHistory || []).slice(-1)[0] || {}).statusDescription || '';
+      const r = await dbw(env, 'estado', { id: g.id, codigo: st, estado: txt });
+      if (r && r.cambio) cambios++;
+    } catch (e) { errores++; }
+  }
+  console.log(JSON.stringify({ revision_guias: (L || []).length, cambios, errores }));
+}
+
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(revisarGuias(env).catch(e => console.log(JSON.stringify({ revision_error: String(e.message || e).slice(0, 200) })))); },
   async fetch(req, env) {
     const c = cors(req, env), url = new URL(req.url), p = url.pathname.replace(/\/+$/, '');
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c });
