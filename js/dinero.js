@@ -12,7 +12,10 @@ async function cargar(){if(D)return D;if(pr)return pr;
 const cta=c=>c.banco+(c.numero?" · "+c.numero:"");
 const ini=n=>{const p=nom(n).split(/\s+/).filter(Boolean);return ((p[0]||"?")[0]+(p[1]?p[1][0]:"")).toUpperCase()};
 const icoP=p=>p.avatar?`<img class="dnav" src="${esc(p.avatar)}" alt="">`:`<span class="dnav">${esc(ini(p.nombre))}</span>`;
-const icoC=c=>`<span class="dnbk" style="background:${/^#[0-9a-f]{3,8}$/i.test(c.color||"")?c.color:"#6B2D3E"}"></span>`;
+const colC=c=>/^#[0-9a-f]{3,8}$/i.test(c.color||"")?c.color:"#6B2D3E";
+const icoC=c=>/^(bancos\/[\w.-]+\.(png|jpe?g|webp)|data:image\/[a-z]+;base64,[\w+/=]+|https:\/\/[^"'<> ]+)$/i.test(c.logo||"")
+ ?`<span class="dnbk dnlg" style="background:${colC(c)}"><img src="${c.logo}" alt=""></span>`
+ :`<span class="dnbk dnin" style="background:${colC(c)}">${esc((c.banco||"?").replace(/^banco\s+/i,"").charAt(0).toUpperCase())}</span>`;
 /* opciones según el tipo: "cash" = personas, "bank" = cuentas */
 function ops(k){if(!D)return [];
  return k==="cash"?D.personas.map(p=>({v:"p:"+p.id,t:nom(p.nombre),i:icoP(p)})):D.cuentas.map(c=>({v:"c:"+cta(c),t:cta(c),i:icoC(c)}))}
@@ -56,7 +59,7 @@ function css(){if(document.getElementById("dnCss"))return;const s=document.creat
 .dnd .vpop button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);padding:9px 10px;border-radius:10px;text-align:left;cursor:pointer;font:inherit;min-height:42px}
 .dnd .vpop button.on{background:color-mix(in srgb,var(--wine) 14%,transparent)}.dnd .vpop button.on b{color:var(--wine)}
 .dnav{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:800;background:#c9973f;color:#fff;object-fit:cover;flex:none}
-.dnbk{width:24px;height:17px;border-radius:4px;display:inline-block;flex:none}
+.dnbk{width:46px;height:30px;border-radius:7px;display:inline-grid;place-items:center;flex:none;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset}.dnlg{padding:3px 5px;box-sizing:border-box}.dnlg img{max-width:100%;max-height:100%;object-fit:contain;display:block}.dnin{color:#fff;font-weight:800;font-size:13px}
 .dn2 .dnd:last-child .vpop{left:auto;right:0}
 @media(max-width:420px){.dnw.dn2{gap:8px}}`;document.head.appendChild(s)}
 css();ligar();
