@@ -182,15 +182,15 @@ function anotar(m){
  d.q("#aT").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(!b)return;ent=b.dataset.e==="1";ref()});
  d.q("#aOr").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;or=b.dataset.o;d.el.querySelectorAll("#aOr button").forEach(x=>x.classList.toggle("on",x===b))});
  /* banco de donde salió / a donde entró (para Bancos · conciliación, migración 149) */
- let bk=m.banco||"";const bkP=()=>{const L=(window.DIN&&DIN.lista()&&DIN.lista().cuentas)||[];d.q("#aB").classList.toggle("hidden",!L.length);d.q("#aBl").textContent=ent?"¿Entró a un banco?":"¿Salió de un banco?";
-  d.q("#aBk").innerHTML=[`<button type="button" data-bk="" class="${bk?"":"on"}">No · efectivo</button>`].concat(L.map(c=>{const k=c.banco+(c.numero?" · "+c.numero:"");return `<button type="button" data-bk="${esc(k)}" class="${bk===k?"on":""}">${esc(String(c.banco).replace(/^banco\s+/i,""))}${c.numero?" ·"+esc(c.numero):""}</button>`})).join("")};
+ let bk=m.banco||"";const bkP=()=>{const DL=(window.DIN&&DIN.lista())||{},L=DL.cuentas||[],PR=DL.personas||[];d.q("#aB").classList.toggle("hidden",!L.length&&!PR.length);d.q("#aBl").textContent=ent?"¿Entró a?":"¿Salió de?";
+  d.q("#aBk").innerHTML=[`<button type="button" data-bk="" class="${bk?"":"on"}">Sin indicar</button>`].concat(PR.map(p=>{const k="efectivo:"+p.id;return `<button type="button" data-bk="${esc(k)}" class="${bk===k?"on":""}">Efectivo · ${esc(pNom(p))}</button>`})).concat(L.map(c=>{const k=c.banco+(c.numero?" · "+c.numero:"");return `<button type="button" data-bk="${esc(k)}" class="${bk===k?"on":""}">${esc(String(c.banco).replace(/^banco\s+/i,""))}${c.numero?" ·"+esc(c.numero):""}</button>`})).join("")};
  if(window.DIN)DIN.cargar().then(bkP).catch(()=>{});
  d.q("#aBk").addEventListener("click",e=>{const b=e.target.closest("[data-bk]");if(!b)return;bk=b.dataset.bk;d.el.querySelectorAll("#aBk button").forEach(x=>x.classList.toggle("on",x===b))});
  d.q("#aT").addEventListener("click",()=>{if(window.DIN&&DIN.lista())bkP()});
  const g=n=>d.q(`[name=${n}]`).value.trim();
  d.q("#aOk").onclick=async()=>{const mo=Number(g("mo"));if(!(mo>0)){d.q("#aE").textContent="Escribe un monto mayor a cero.";return}if(!g("f")){d.q("#aE").textContent="Elige la fecha.";return}if(!g("c")){d.q("#aE").textContent="Escribe en qué fue.";return}
   const row={tipo:ent?"ingreso":(m.tipo&&m.tipo!=="ingreso"?m.tipo:"gasto"),fecha:g("f"),monto:r2(mo),categoria:g("c"),descripcion:g("d")||null,origen:ent?"ventas":or,banco:bk||null};
-  const ok=await espera(async()=>{const {error}=m.id?await db.from("fin_movimientos").update(row).eq("id",m.id):await db.from("fin_movimientos").insert({...row,metodo:bk?"Transferencia":"Efectivo",creado_por:me.id});if(error)throw new Error(error.message);return true});
+  const ok=await espera(async()=>{const {error}=m.id?await db.from("fin_movimientos").update(row).eq("id",m.id):await db.from("fin_movimientos").insert({...row,metodo:bk&&!/^efectivo:/.test(bk)?"Transferencia":"Efectivo",creado_por:me.id});if(error)throw new Error(error.message);return true});
   if(ok){d.close();toast("Guardado");await refrescar()}};
  const del=d.q("#aDel");if(del)del.onclick=async()=>{if(!await pedirClave("Vas a eliminar este movimiento."))return;
   const ok=await espera(async()=>{const {error}=await db.from("fin_movimientos").delete().eq("id",m.id);if(error)throw new Error(error.message);return true});if(ok){d.close();toast("Eliminado");await refrescar()}}}
@@ -387,50 +387,81 @@ const bnLogo=c=>{const col=/^#[0-9a-f]{3,8}$/i.test(c.color||"")?c.color:"#6B2D3
 const bnMes=d=>{const [y,m]=String(d).split("-").map(Number);return MESES[m-1]+" "+y};
 const bnDia=d=>{const [,m,dd]=String(d).slice(0,10).split("-").map(Number);return dd+" "+MES3[m-1]};
 const bnN=n=>(n<0?"−":"")+$$(Math.abs(n));
+/* Cuentas: bancos + efectivo de cada persona que recibe dinero (migración 150) + «Sin asignar» */
+const pNom=p=>{const n=window.DAY&&DAY.nom?DAY.nom(p.nombre||""):(p.nombre||"");return n.split(" ")[0]||"Persona"};
+const bnK=x=>x.ef?"efectivo:"+x.p.id:bnKey(x.c);
 async function bancosCargar(){
  if(!BN.mes){const h=new Date();BN.mes=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-01"}
- try{if(window.DIN){await DIN.cargar();BN.L=((DIN.lista()||{}).cuentas)||[]}}catch(e){BN.L=[]}
+ try{if(window.DIN){await DIN.cargar();const L=DIN.lista()||{};BN.L=((L.cuentas)||[]).map(c=>({c})).concat(((L.personas)||[]).map(p=>({ef:true,p})))}}catch(e){BN.L=[]}
+ try{const {data,error}=await db.rpc("dinero_sin_asignar");BN.sa=error?null:(data||[])}catch(e){BN.sa=null}
  if(!BN.L.length){BN.d=null;bancosPintar();return}
- if(BN.i>=BN.L.length)BN.i=0;
+ if(BN.i!=="sa"&&BN.i>=BN.L.length)BN.i=0;
+ if(BN.i==="sa"){BN.d=null;bancosPintar();return}
  $("bnB").innerHTML='<p class="hint">Cargando…</p>';
- const {data,error}=await db.rpc("banco_conc",{p_cuenta:bnKey(BN.L[BN.i]),p_mes:BN.mes});
+ const {data,error}=await db.rpc("banco_conc",{p_cuenta:bnK(BN.L[BN.i]),p_mes:BN.mes});
  if(error){$("bnB").innerHTML=`<div class="empty card">${/banco_conc|function/i.test(error.message)?"Falta aplicar la actualización de la base (migración 149).":esc(error.message)}</div>`;return}
  BN.d=data;bancosPintar()}
-function bancosPintar(){const B=$("bnB");
- if(!BN.L.length){B.innerHTML=`<div class="empty card">Todavía no hay cuentas de banco. Agrégalas con el botón 🏦 de arriba.</div>`;return}
+const bnIco=x=>x.ef?(x.p.avatar?`<span class="bnl bnp"><img src="${esc(x.p.avatar)}" alt=""></span>`:`<span class="bnl bni bnp">${esc(pNom(x.p).charAt(0).toUpperCase())}</span>`):bnLogo(x.c);
+const bnNom=x=>x.ef?"Efectivo · "+esc(pNom(x.p)):esc(String(x.c.banco).replace(/^banco\s+/i,""))+(x.c.numero?" ·"+esc(x.c.numero):"");
+function bnChips(){const sa=BN.sa||[];return `<div class="bnch">${BN.L.map((x,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnIco(x)}<span>${bnNom(x)}</span></button>`).join("")}${sa.length?`<button type="button" class="bnc bnsa${BN.i==="sa"?" on":""}" data-bc="sa"><span class="bnl bnq">!</span><span>Sin asignar · ${sa.length}</span></button>`:""}</div>`}
+/* Cobros pasados sin «Lo recibió» / «Entró a» */
+function bnSinAsignar(){const B=$("bnB"),A=BN.sa||[],P=window.DAY&&(DAY.principal||DAY.dueno);
+ const g=f=>A.filter(f),ef=g(x=>x.metodo==="Efectivo"),bk=g(x=>x.metodo!=="Efectivo"&&x.metodo!=="Mixto"),sum=L=>L.reduce((a,x)=>a+(+x.monto||0),0);
+ B.innerHTML=bnChips()+(A.length?`<div class="card bns"><div class="bns1"><div><small>COBROS SIN ASIGNAR</small><b class="bnbig">${$$(sum(A))}</b></div></div>
+  <div class="bns3">Ventas y abonos a los que les falta quién recibió el efectivo o a qué cuenta entró. Asígnalos para que salgan en el efectivo de cada persona y en cada banco.</div>
+  ${P?`<div class="bnall">${ef.length?`<button type="button" class="btn g sm" data-sall="ef">Todo el efectivo (${ef.length} · ${$$(sum(ef))}) →</button>`:""}${bk.length?`<button type="button" class="btn g sm" data-sall="bk">Todas las transferencias y tarjetas (${bk.length} · ${$$(sum(bk))}) →</button>`:""}</div>`:""}</div>
+  <div class="card bnl0">${A.map((x,i)=>`<div class="bnr" data-si="${i}"><span class="bnt"><b>${esc(x.concepto)}</b><small>${bnDia(x.fecha)} · ${esc(x.metodo)}${x.metodo==="Mixto"?(x.recibio_id?" · falta la cuenta":x.cuenta?" · falta quién recibió el efectivo":""):""}</small></span><b class="pos">+${$$(+x.monto)}</b>${P?'<span class="bnas">Asignar</span>':""}</div>`).join("")}</div>`
+  :`<div class="empty card">Todo el dinero ya tiene quién lo recibió o a qué cuenta entró ✓</div>`)}
+/* Ventana para elegir quién recibió / a qué cuenta entró (uno o varios cobros) */
+async function bnAsignar(L,metodo,titulo){if(!window.DIN)return;await DIN.cargar();
+ const m=modal(titulo,`<p class="hint" style="margin-top:0">${L.length===1?esc(L[0].concepto)+" · "+$$(+L[0].monto):L.length+" cobros · "+$$(L.reduce((a,x)=>a+(+x.monto||0),0))}</p><div id="bsD">${DIN.html(metodo)}</div><div class="err2" id="bsE" role="alert"></div>`,
+  {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="bsOk">Guardar</button>'});
+ m.q("#bsOk").onclick=async()=>{const d=DIN.leer(m.q("#bsD"));
+  if((metodo==="Efectivo"||metodo==="Mixto")&&!d.recibio_id&&!L.every(x=>x.recibio_id)){m.q("#bsE").textContent="Elige quién recibió el efectivo.";return}
+  if(metodo!=="Efectivo"&&!d.cuenta&&!L.every(x=>x.cuenta)){m.q("#bsE").textContent="Elige a qué cuenta entró.";return}
+  const it=L.map(x=>({tipo:x.tipo,ref:x.ref,recibio_id:metodo==="Efectivo"||metodo==="Mixto"?d.recibio_id||null:null,cuenta:metodo!=="Efectivo"?d.cuenta||null:null}));
+  const ok=await espera(async()=>{const {error}=await db.rpc("dinero_asignar",{p_items:it});if(error)throw new Error(error.message);return true});
+  if(ok){m.close();toast(L.length===1?"Asignado ✓":L.length+" cobros asignados ✓");await bancosCargar()}}}
+function bancosPintar(){bancosPintar0();try{const o=$("bnB").querySelector(".bnc.on");if(o)o.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}}
+function bancosPintar0(){const B=$("bnB");
+ if(BN.i==="sa"){bnSinAsignar();return}
+ if(!BN.L.length){B.innerHTML=`<div class="empty card">Todavía no hay cuentas de banco ni personas que reciban dinero. Agrega las cuentas con el botón 🏦 de arriba.</div>`;return}
  const d=BN.d;if(!d)return;const P=d.puede&&!d.cerrado,M=d.movs||[],nOk=M.filter(x=>x.ok).length,dif=d.diferencia==null?null:+d.diferencia;
- const mesN=MESES[+String(d.mes).slice(5,7)-1].toLowerCase();
- B.innerHTML=`<div class="bnch">${BN.L.map((c,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnLogo(c)}<span>${esc(String(c.banco).replace(/^banco\s+/i,""))}${c.numero?" ·"+esc(c.numero):""}</span></button>`).join("")}</div>
+ const mesN=MESES[+String(d.mes).slice(5,7)-1].toLowerCase(),EF=!!d.efectivo;
+ B.innerHTML=`${bnChips()}
  <div class="bnm"><button type="button" data-bm="-1" aria-label="Mes anterior">‹</button><b>${bnMes(d.mes)}</b><button type="button" data-bm="1" aria-label="Mes siguiente">›</button></div>
- <div class="card bns"><div class="bns1"><div><small>SALDO SEGÚN EL BANCO</small><b class="bnbig">${d.saldo_banco==null?"—":bnN(+d.saldo_banco)}</b></div>${d.cerrado?'<span class="bnlock">🔒 Cerrado</span>':P?`<button type="button" class="btn g sm" id="bnSal">${d.saldo_banco==null?"Escribir":"Cambiar"}</button>`:""}</div>
-  <div class="bns2"><span>Según el sistema <b>${bnN(+d.saldo_sistema)}</b></span>${dif==null?'<span class="mut">Escribe el saldo de tu estado de cuenta</span>':Math.abs(dif)<0.005?'<b class="pos">✓ Cuadra</b>':`<b class="neg">Diferencia ${dif>0?"+":"−"}${$$(Math.abs(dif))}</b>`}</div>
-  <div class="bns3">Saldo inicial ${bnN(+d.saldo_inicial)} · ${d.inicial_fijo?"del cierre del mes anterior":"primer mes conciliado"}</div></div>
- <div class="bnh"><span>Movimientos · ${nOk} de ${M.length} ✓</span>${P?'<button type="button" id="bnAdd">+ Cargo o abono del banco</button>':""}</div>
- ${M.length?`<div class="card bnl0">${M.map((x,i)=>`<div class="bnr${x.ok?"":" no"}" data-bi="${i}"><span class="bncb${x.ok?" on":""}${x.tipo==="banco"?" fx":""}">${x.ok?"✓":""}</span><span class="bnt"><b>${esc(x.concepto)}</b><small>${bnDia(x.fecha)}${x.detalle?" · "+esc(x.detalle):""}${x.antes?" · pendiente de antes":""}${x.otro?" · salió en el banco en "+MES3[+String(x.otro).slice(5,7)-1]:""}${!x.ok&&x.tipo!=="banco"&&!x.antes&&!x.otro?" · no aparece en el banco":""}</small></span><b class="${+x.monto<0?"neg":"pos"}">${+x.monto<0?"−":"+"}${$$(Math.abs(+x.monto))}</b></div>`).join("")}</div>`:`<div class="empty card">No hay movimientos de esta cuenta en ${mesN}. Las ventas y abonos con «Entró a» esta cuenta salen aquí solos.</div>`}
+ <div class="card bns"><div class="bns1"><div><small>${EF?"EFECTIVO QUE TIENE (CONTADO)":"SALDO SEGÚN EL BANCO"}</small><b class="bnbig">${d.saldo_banco==null?"—":bnN(+d.saldo_banco)}</b></div>${d.cerrado?'<span class="bnlock">🔒 Cerrado</span>':P?`<button type="button" class="btn g sm" id="bnSal">${d.saldo_banco==null?(EF?"Contar":"Escribir"):"Cambiar"}</button>`:""}</div>
+  <div class="bns2"><span>${EF?"Debe tener":"Según el sistema"} <b>${bnN(+d.saldo_sistema)}</b></span>${dif==null?`<span class="mut">${EF?"Cuenta el efectivo y escríbelo":"Escribe el saldo de tu estado de cuenta"}</span>`:Math.abs(dif)<0.005?'<b class="pos">✓ Cuadra</b>':`<b class="neg">Diferencia ${dif>0?"+":"−"}${$$(Math.abs(dif))}</b>`}</div>
+  <div class="bns3">${EF?`Tenía al empezar el mes ${bnN(+d.saldo_inicial)}${d.inicial_fijo?" · viene de los meses anteriores":""}`:`Saldo inicial ${bnN(+d.saldo_inicial)} · ${d.inicial_fijo?"del cierre del mes anterior":"primer mes conciliado"}`}</div></div>
+ <div class="bnh"><span>${EF?"Movimientos · "+M.length:`Movimientos · ${nOk} de ${M.length} ✓`}</span>${P?`<button type="button" id="bnAdd">${EF?"+ Entrada o salida de efectivo":"+ Cargo o abono del banco"}</button>`:""}</div>
+ ${M.length?`<div class="card bnl0">${M.map((x,i)=>`<div class="bnr${x.ok?"":" no"}" data-bi="${i}">${EF?"":`<span class="bncb${x.ok?" on":""}${x.tipo==="banco"?" fx":""}">${x.ok?"✓":""}</span>`}<span class="bnt"><b>${esc(x.concepto)}</b><small>${bnDia(x.fecha)}${x.detalle?" · "+esc(x.detalle):""}${x.antes?" · pendiente de antes":""}${x.otro?" · salió en el banco en "+MES3[+String(x.otro).slice(5,7)-1]:""}${!x.ok&&x.tipo!=="banco"&&!x.antes&&!x.otro?" · no aparece en el banco":""}</small></span><b class="${+x.monto<0?"neg":"pos"}">${+x.monto<0?"−":"+"}${$$(Math.abs(+x.monto))}</b></div>`).join("")}</div>`:`<div class="empty card">${EF?`No hay movimientos de efectivo en ${mesN}. Lo que esta persona recibe en efectivo y lo que anotes como «Salió de: Efectivo» sale aquí solo.`:`No hay movimientos de esta cuenta en ${mesN}. Las ventas y abonos con «Entró a» esta cuenta salen aquí solos.`}</div>`}
  <div class="bnf"><button type="button" class="btn g" id="bnXls"${M.length?"":" disabled"}>Exportar Excel</button>${d.puede?(d.cerrado?`<button type="button" class="btn g" id="bnAb">Abrir ${mesN} de nuevo</button>`:`<button type="button" class="btn" id="bnCe">Cerrar ${mesN}</button>`):""}</div>
- <p class="hint bnhint">Marca ✓ lo que sí sale en tu estado de cuenta. Cuando la diferencia sea $0.00, cierra el mes: su saldo pasa como saldo inicial del mes siguiente.</p>`}
+ <p class="hint bnhint">${EF?"Suma el efectivo que recibió y resta lo que pagó con él. Cuenta el efectivo y escríbelo: si cuadra, puedes cerrar el mes.":"Marca ✓ lo que sí sale en tu estado de cuenta. Cuando la diferencia sea $0.00, cierra el mes: su saldo pasa como saldo inicial del mes siguiente."}</p>`}
 function bnSaldo(){const d=BN.d;
- const m=modal("Saldo del banco",`<div class="fg"><div class="full"><label>Saldo que dice tu estado de cuenta al final de ${bnMes(d.mes).toLowerCase()} ($)</label><input id="bsV" type="number" step="0.01" inputmode="decimal" value="${d.saldo_banco==null?"":(+d.saldo_banco).toFixed(2)}" autofocus></div>
-  ${d.inicial_fijo?"":`<div class="full"><label>Saldo al empezar el mes ($) <small>(solo la primera vez)</small></label><input id="bsI" type="number" step="0.01" inputmode="decimal" value="${(+d.saldo_inicial).toFixed(2)}"></div>`}</div><div class="err2" id="bsE" role="alert"></div>`,
+ const EF=!!d.efectivo,m=modal(EF?"Efectivo contado":"Saldo del banco",`<div class="fg"><div class="full"><label>${EF?"Efectivo que tiene ahora":"Saldo que dice tu estado de cuenta al final de "+bnMes(d.mes).toLowerCase()} ($)</label><input id="bsV" type="number" step="0.01" inputmode="decimal" value="${d.saldo_banco==null?"":(+d.saldo_banco).toFixed(2)}" autofocus></div>
+  ${d.inicial_fijo?"":`<div class="full"><label>${EF?"Tenía al empezar el mes":"Saldo al empezar el mes"} ($) <small>(solo la primera vez)</small></label><input id="bsI" type="number" step="0.01" inputmode="decimal" value="${(+d.saldo_inicial).toFixed(2)}"></div>`}</div><div class="err2" id="bsE" role="alert"></div>`,
   {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="bsOk">Guardar</button>'});
  m.q("#bsOk").onclick=async()=>{const v=m.q("#bsV").value.trim(),ii=m.q("#bsI");if(v===""||isNaN(+v)){m.q("#bsE").textContent="Escribe el saldo.";return}
   const ok=await espera(async()=>{const {error}=await db.rpc("banco_mes_guardar",{p_cuenta:d.cuenta,p_mes:d.mes,p_saldo_banco:r2(+v),p_saldo_inicial:ii&&ii.value.trim()!==""?r2(+ii.value):null});if(error)throw new Error(error.message);return true});
   if(ok){m.close();await bancosCargar()}}}
 function bnCargo(){const d=BN.d,hoy=ymd(new Date()),fin=new Date(+d.mes.slice(0,4),+d.mes.slice(5,7),0),f0=hoy.slice(0,7)===d.mes.slice(0,7)?hoy:ymd(fin);let sale=true;
- const CH=["Comisión","Cargo por manejo","Intereses","Depósito","Retiro","Pago con tarjeta","Impuesto"];
- const m=modal("Movimiento del banco",`<div class="tp" id="bcT"><button type="button" data-s="1" class="on">Salió (cargo)</button><button type="button" data-s="0">Entró (abono)</button></div>
+ const EF=!!d.efectivo,CH=EF?["Depositó al banco","Entregó a otra persona","Recibió de otra persona","Faltante","Sobrante"]:["Comisión","Cargo por manejo","Intereses","Depósito","Retiro","Pago con tarjeta","Impuesto"];
+ const m=modal(EF?"Movimiento de efectivo":"Movimiento del banco",`<div class="tp" id="bcT"><button type="button" data-s="1" class="on">${EF?"Salió":"Salió (cargo)"}</button><button type="button" data-s="0">${EF?"Entró":"Entró (abono)"}</button></div>
   <div class="fg"><div><label>Monto ($)</label><input id="bcM" type="number" min="0.01" step="0.01" inputmode="decimal" autofocus></div><div><label>Fecha</label><input id="bcF" type="date" value="${f0}"></div>
   <div class="full"><label>¿Qué fue?</label><input id="bcC" maxlength="120"><div class="chs">${CH.map(c=>`<button type="button" data-c="${c}">${c}</button>`).join("")}</div></div></div>
-  <p class="hint">Solo lo que sale en tu estado de cuenta y no está en el sistema.</p><div class="err2" id="bcE" role="alert"></div>`,
+  <p class="hint">${EF?"Solo lo que no está en el sistema. Los gastos anótalos en «📝 Anotar» con «Salió de: Efectivo».":"Solo lo que sale en tu estado de cuenta y no está en el sistema."}</p><div class="err2" id="bcE" role="alert"></div>`,
   {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="bcOk">Guardar</button>'});
  m.q("#bcT").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;sale=b.dataset.s==="1";m.el.querySelectorAll("#bcT button").forEach(x=>x.classList.toggle("on",x===b))});
- m.el.querySelector(".chs").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;m.q("#bcC").value=b.dataset.c;if(/Intereses|Depósito/.test(b.dataset.c)){sale=false;m.el.querySelectorAll("#bcT button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))}});
+ m.el.querySelector(".chs").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;m.q("#bcC").value=b.dataset.c;if(/^(Intereses|Depósito|Recibió de otra persona|Sobrante)$/.test(b.dataset.c)){sale=false;m.el.querySelectorAll("#bcT button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))}});
  m.q("#bcOk").onclick=async()=>{const mo=+m.q("#bcM").value,f=m.q("#bcF").value,c=m.q("#bcC").value.trim(),E=m.q("#bcE");
   if(!(mo>0)){E.textContent="Escribe un monto mayor a cero.";return}if(!f){E.textContent="Elige la fecha.";return}if(!c){E.textContent="Escribe qué fue.";return}
   const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:d.cuenta,p_fecha:f,p_monto:r2(sale?-mo:mo),p_concepto:c});if(error)throw new Error(error.message);return true});
   if(ok){m.close();if(f.slice(0,7)!==d.mes.slice(0,7)){BN.mes=f.slice(0,7)+"-01"}await bancosCargar()}}}
 $("bnB").addEventListener("click",async e=>{const d=BN.d;
- const bc=e.target.closest("[data-bc]");if(bc){BN.i=+bc.dataset.bc;await bancosCargar();return}
+ const bc=e.target.closest("[data-bc]");if(bc){BN.i=bc.dataset.bc==="sa"?"sa":+bc.dataset.bc;await bancosCargar();return}
+ if(BN.i==="sa"){const A=BN.sa||[];if(!(window.DAY&&(DAY.principal||DAY.dueno))){if(e.target.closest("[data-si]"))toast("Solo el dueño o un principal pueden asignar el dinero");return}
+  const al=e.target.closest("[data-sall]");if(al){const ef=al.dataset.sall==="ef",L=A.filter(x=>ef?x.metodo==="Efectivo":x.metodo!=="Efectivo"&&x.metodo!=="Mixto");if(L.length)await bnAsignar(L,ef?"Efectivo":"Transferencia",ef?"¿Quién recibió este efectivo?":"¿A qué cuenta entró?");return}
+  const si=e.target.closest("[data-si]");if(si){const x=A[+si.dataset.si];if(x)await bnAsignar([x],x.metodo==="Efectivo"||x.metodo==="Mixto"?x.metodo:"Transferencia","¿Dónde entró el dinero?")}return}
  const bm=e.target.closest("[data-bm]");if(bm){const [y,mm]=BN.mes.split("-").map(Number),n=new Date(y,mm-1+(+bm.dataset.bm),1);BN.mes=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-01";await bancosCargar();return}
  if(!d)return;
  if(e.target.closest("#bnSal")){bnSaldo();return}
@@ -447,6 +478,7 @@ $("bnB").addEventListener("click",async e=>{const d=BN.d;
  if(!d.puede){toast("Solo el dueño o un principal pueden conciliar");return}if(d.cerrado){toast("Este mes está cerrado");return}
  if(x.tipo==="banco"){if(!await UI.confirmar(`¿Quitar «${esc(x.concepto)}» (${bnN(+x.monto)})? Se anotó del estado de cuenta.`,{ok:"Quitar",peligro:true}))return;
   const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_borrar",{p_id:x.ref});if(error)throw new Error(error.message);return true});if(ok)await bancosCargar();return}
+ if(d.efectivo){if(/^(venta|abono|reserva)$/.test(x.tipo))await bnAsignar([{tipo:x.tipo,ref:x.ref,concepto:x.concepto,monto:x.monto}],"Efectivo","Cambiar quién lo recibió");return}
  if(x.otro){toast("Ya está marcado en otro mes");return}
  x.ok=!x.ok;bancosPintar();
  const {error}=await db.rpc("banco_marcar",{p_cuenta:d.cuenta,p_mes:d.mes,p_tipo:x.tipo,p_ref:x.ref,p_on:x.ok});

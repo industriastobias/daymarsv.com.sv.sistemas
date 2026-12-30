@@ -320,3 +320,10 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 .fbk button.on{border-color:var(--wine);color:var(--wine);font-weight:700}
 /* Finanzas: pestañas + periodo no caben en una línea en tablet → el periodo baja a la siguiente (30 dic 2026) */
 @media(min-width:960px){.fs .ftop{flex-wrap:wrap}.fs .ftop .bnav{max-width:100%}}
+/* Bancos: efectivo de cada persona y «Sin asignar» (migración 150) */
+.bnl.bnp{width:30px;height:30px;border-radius:50%;padding:0;background:var(--wine)}
+.bnl.bnp img{width:100%;height:100%;object-fit:cover;border-radius:50%;max-width:none;max-height:none}
+.bnl.bnq{width:30px;height:30px;border-radius:50%;background:var(--warn,#C9973F);color:#fff;font-weight:900}
+.bnall{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bnall .btn{white-space:normal;text-align:left}
+.bnas{flex:none;font-size:12px;font-weight:800;color:var(--wine);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
