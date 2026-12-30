@@ -4,11 +4,11 @@
 --  · venta_abonos.recibio_id / cuenta: cada abono de Pend. pago (también el pago completo, que ahora entra como abono).
 --  · reserva_abonos: mismas columnas (para apartados y preventas).
 -- Finanzas muestra el resumen con fin_donde (por persona, por cuenta y lo que falta que liquiden las paqueterías).
-alter table ventas add column if not exists recibio_id uuid references profiles(id) on delete set null;
+alter table ventas add column if not exists recibio_id uuid;
 alter table ventas add column if not exists cuenta text;
-alter table venta_abonos add column if not exists recibio_id uuid references profiles(id) on delete set null;
+alter table venta_abonos add column if not exists recibio_id uuid;
 alter table venta_abonos add column if not exists cuenta text;
-alter table reserva_abonos add column if not exists recibio_id uuid references profiles(id) on delete set null;
+alter table reserva_abonos add column if not exists recibio_id uuid;
 alter table reserva_abonos add column if not exists cuenta text;
 
 -- Quiénes pueden recibir dinero: el dueño y los principales activos
