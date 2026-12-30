@@ -318,3 +318,5 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 .bnf{display:flex;gap:8px}.bnf .btn{flex:1}.bnf .btn:last-child:not(:first-child){flex:1.4}
 .bnhint{font-size:12px;margin-top:10px}
 .fbk button.on{border-color:var(--wine);color:var(--wine);font-weight:700}
+/* Finanzas: pestañas + periodo no caben en una línea en tablet → el periodo baja a la siguiente (30 dic 2026) */
+@media(min-width:960px){.fs .ftop{flex-wrap:wrap}.fs .ftop .bnav{max-width:100%}}
