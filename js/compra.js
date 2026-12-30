@@ -422,18 +422,14 @@ $("bLoteSave").onclick=async()=>{
   await refresh();toast("Lote guardado")}catch(x){}busy(false)};
 
 /* ---------- importar PDF (lee la factura del proveedor) ---------- */
-const PDFJS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+/* pdf.js 4.10 (arreglo de seguridad 30 dic 2026: la 3.11 dejaba que un PDF ejecutara código, CVE-2024-4367) */
+const PDFJS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
+const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const REGEX_CODIGO = /[A-Z]{1,4}\d{5,}[A-Z0-9-]*/g;
 function cargarPdfJs() {
-  return new Promise((res, rej) => {
-    if (window.pdfjsLib) return res();
-    const s = document.createElement('script');
-    s.src = PDFJS_SRC;
-    s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; res(); };
-    s.onerror = () => rej(new Error('No se pudo cargar pdf.js (revisa tu internet)'));
-    document.head.appendChild(s);
-  });
+  if (window.pdfjsLib) return Promise.resolve();
+  return import(PDFJS_SRC).then(m => { m.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; window.pdfjsLib = m; })
+    .catch(() => { throw new Error('No se pudo cargar pdf.js (revisa tu internet)'); });
 }
 async function rectsImagenes(page) {
   const ops = await page.getOperatorList(), O = pdfjsLib.OPS;
@@ -513,7 +509,7 @@ $("pdfFile").onchange=async evt=>{const file=evt.target.files[0];evt.target.valu
  const extra=parseFloat(await DAY.input("Costo extra TOTAL (envío + cargos) en USD para repartir entre los productos. Pon 0 si el PDF ya trae el costo real:","0"))||0;
  const omitir=(await DAY.input("Códigos a OMITIR (separados por coma), por ejemplo empaque o cajas. Deja vacío si ninguno:","")||"").split(",").map(x=>x.trim().toUpperCase()).filter(Boolean);
  busy(true,"Leyendo el PDF…");
- try{await cargarPdfJs();const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,bandas=[];
+ try{await cargarPdfJs();const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise,bandas=[];
   for(let p=1;p<=pdf.numPages;p++){const page=await pdf.getPage(p),vp=page.getViewport({scale:3}),canvas=document.createElement("canvas");canvas.width=vp.width;canvas.height=vp.height;
    await page.render({canvasContext:canvas.getContext("2d"),viewport:vp}).promise;const rects=await rectsImagenes(page),tc=await page.getTextContent();
    const items=tc.items.filter(i=>i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]}));

@@ -218,7 +218,7 @@ async function historial(c,s){
 /* abono a una venta pendiente de pago desde la ficha (migración 105) */
 function abonarVenta(c,v){
  const deb=r2(+v.pendiente_monto||0);
- const d=modal("Abonar · "+nom(c.nombre),`<p class="pw" style="margin-top:0">Venta #${v.numero} · debe <b>${$$(deb)}</b></p><label for="avM">¿Cuánto abona?</label><input id="avM" type="number" min="0.01" step="0.01" max="${deb}" inputmode="decimal" placeholder="0.00">
+ const d=modal("Abonar · "+esc(nom(c.nombre)),`<p class="pw" style="margin-top:0">Venta #${v.numero} · debe <b>${$$(deb)}</b></p><label for="avM">¿Cuánto abona?</label><input id="avM" type="number" min="0.01" step="0.01" max="${deb}" inputmode="decimal" placeholder="0.00">
   <div class="qc" id="avQ"><button type="button" data-amt="${deb}">Todo el saldo · ${$$(deb)}</button>${[5,10,20].filter(x=>x<deb).map(x=>`<button type="button" data-amt="${x}">$${x}</button>`).join("")}</div>
   <label style="margin-top:10px">Forma de pago</label><div class="tp pm" id="avP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div><div id="avD" style="margin-top:10px"></div><div class="err2" id="avE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="avOk">Guardar abono</button>`});
  let pm="Efectivo";

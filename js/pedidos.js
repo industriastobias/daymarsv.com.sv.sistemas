@@ -143,7 +143,7 @@ async function abrir(p){await catalogo();
  const datos=()=>{const g=n=>m.q("[name="+n+"]").value;return {nombre:g("nombre"),telefono:g("telefono"),correo:g("correo"),direccion:g("direccion"),nota:g("nota"),metodo:g("metodo"),envio:g("envio")}};
  const guardar=()=>espera(async()=>{await rpc("editar_pedido_linea",{p_id:p.id,p_datos:datos()});return true},"Guardando…");
  m.q("#pPv").onclick=async()=>{if(!await guardar())return;
-  const items=[],falta=[];(p.items||[]).forEach(i=>{if(!buscar(i)){falta.push(i.nombre||i.codigo);return}items.push({codigo:String(EQ[i.codigo]||i.sys||i.codigo),cantidad:+i.cantidad})});
+  const items=[],falta=[];(p.items||[]).forEach(i=>{if(!buscar(i)){falta.push(esc(i.nombre||i.codigo));return}items.push({codigo:String(EQ[i.codigo]||i.sys||i.codigo),cantidad:+i.cantidad})});
   if(!items.length){await DAY.say("Ningún producto de este pedido está registrado en el sistema. Usa Emparejar en cada línea primero.",{titulo:"No se puede llevar al punto de venta"});return}
   if(falta.length&&!await confirmar("Estos productos no están en el sistema y no irán al punto de venta: "+falta.join(", ")+". ¿Continuar con el resto?",{titulo:"Productos no registrados",ok:"Continuar"}))return;
   try{sessionStorage.setItem("dms_pedido_pv",JSON.stringify({id:p.id,cliente:{nombre:p.cliente_nombre,correo:p.cliente_correo,telefono:p.cliente_telefono,direccion:p.cliente_direccion},envio:+p.envio,metodo:p.metodo,tipo:m.q("[name=tipo]").value,items}))}catch(e){}
@@ -166,7 +166,7 @@ async function abrir(p){await catalogo();
   const sinReg=(p.items||[]).filter(i=>!buscar(i)&&!marcadas.includes(String(i.codigo)));
   const reg=(p.items||[]).filter(i=>buscar(i)&&!marcadas.includes(String(i.codigo)));
   if(sinReg.length&&!reg.length){await DAY.say("Ningún producto de este pedido está registrado en el sistema. Usa Emparejar en cada línea, o rechaza el pedido y atiéndelo por WhatsApp.",{titulo:"No se puede aceptar"});return}
-  if(sinReg.length&&!await confirmar("Se aceptará el pedido solo con los productos registrados ("+reg.length+"). Estos NO se incluirán en la venta: "+sinReg.map(i=>i.nombre||i.codigo).join(", ")+".",{titulo:"Aceptar parcialmente",ok:"Aceptar los registrados"}))return;
+  if(sinReg.length&&!await confirmar("Se aceptará el pedido solo con los productos registrados ("+reg.length+"). Estos NO se incluirán en la venta: "+sinReg.map(i=>esc(i.nombre||i.codigo)).join(", ")+".",{titulo:"Aceptar parcialmente",ok:"Aceptar los registrados"}))return;
   const omit=[...new Set([...marcadas,...sinReg.map(i=>String(i.codigo))])];
   const v=await con(()=>rpc("aceptar_pedido_linea",{p_id:p.id,p_omitir:omit,p_tipo:m.q("[name=tipo]").value,p_guardar_dir:!!(m.q("#plDirS")&&m.q("#plDirS").checked),p_cliente_id:sel?sel.id:null}),"Creando la venta…");if(v){m.close();const pvs=(p.items||[]).filter(i=>i.preventa==="1"&&!omit.includes(String(i.codigo))).length,otros=(p.items||[]).filter(i=>i.preventa!=="1"&&!omit.includes(String(i.codigo))&&buscar(i)).length;
    toast(pvs?(otros?"Pedido aceptado: la preventa quedó en Reservas y lo demás en Pendientes":"Preventa aceptada: quedó en Reservas para registrar el pago"):"Pedido aceptado: venta creada en Pendientes");await cargar()}};

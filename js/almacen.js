@@ -870,7 +870,7 @@ async function abonarPend(v,todo){
  const ini=r2((+v.abonado||0)-H.reduce((s,x)=>s+ +x.monto,0));
  const hist=(ini>0?`<div class="abh"><span>Al registrar la venta</span><b>${$$(ini)}</b></div>`:"")+H.map(x=>`<div class="abh"><span>${fdate(x.created_at)} · ${esc(x.metodo)}${dnTxt(x)?" · "+esc(dnTxt(x)):""}${x.nota?" · "+esc(x.nota):""}</span><b>${$$(x.monto)}</b></div>`).join("");
  const ch=[[deb,"Todo el saldo · "+$$(deb)]].concat([5,10,20].filter(x=>x<deb).map(x=>[x,"$"+x]));
- const m=modal((todo?"Pago completo · ":"Abonar · ")+(v.cliente_nombre||"Cliente"),`<div class="am abk"><div><span>Total</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Debe</span><b>${$$(deb)}</b></div></div>
+ const m=modal(esc((todo?"Pago completo · ":"Abonar · ")+nom(v.cliente_nombre||"Cliente")),`<div class="am abk"><div><span>Total</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Debe</span><b>${$$(deb)}</b></div></div>
   <label for="abM">¿Cuánto abona?</label><div class="ig"><span>$</span><input id="abM" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
   <div class="qc" id="abC">${ch.map(([x,t])=>`<button type="button" data-amt="${x}">${t}</button>`).join("")}</div>
   <label style="margin-top:12px">Forma de pago</label><div class="tp pm" id="abP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div><div id="abD" style="margin-top:10px"></div>
