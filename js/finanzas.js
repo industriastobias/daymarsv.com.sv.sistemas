@@ -257,14 +257,17 @@ async function guardarBancos(o){const {error}=await db.from("config_negocio").up
 /* logo del banco: la imagen que elige el dueño se reduce a 120 px (fondo blanco) para guardarla dentro de la lista */
 const leerLogo=file=>new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=120,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,S,S);
  const r=Math.min(S/im.width,S/im.height)*.92;x.drawImage(im,(S-im.width*r)/2,(S-im.height*r)/2,im.width*r,im.height*r);URL.revokeObjectURL(u);ok(c.toDataURL("image/png"))};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error("No se pudo leer la imagen"))};im.src=u});
-const logoH=(c,cls)=>c.logo?`<img class="${cls} bkimg" src="${esc(c.logo)}" alt="" style="background:${esc(c.color||"#fff")}">`:`<span class="${cls}" style="background:${esc(c.color||bcol(c.banco))}">${esc((c.banco||"B").trim()[0].toUpperCase())}</span>`;
+/* logos «-mono» (sin fondo, de un solo color): versión blanca sobre colores oscuros (pedido del dueño 30 dic 2026) */
+const lumC=h=>{h=String(h||"").replace("#","");if(h.length===3)h=h.replace(/./g,"$&$&");const n=parseInt(h.slice(0,6),16);if(isNaN(n))return 0;const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)};
+const logoU=(c,fondo)=>/-mono\.png$/i.test(c.logo||"")&&lumC(fondo)<=.35?c.logo.replace(/-mono\.png$/i,"-mono-w.png"):c.logo;
+const logoH=(c,cls)=>c.logo?`<img class="${cls} bkimg" src="${esc(logoU(c,c.color||"#fff"))}" alt="" style="background:${esc(c.color||"#fff")}">`:`<span class="${cls}" style="background:${esc(c.color||bcol(c.banco))}">${esc((c.banco||"B").trim()[0].toUpperCase())}</span>`;
 /* Imagen «Cuentas oficiales de DAYMAR JEWELRY» · diseño «3 · tarjetas de banco» elegido por el dueño (28 dic 2026).
    Cada cuenta es una tarjeta con el color del banco (c.color) y su logo (c.logo: ancho = se dibuja tal cual; cuadrado = en un recuadro blanco con el nombre al lado). Dibujada en canvas. */
 const oscuro=(h,f)=>{const n=parseInt(String(h||"#6B2D3E").replace("#",""),16);if(isNaN(n))return "#3a1520";const c=k=>Math.round(((n>>k)&255)*(1-f));return "rgb("+c(16)+","+c(8)+","+c(0)+")"};
 async function imagenCuentas(L,K){
  const W=640,KK=2,P=24,fam='"DM Sans",Arial,sans-serif';
  const cargar=u=>new Promise(ok=>{if(!u)return ok(null);const im=new Image();const t=setTimeout(()=>ok(null),4000);im.onload=()=>{clearTimeout(t);ok(im)};im.onerror=()=>{clearTimeout(t);ok(null)};im.src=u});
- const [lg,...lgs]=await Promise.all([cargar("bancos/daymar.png"),...L.map(c=>cargar(c.logo))]);
+ const [lg,...lgs]=await Promise.all([cargar("bancos/daymar.png"),...L.map(c=>cargar(logoU(c,c.color||bcol(c.banco))))]);
  const CH=196,GAP=14,HH=130,FH=(K.whatsapp||K.correo)?86:0,H=P+HH+L.length*(CH+GAP)+FH+58,cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
  const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
  const cut=(t,mw)=>{t=String(t);if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+"…").width>mw)t=t.slice(0,-1);return t+"…"};
@@ -278,7 +281,7 @@ async function imagenCuentas(L,K){
  y+=HH;
  L.forEach((c,i)=>{const col=c.color||bcol(c.banco),cw=W-P*2;
   /* tarjeta clara (p. ej. blanca o gris) → letras oscuras para que se lean los números (pedido del dueño 30 dic 2026) */
-  const lum=(h=>{h=String(h||"").replace("#","");if(h.length===3)h=h.replace(/./g,"$&$&");const n=parseInt(h.slice(0,6),16);if(isNaN(n))return 0;const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)})(col);
+  const lum=lumC(col);
   const claro=lum>.35,T1=claro?"#1f1a1c":"#fff",T2=claro?"rgba(31,26,28,.62)":"rgba(255,255,255,.72)",T3=claro?"rgba(31,26,28,.7)":"rgba(255,255,255,.85)";
   x.save();rr(P,y,cw,CH,22);x.clip();
   const g=x.createLinearGradient(P,y,P+cw,y+CH);g.addColorStop(0,col);g.addColorStop(1,oscuro(col,claro?.14:.42));x.fillStyle=g;x.fillRect(P,y,cw,CH);

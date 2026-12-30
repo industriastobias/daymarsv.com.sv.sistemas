@@ -12,9 +12,10 @@ async function cargar(){if(D)return D;if(pr)return pr;
 const cta=c=>c.banco+(c.numero?" · "+c.numero:"");
 const ini=n=>{const p=nom(n).split(/\s+/).filter(Boolean);return ((p[0]||"?")[0]+(p[1]?p[1][0]:"")).toUpperCase()};
 const icoP=p=>p.avatar?`<img class="dnav" src="${esc(p.avatar)}" alt="">`:`<span class="dnav">${esc(ini(p.nombre))}</span>`;
+const lumC=h=>{h=String(h||"").replace("#","");if(h.length===3)h=h.replace(/./g,"$&$&");const n=parseInt(h.slice(0,6),16);if(isNaN(n))return 0;const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)};
 const colC=c=>/^#[0-9a-f]{3,8}$/i.test(c.color||"")?c.color:"#6B2D3E";
 const icoC=c=>/^(bancos\/[\w.-]+\.(png|jpe?g|webp)|data:image\/[a-z]+;base64,[\w+/=]+|https:\/\/[^"'<> ]+)$/i.test(c.logo||"")
- ?`<span class="dnbk dnlg" style="background:${colC(c)}"><img src="${c.logo}" alt=""></span>`
+ ?`<span class="dnbk dnlg" style="background:${colC(c)}"><img src="${/-mono\.png$/i.test(c.logo)&&lumC(colC(c))<=.35?c.logo.replace(/-mono\.png$/i,"-mono-w.png"):c.logo}" alt=""></span>`
  :`<span class="dnbk dnin" style="background:${colC(c)}">${esc((c.banco||"?").replace(/^banco\s+/i,"").charAt(0).toUpperCase())}</span>`;
 /* opciones según el tipo: "cash" = personas, "bank" = cuentas */
 function ops(k){if(!D)return [];
