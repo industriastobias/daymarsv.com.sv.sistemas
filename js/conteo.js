@@ -28,7 +28,7 @@ async function cargarItems(id){
  return L}
 const precio=i=>{const o=+i.precio||0,d=+i.dto||0,f=Math.round(o*(1-d/100)*100)/100;return d>0&&f<o?`<s>${$$(o)}</s> <b>${$$(f)}</b> <span class="bd wa">-${d}%</span>`:`<b>${$$(o)}</b>`};
 const inicial=t=>esc(String(t||"?").trim().charAt(0).toUpperCase());
-function verFoto(u){modal("Foto",`<img src="${esc(DAY.grande(u))}" onerror="this.onerror=null;this.src='${esc(u)}'" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px">`)}
+function verFoto(u){modal("Foto",`<img src="${esc(DAY.grande(u))}" data-fb="${esc(u)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px">`)}
 
 /* ---------- resumen ---------- */
 function resumen(L){

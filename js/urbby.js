@@ -62,15 +62,15 @@ window.URBBY=function(H){
   b.innerHTML=`<div class="ubf">${F.map(f=>`<button type="button" data-f="${f[0]}" class="${S.filtro===f[0]?"on":""}">${f[1]} <span>${f[2]}</span></button>`).join("")}<span class="grow"></span><button class="btn g sm" type="button" data-sync title="Traer pedidos y mandar cambios ahora">↻<span class="ubsl"> Actualizar</span></button></div>
    ${L.length?`<div class="ubl2">${L.map(tarjeta).join("")}</div>`:`<div class="empty">${S.filtro==="abiertos"?"No hay pedidos de Urbby por atender.":"Todavía no hay pedidos de Urbby."}</div>`}`}
  const fotoIt=it=>{const u=(it.imageUrls||[])[0];return u?`<img src="${esc(u)}" alt="" loading="lazy">`:`<span>${esc((it.title||"?")[0])}</span>`};
- function tarjeta(x){const e=EST[x.estado]||[x.estado,"nw"],its=x.items||[];
-  const tit=its.map(i=>`${i.quantity}× ${esc(i.title||"")}${i.variantLabel?" · "+esc(i.variantLabel):""}`).join(" · ");
+ function tarjeta(x){const e=EST[x.estado]||[esc(x.estado),"nw"],its=x.items||[];
+  const tit=its.map(i=>`${+i.quantity||0}× ${esc(i.title||"")}${i.variantLabel?" · "+esc(i.variantLabel):""}`).join(" · ");
   const env=x.envio_estado&&ENV[x.envio_estado]?`<span class="ubb mu">🚚 ${ENV[x.envio_estado]}</span>`:"";
   let acc="";
-  if(x.estado==="nuevo")acc=`<button class="btn g sm" data-c="cancelado" data-id="${x.id}">Cancelar</button><button class="btn sm" data-c="preparando" data-id="${x.id}">Preparar</button>`;
-  else if(x.estado==="preparando")acc=`<button class="btn g sm" data-g="${x.id}">Guía</button><button class="btn sm" data-c="listo_recoleccion" data-id="${x.id}">Listo para recoger</button>`;
-  else if(x.estado==="listo_recoleccion")acc=x.envio_estado?`<span class="ubesp">🚚 Espera al repartidor de Urbby</span>${x.prueba?`<button class="btn g sm" data-sim="${x.id}" title="Solo en prueba: simula que el repartidor pasó">🧪 Simular recolección</button>`:""}<button class="btn sm" data-g="${x.id}">Guía</button>`:`<button class="btn g sm" data-g="${x.id}">Guía</button><button class="btn sm" data-c="recogido" data-id="${x.id}">Ya lo recogieron</button>`;
-  else if(x.estado==="recogido")acc=`<button class="btn g sm" data-g="${x.id}">Guía</button>`;
-  return `<div class="card ubp" data-p="${x.id}">
+  if(x.estado==="nuevo")acc=`<button class="btn g sm" data-c="cancelado" data-id="${esc(x.id)}">Cancelar</button><button class="btn sm" data-c="preparando" data-id="${esc(x.id)}">Preparar</button>`;
+  else if(x.estado==="preparando")acc=`<button class="btn g sm" data-g="${esc(x.id)}">Guía</button><button class="btn sm" data-c="listo_recoleccion" data-id="${esc(x.id)}">Listo para recoger</button>`;
+  else if(x.estado==="listo_recoleccion")acc=x.envio_estado?`<span class="ubesp">🚚 Espera al repartidor de Urbby</span>${x.prueba?`<button class="btn g sm" data-sim="${esc(x.id)}" title="Solo en prueba: simula que el repartidor pasó">🧪 Simular recolección</button>`:""}<button class="btn sm" data-g="${esc(x.id)}">Guía</button>`:`<button class="btn g sm" data-g="${esc(x.id)}">Guía</button><button class="btn sm" data-c="recogido" data-id="${esc(x.id)}">Ya lo recogieron</button>`;
+  else if(x.estado==="recogido")acc=`<button class="btn g sm" data-g="${esc(x.id)}">Guía</button>`;
+  return `<div class="card ubp" data-p="${esc(x.id)}">
    <div class="ubr"><div class="ubim">${its[0]?fotoIt(its[0]):""}${its.length>1?`<em>+${its.length-1}</em>`:""}</div>
     <div class="ubt"><b>Pedido ${esc(x.numero||"")} · ${esc(nom(x.cliente||"Cliente"))}</b><small>${tit||"—"}</small><small>${fdate(x.creado)} ${ftime(x.creado)}${x.departamento?" · "+esc(x.departamento):""}</small></div>
     <b class="ubm">${$$(x.total)}</b></div>
@@ -162,10 +162,10 @@ window.URBBY=function(H){
     ok(r.credencial,"Credencial de Urbby"+(r.modo==="prueba"?' <span class="ubb tst">PRUEBA</span>':r.modo==="real"?' <span class="ubb ok">REAL</span>':""))+
     ok(r.webhook,"Secreto del webhook (avisos de pedidos)")+
     (r.credencial?ok(r.conexion,r.conexion?"Urbby responde"+(r.productos!=null?" · "+r.productos+" productos en tu tienda de Urbby":""):"Urbby no responde: "+esc(r.error||"")):"")});
-  const cats=await categorias(),opt=v=>`<option value="">— Elige —</option>`+arbol(cats).map(x=>`<option value="${x.id}" ${x.id===v?"selected":""}>${esc(x.t)}</option>`).join("");
+  const cats=await categorias(),opt=v=>`<option value="">— Elige —</option>`+arbol(cats).map(x=>`<option value="${esc(x.id)}" ${x.id===v?"selected":""}>${esc(x.t)}</option>`).join("");
   const sc=b.querySelector("#ubCat");if(!sc)return;sc.innerHTML=cats.length?opt(c.categoria_def||""):'<option value="">No se pudieron cargar</option>';
   let mis=[];try{const {data}=await db.from("categorias").select("id,nombre").order("nombre");mis=data||[]}catch(e){}
-  b.querySelector("#ubCats").innerHTML=mis.map(k=>`<label class="ubfl sm">${esc(k.nombre)}<select data-cat="${k.id}" data-nosb><option value="">Igual que arriba</option>${arbol(cats).map(x=>`<option value="${x.id}" ${(c.categorias||{})[k.id]===x.id?"selected":""}>${esc(x.t)}</option>`).join("")}</select></label>`).join("")||'<small class="mute">No tienes categorías.</small>';
+  b.querySelector("#ubCats").innerHTML=mis.map(k=>`<label class="ubfl sm">${esc(k.nombre)}<select data-cat="${k.id}" data-nosb><option value="">Igual que arriba</option>${arbol(cats).map(x=>`<option value="${esc(x.id)}" ${(c.categorias||{})[k.id]===x.id?"selected":""}>${esc(x.t)}</option>`).join("")}</select></label>`).join("")||'<small class="mute">No tienes categorías.</small>';
   b.querySelector("#ubSave").onclick=async()=>{const map={};b.querySelectorAll("[data-cat]").forEach(s=>{if(s.value)map[s.dataset.cat]=s.value});
    const act=b.querySelector("#ubAct").checked,cd=sc.value;
    if(act&&!cd){toast("Elige la categoría de Urbby");sc.focus();return}

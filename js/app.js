@@ -76,7 +76,7 @@ async function pintarAvisos(q){
   const r=await db.rpc("guardar_suscripcion_push",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_dispositivo:(esIOS()?"iPhone":/Android/.test(navigator.userAgent)?"Android":"Computadora")});
   if(r.error)throw new Error(r.error.message);await regWorker(j);toast("Avisos activados");pintarAvisos(q)}catch(e){toast("No se pudo activar: "+(e.message||e));on.disabled=false}};
  if(off)off.onclick=async()=>{try{const s=await suscripcionActual();if(s){await regWorker(s.toJSON(),true);await db.rpc("quitar_suscripcion_push",{p_endpoint:s.endpoint});await s.unsubscribe()}toast("Avisos desactivados");pintarAvisos(q)}catch(e){toast("No se pudo desactivar")}};
- if(pr)pr.onclick=async()=>{pr.disabled=true;try{const j=sub.toJSON();const r=await fetch(PUSH.worker+"/enviar",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({titulo:"Aviso de prueba",cuerpo:"Así te llegarán los avisos del sistema.",url:"menu.html",subs:[{endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth}]})});const d=await r.json();toast(d.enviados?"Aviso enviado: míralo en tus notificaciones":"No se pudo enviar el aviso")}catch(e){toast("No se pudo enviar el aviso")}pr.disabled=false}}
+ if(pr)pr.onclick=async()=>{pr.disabled=true;try{const r=await db.rpc("probar_aviso",{p_endpoint:sub.endpoint});if(r.error)throw r.error;toast(r.data?"Aviso enviado: míralo en tus notificaciones":"Este dispositivo no está registrado. Toca «Desactivar aquí» y vuelve a activarlo.")}catch(e){toast("No se pudo enviar el aviso")}pr.disabled=false}}
 /* Al abrir la app: si este dispositivo tiene avisos permitidos, vuelve a guardar su suscripción (o crea una nueva si se perdió). */
 async function renovarAvisos(){try{
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return;
@@ -417,7 +417,8 @@ q("#cfFile").onchange=function(){const f=this.files[0];if(!f)return;const t=new 
    DAY.me.nombre=nom;DAY.me.avatar=quitar?null:nueva?foto:DAY.me.avatar;pintarUsr();window.dispatchEvent(new CustomEvent("day:perfil"))}
   cerrar();toast("Configuración guardada")};
  d.showModal()}
-async function logout(){await db.auth.signOut();location.replace("index.html")}
+/* Al cerrar sesión, este dispositivo deja de recibir los avisos de esta cuenta (seguridad, 30 dic 2026) */
+async function logout(){try{await Promise.race([(async()=>{const s=await suscripcionActual();if(s){const j=s.toJSON();await regWorker(j,true);await db.rpc("quitar_suscripcion_push",{p_endpoint:s.endpoint});await s.unsubscribe()}})(),new Promise(r=>setTimeout(r,2500))])}catch(e){}try{localStorage.removeItem("dms_push_ok")}catch(e){}await db.auth.signOut();location.replace("index.html")}
 /* Si no hay sesión, manda al login. Devuelve el perfil del usuario. */
 /* La sesión no vence sola: dura hasta que la persona cierre sesión o el administrador principal la cierre (profiles.sesion_desde) */
 const sesionCerrada=(perfil,ses)=>{const f=Date.parse(perfil&&perfil.sesion_desde||""),t=Date.parse(ses&&ses.user&&ses.user.last_sign_in_at||"");return isFinite(f)&&isFinite(t)&&f>t};

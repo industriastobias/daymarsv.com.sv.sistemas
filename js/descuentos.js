@@ -28,7 +28,7 @@ function pintarProd(){
  $("pInfo").innerHTML=`<b>${L.length}</b> productos · <b>${S.sel.size}</b> seleccionados`;
  $("pAll").checked=L.length>0&&L.every(p=>S.sel.has(p.id));
  $("pList").innerHTML=L.length?`<div class="dsc-g">`+L.slice(0,400).map(p=>{const d=+p.descuento_pct>0,sel=S.sel.has(p.id);
-  return `<div class="dsc-c${sel?" on":""}" data-id="${p.id}"><div class="dsc-im" data-im="${p.id}">${p.foto_url?`<img src="${esc(DAY.grande(p.foto_url))}" onerror="this.onerror=null;this.src='${esc(p.foto_url)}'" alt="" loading="lazy">`:`<div class="ph">${esc((p.nombre[0]||"?").toUpperCase())}</div>`}<input type="checkbox" class="ck" data-ck="${p.id}" ${sel?"checked":""} aria-label="Seleccionar ${esc(p.nombre)}">${d?`<span class="dsc-bd">-${+p.descuento_pct}%</span>`:""}</div>
+  return `<div class="dsc-c${sel?" on":""}" data-id="${p.id}"><div class="dsc-im" data-im="${p.id}">${p.foto_url?`<img src="${esc(DAY.grande(p.foto_url))}" data-fb="${esc(p.foto_url)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy">`:`<div class="ph">${esc((p.nombre[0]||"?").toUpperCase())}</div>`}<input type="checkbox" class="ck" data-ck="${p.id}" ${sel?"checked":""} aria-label="Seleccionar ${esc(p.nombre)}">${d?`<span class="dsc-bd">-${+p.descuento_pct}%</span>`:""}</div>
   <div class="dsc-b"><b class="dsc-n">${esc(p.nombre)}</b><small>${esc(p.cat)} · Stock ${p.stock}</small><small>${esc(p.codigo||"")}</small>
   <div class="dsc-p">${d?`<s>${$$(p.precio_venta)}</s> <b>${$$(fin(p))}</b>`:`<b>${$$(p.precio_venta)}</b>`}</div>
   <button class="btn g sm" data-ed="${p.id}">Cambiar %</button></div></div>`}).join("")+`</div>`:`<div class="empty card">No hay productos con estos filtros.</div>`}

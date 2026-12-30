@@ -109,7 +109,7 @@ function tabla(){
  if($("thd"))document.querySelectorAll("#thd th").forEach(th=>th.textContent=th.dataset.t+(th.dataset.k===S.ord?(S.dir>0?" ▲":" ▼"):""))}
 
 function csv(){
- const L=filtrados(),cols=COLS.filter(c=>c[0]!=="foto"),q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const L=filtrados(),cols=COLS.filter(c=>c[0]!=="foto"),q=v=>{let s=String(v??"");/* sin fórmulas de Excel (seguridad) */if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(\.\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const rows=[cols.map(c=>q(c[1])).join(",")].concat(L.map(p=>cols.map(c=>q(c[0]==="estado"?(estado(p)==="ok"?"Disponible":estado(p)==="bajo"?"Stock bajo":"Agotado"):c[0]==="margen"?(p.margen===null?"":p.margen.toFixed(1)):p[c[0]])).join(",")));
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.join("\n")],{type:"text/csv;charset=utf-8"}));a.download="dashboard-productos-"+dia(new Date())+".csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 

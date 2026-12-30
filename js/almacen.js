@@ -165,7 +165,7 @@ function filtrar(keep){
 const sIcon=p=>p.stock<=0?"zero":"";
 const pvTxt=p=>{if(!p.preventa)return"";let f="";try{f=p.preventa_llega?" · llega "+new Date(p.preventa_llega+"T12:00:00").toLocaleDateString("es-SV",{day:"numeric",month:"short"}):""}catch(e){}return `<span class="rsv pvr">⏳ Preventa${esc(f)}</span>`};
 const resTxt=p=>{const r=p.res||0;if(p.preventa)return pvTxt(p);if(r<1)return"";return r>=p.stock?`<a class="rsv" href="pedidos.html">Mira tus pedidos en línea</a>`:`<span class="rsv">Reservado: ${r} (pedidos en línea)</span>`};
-const imgG=u=>`src="${esc(DAY.grande(u))}" onerror="this.onerror=null;this.src='${esc(u)}'"`;
+const imgG=u=>`src="${esc(DAY.grande(u))}" data-fb="${esc(u)}" onerror="this.onerror=null;this.src=this.dataset.fb"`;
 const thumb=(p,cls)=>p.foto_url?`<img class="${cls||"im"}" src="${esc(p.foto_url)}" alt="" loading="lazy" decoding="async" data-img="${esc(p.foto_url)}">`:`<div class="ph ${cls==="im"?"s":""}">${inicial(p.nombre)}</div>`;
 /* variantes: miniaturas de sus fotos + «N variantes» (al vender se elige cuál, con su foto) */
 const cols=p=>{if(!p.vars)return"";const L=p.vars.filter(v=>v.vnom!=="Sin color"),n=L.length||p.vars.length,ph=[...new Set((L.length?L:p.vars).map(v=>v.foto_url).filter(Boolean))].slice(0,5);

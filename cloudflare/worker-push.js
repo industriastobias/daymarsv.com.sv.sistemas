@@ -126,6 +126,8 @@ export default {
     }
     if (req.method !== 'POST' || url.pathname !== '/enviar') return new Response('no', { status: 404 });
     if (!env.VAPID_PRIVADA || !env.VAPID_PUBLICA) return new Response('sin claves', { status: 500 });
+    // Seguridad (30 dic 2026): solo la base de datos puede mandar avisos. Trae la clave en X-Clave y aquí se compara su huella.
+    if (env.ENVIAR_HASH && (await sha(req.headers.get('X-Clave') || '')) !== env.ENVIAR_HASH) return new Response('no autorizado', { status: 401 });
     let d; try { d = await req.json(); } catch (e) { return new Response('json', { status: 400 }); }
     const subs = Array.isArray(d.subs) ? d.subs.slice(0, 20) : [];
     const texto = JSON.stringify({ titulo: String(d.titulo || 'DAYMARSV').slice(0, 80), cuerpo: String(d.cuerpo || '').slice(0, 200), url: String(d.url || 'pedidos.html').slice(0, 200) });

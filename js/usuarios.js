@@ -92,7 +92,7 @@ $("iList").addEventListener("click",async e=>{const b=e.target.closest("[data-qi
 async function accion(tipo,u){
  if(tipo==="pri"){const si=!u.principal;
   if(!await confirmar(si?`<b>${esc(u.nombre)}</b> tendrá tus mismos poderes: Finanzas, borrar Actividad y facturas, Conteo físico, usuarios, roles, permisos y cerrar sesiones.<p class="pw">Solo tú podrás quitarle el principal. Nadie podrá cambiar tu cuenta.</p>`:`<b>${esc(u.nombre)}</b> seguirá siendo administrador, pero ya no tendrá los poderes del principal.`,{titulo:si?"Nombrar principal":"Quitar principal",ok:si?"Nombrar principal":"Quitar principal",peligro:!si}))return;
-  if(si&&!await pedirClave("Vas a darle a "+u.nombre+" los poderes del administrador principal."))return;
+  if(si&&!await pedirClave("Vas a darle a "+u.nombre+" los poderes del administrador principal.",{siempre:true}))return;
   const ok=await espera(async()=>{await rpc("marcar_principal",{p_id:u.id,p_si:si});return true});
   if(ok){toast(si?u.nombre+" ahora es principal. Se aplica cuando recargue el sistema.":"Ya no es principal");await cargar();pintar()}return}
  if(tipo==="perm"){const oc=new Set(Array.isArray(u.modulos_ocultos)?u.modulos_ocultos:[]);
@@ -109,19 +109,19 @@ async function accion(tipo,u){
    {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="cOk">Cambiar contraseña</button>`});
   m.q("#cPw").value=genClave();m.q("#cGen").onclick=()=>{m.q("#cPw").value=genClave()};
   m.q("#cOk").onclick=async()=>{const pw=m.q("#cPw").value;if(pw.length<8){toast("La contraseña debe tener al menos 8 caracteres");return}
-   m.close();if(!await pedirClave("Vas a cambiar la contraseña de "+u.nombre+"."))return;
+   m.close();if(!await pedirClave("Vas a cambiar la contraseña de "+u.nombre+".",{siempre:true}))return;
    const ok=await espera(async()=>{await rpc("cambiar_clave_equipo",{p_id:u.id,p_clave:pw});return true});
    if(ok){toast("Contraseña cambiada");tarjetaAcceso(u.nombre,u.email||"",pw,"Contraseña nueva ✓")}};return}
  if(tipo==="ses"){
   if(!await confirmar(`Se cerrará la sesión de <b>${esc(u.nombre)}</b> en todos sus dispositivos. Podrá volver a entrar con su clave.`,{titulo:"Cerrar sesión",ok:"Cerrar sesión",peligro:true}))return;
   const ok=await espera(async()=>{await rpc("cerrar_sesion_usuario",{p_id:u.id});return true});if(ok)toast("Sesión de "+u.nombre+" cerrada");return}
  if(tipo==="rol"){const nr=u.rol==="admin"?"vendedor":"admin";
-  if(!await pedirClave("Vas a cambiar el rol de "+u.nombre+" a "+(nr==="admin"?"administrador":"vendedor")+"."))return;
+  if(!await pedirClave("Vas a cambiar el rol de "+u.nombre+" a "+(nr==="admin"?"administrador":"vendedor")+".",{siempre:true}))return;
   const ok=await espera(async()=>{await rpc("cambiar_rol_usuario",{p_id:u.id,p_rol:nr});return true});if(ok){toast("Rol actualizado");await cargar();pintar()}return}
  if(tipo==="del"){
   const en=localStorage.getItem("dms_lang")==="en",qn=`<b>${esc(u.nombre)}</b>${u.email?" ("+esc(u.email)+")":""}`;
   if(!await confirmar(en?`The account of ${qn} will be deleted. They will no longer be able to sign in and will disappear from Users.<br><br>Their sales, expenses and activity <b>are kept</b>. This cannot be undone.`:`Se eliminará la cuenta de ${qn}. Ya no podrá entrar y desaparece de Usuarios.<br><br>Sus ventas, gastos y actividad <b>se conservan</b>. Esto no se puede deshacer.`,{titulo:"Eliminar cuenta",ok:"Eliminar",peligro:true}))return;
-  if(!await pedirClave((en?"You are about to delete the account of ":"Vas a eliminar la cuenta de ")+u.nombre+"."))return;
+  if(!await pedirClave((en?"You are about to delete the account of ":"Vas a eliminar la cuenta de ")+u.nombre+".",{siempre:true}))return;
   const ok=await espera(async()=>{await rpc("eliminar_cuenta_equipo",{p_id:u.id});return true});if(ok){toast("Cuenta eliminada");await cargar();pintar()}return}
  if(tipo==="act"){
   if(!await confirmar(u.activo?`<b>${esc(u.nombre)}</b> ya no podrá entrar al sistema. Sus ventas se conservan.`:`<b>${esc(u.nombre)}</b> podrá volver a entrar.`,{titulo:u.activo?"Desactivar cuenta":"Activar cuenta",ok:u.activo?"Desactivar":"Activar",peligro:u.activo}))return;

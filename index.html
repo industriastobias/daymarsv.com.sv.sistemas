@@ -27,7 +27,7 @@
 </div></div>
 <div class="lx-ft"><span class="a2">Acceso solo para usuarios autorizados</span><span class="a1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><span>Conexión segura</span></span></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script src="js/app.js?v=202612301915"></script>
+<script src="js/app.js?v=202612302300"></script>
 <script>
 (async()=>{const {db}=DAY,$=i=>document.getElementById(i);
 if(location.search.indexOf("e=perfil")>-1)$("le").textContent="No se encontró tu perfil o tu usuario está desactivado. Habla con el administrador.";
@@ -38,11 +38,12 @@ else{const s=await DAY.sesionActual();if(s&&s!=="red")location.replace("menu.htm
 const REC=/type=recovery/.test(location.hash);
 if(/error_code=otp_expired|error=access_denied/.test(location.hash)){$("le").textContent="El enlace venció o ya se usó. Pide otro con «¿Olvidaste tu contraseña?»."}
 if(REC){$("lf").classList.add("hidden");$("rf").classList.remove("hidden");$("le").textContent=""}
-$("fg").onclick=async()=>{const email=await correoReal($("u").value);$("le").style.color="";
+$("fg").onclick=async()=>{const email=$("u").value.trim();$("le").style.color="";
+ if(email&&!email.includes("@")){$("le").textContent="Para recuperar la contraseña escribe tu correo completo (no el usuario corto).";$("u").focus();return}
  if(!email){$("le").textContent="Escribe tu correo arriba y vuelve a pulsar «¿Olvidaste tu contraseña?».";$("u").focus();return}
  $("fg").disabled=true;
  const cta=await db.rpc("correo_tiene_cuenta",{p_email:email}).then(r=>r,()=>({error:1}));
- if(!cta.error&&cta.data===false){$("fg").disabled=false;$("le").textContent="Ese correo no tiene cuenta en el sistema. Solo pueden entrar usuarios autorizados por el administrador.";return}
+ if(!cta.error&&cta.data===false){$("fg").disabled=false;$("le").textContent="Ese correo no tiene cuenta en el sistema. Si usas un correo extra o usuario corto, escribe tu correo principal. Solo pueden entrar usuarios autorizados por el administrador.";return}
  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});$("fg").disabled=false;
  if(error&&/rate|seconds|limit/i.test(error.message)){$("le").textContent="Espera unos minutos antes de pedir otro enlace.";return}
  $("le").style.color="var(--ok)";$("le").textContent=cta.error?"Si ese correo tiene cuenta, te enviamos un enlace para crear una nueva contraseña. Revisa también el spam.":"Te enviamos un enlace a ese correo para crear una nueva contraseña. Revisa también el spam."};
@@ -60,13 +61,14 @@ const disp=(()=>{const u=navigator.userAgent,t=navigator.maxTouchPoints>1;
  let id="";try{id=localStorage.getItem("dms_dev")||"";if(!id){id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem("dms_dev",id)}}catch(e){}
  return {dispositivo,sistema,navegador,huella:id||(dispositivo+sistema+navegador)}})();
 /* correo extra o usuario corto del dueño / principales (migración 130) → su correo principal */
-const correoReal=async v=>{v=(v||"").trim();if(!v)return v;try{const r=await conTope(db.rpc("correo_para_entrar",{p_alias:v}),6000);if(r&&!r.error&&r.data)return r.data}catch(e){}return v};
+/* seguridad (30 dic 2026): el correo solo se da con la contraseña correcta */
+const correoReal=async(v,clave)=>{v=(v||"").trim();if(!v||!clave)return v;try{const r=await conTope(db.rpc("correo_para_entrar",{p_alias:v,p_clave:clave}),6000);if(r&&!r.error&&r.data)return r.data}catch(e){}return v};
 const conTope=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
 if(/[?&]registro=1/.test(location.search))$("tg").classList.remove("hidden");
 $("eye").onclick=()=>{const s=$("p").type==="password";$("p").type=s?"text":"password";$("eye").textContent=s?"Ocultar":"Mostrar"};
 $("tg").onclick=()=>{reg=!reg;$("ht").textContent=reg?"Crea tu cuenta":"¡Hola de nuevo!";$("hs").textContent=reg?"Usa el correo con el que te invitaron.":"Inicia sesión para continuar.";$("rg").classList.toggle("hidden",!reg);$("lb").textContent=reg?"Crear cuenta":"Ingresar";$("tg").textContent=reg?"Ya tengo cuenta: iniciar sesión":"¿Te invitaron? Crear cuenta";$("p").autocomplete=reg?"new-password":"current-password";$("le").textContent="";$("le").style.color=""};
 $("lf").onsubmit=async e=>{e.preventDefault();$("le").textContent="";$("le").style.color="";$("lb").disabled=true;
- const password=$("p").value,email=reg?$("u").value.trim():await correoReal($("u").value);
+ const password=$("p").value,email=reg?$("u").value.trim():await correoReal($("u").value,password);
  if(reg){
   if(password.length<8){$("le").textContent="La contraseña debe tener al menos 8 caracteres.";$("lb").disabled=false;return}
   if(password!==$("p2").value){$("le").textContent="Las contraseñas no coinciden.";$("lb").disabled=false;return}
