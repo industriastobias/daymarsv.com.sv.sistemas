@@ -131,11 +131,12 @@ function form(r,dup){
 function abonar(r){
  const s=saldo(r);
  const d=modal("Registrar abono",`<p style="margin:0 0 8px"><b>${esc(r.cliente_nombre)}</b> · ${esc(r.producto)}<br><small>Total ${$$(r.precio_total)} · Pagado ${$$(r.monto_pagado)} · Resta <b>${$$(s)}</b></small></p>
-  <label>Monto del abono</label><input id="aM" type="number" min="0.01" step="0.01" max="${s}" inputmode="decimal" placeholder="0.00"><label>Método de pago</label><select id="aMe"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select><div class="err2" id="fE" role="alert"></div>`,
+  <label>Monto del abono</label><input id="aM" type="number" min="0.01" step="0.01" max="${s}" inputmode="decimal" placeholder="0.00"><label>Método de pago</label><select id="aMe"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select><div id="aD" style="margin-top:10px"></div><div class="err2" id="fE" role="alert"></div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn g" id="aT">Liquidar ${$$(s)}</button><button class="btn" id="aOk">Abonar</button>`});
  setTimeout(()=>d.q("#aM").focus(),60);
- const go=async v=>{v=r2(v);if(!(v>0))return d.q("#fE").textContent="Escribe un monto mayor a cero.";if(v>s+.001)return d.q("#fE").textContent="El abono no puede ser mayor al saldo ("+$$(s)+").";
-  const ok=await espera(async()=>{const {error}=await db.from("reserva_abonos").insert({reserva_id:r.id,monto:v,metodo:d.q("#aMe").value});if(error)throw new Error(/check constraint/.test(error.message)?"El abono supera el saldo. Recarga la página.":error.message);return true});
+ const dn=()=>{if(window.DIN)d.q("#aD").innerHTML=DIN.html(d.q("#aMe").value)};if(window.DIN)DIN.cargar().then(dn);d.q("#aMe").addEventListener("change",dn);
+ const go=async v=>{const dd=window.DIN?DIN.leer(d.q("#aD")):{};v=r2(v);if(!(v>0))return d.q("#fE").textContent="Escribe un monto mayor a cero.";if(v>s+.001)return d.q("#fE").textContent="El abono no puede ser mayor al saldo ("+$$(s)+").";
+  const ok=await espera(async()=>{const {error}=await db.from("reserva_abonos").insert({reserva_id:r.id,monto:v,metodo:d.q("#aMe").value,recibio_id:dd.recibio_id||null,cuenta:dd.cuenta||null});if(error)throw new Error(/check constraint/.test(error.message)?"El abono supera el saldo. Recarga la página.":error.message);return true});
   if(ok){d.close();toast(v>=s-.001?"Reserva pagada completa":"Abono registrado");await recargar()}};
  d.q("#aOk").onclick=()=>go(parseFloat(d.q("#aM").value));d.q("#aT").onclick=()=>go(s);
  d.q("#aM").addEventListener("keydown",e=>{if(e.key==="Enter")go(parseFloat(d.q("#aM").value))})}

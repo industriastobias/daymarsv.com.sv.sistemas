@@ -68,11 +68,12 @@ function pagar(r){
   <div class="pvq">${ant>0&&ant<s?`<button type="button" data-v="${ant}">Anticipo ${pct}% · ${$$(ant)}</button>`:""}<button type="button" data-v="${s}">Todo · ${$$(s)}</button></div>
   <div class="fg"><div><label>Monto ($)</label><input name="m" type="number" min="0.01" step="0.01" max="${s}" inputmode="decimal" value="${ant>0&&ant<s?ant:s}"></div>
   <div><label>Método</label><select name="me"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></div>
-  <div class="full"><label>Nota <small>(opcional)</small></label><input name="n" maxlength="120"></div></div><div class="err2" id="pgE" role="alert"></div>`,
+  <div class="full" id="pgD"></div><div class="full"><label>Nota <small>(opcional)</small></label><input name="n" maxlength="120"></div></div><div class="err2" id="pgE" role="alert"></div>`,
   {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="pgOk">Registrar</button>`});
  d.el.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)d.q("[name=m]").value=b.dataset.v});
- d.q("#pgOk").onclick=async()=>{const v=r2(Number(d.q("[name=m]").value));if(!(v>0)||v>s+0.001){d.q("#pgE").textContent="El pago debe ser mayor a cero y no pasar de lo que debe ("+$$(s)+").";return}
-  const ok=await espera(async()=>{const {error}=await db.from("reserva_abonos").insert({reserva_id:r.id,monto:v,metodo:d.q("[name=me]").value,nota:d.q("[name=n]").value.trim()||null});if(error)throw new Error(error.message);return true});
+ const dn=()=>{if(window.DIN)d.q("#pgD").innerHTML=DIN.html(d.q("[name=me]").value)};if(window.DIN)DIN.cargar().then(dn);d.q("[name=me]").addEventListener("change",dn);
+ d.q("#pgOk").onclick=async()=>{const v=r2(Number(d.q("[name=m]").value)),dd=window.DIN?DIN.leer(d.q("#pgD")):{};if(!(v>0)||v>s+0.001){d.q("#pgE").textContent="El pago debe ser mayor a cero y no pasar de lo que debe ("+$$(s)+").";return}
+  const ok=await espera(async()=>{const {error}=await db.from("reserva_abonos").insert({reserva_id:r.id,monto:v,metodo:d.q("[name=me]").value,nota:d.q("[name=n]").value.trim()||null,recibio_id:dd.recibio_id||null,cuenta:dd.cuenta||null});if(error)throw new Error(error.message);return true});
   if(ok){d.close();toast("Pago registrado");await recargar()}}}
 function waUrl(r){let t=String(r.telefono||"").replace(/\D/g,"");if(t.length===8)t="503"+t;if(t.length<8)return "";
  const e=est(r),p=prodDe(r),s=saldo(r),nom=String(r.cliente_nombre||"").trim().split(/\s+/)[0],prod=String(r.producto||"").replace(/^\d+×\s*/,"");

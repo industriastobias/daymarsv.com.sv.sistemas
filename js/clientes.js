@@ -220,12 +220,14 @@ function abonarVenta(c,v){
  const deb=r2(+v.pendiente_monto||0);
  const d=modal("Abonar · "+nom(c.nombre),`<p class="pw" style="margin-top:0">Venta #${v.numero} · debe <b>${$$(deb)}</b></p><label for="avM">¿Cuánto abona?</label><input id="avM" type="number" min="0.01" step="0.01" max="${deb}" inputmode="decimal" placeholder="0.00">
   <div class="qc" id="avQ"><button type="button" data-amt="${deb}">Todo el saldo · ${$$(deb)}</button>${[5,10,20].filter(x=>x<deb).map(x=>`<button type="button" data-amt="${x}">$${x}</button>`).join("")}</div>
-  <label style="margin-top:10px">Forma de pago</label><div class="tp pm" id="avP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div><div class="err2" id="avE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="avOk">Guardar abono</button>`});
+  <label style="margin-top:10px">Forma de pago</label><div class="tp pm" id="avP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div><div id="avD" style="margin-top:10px"></div><div class="err2" id="avE"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="avOk">Guardar abono</button>`});
  let pm="Efectivo";
  d.q("#avQ").addEventListener("click",e=>{const b=e.target.closest("[data-amt]");if(b)d.q("#avM").value=(+b.dataset.amt).toFixed(2)});
- d.q("#avP").addEventListener("click",e=>{const b=e.target.closest("[data-pm]");if(!b)return;pm=b.dataset.pm;d.q("#avP").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
+ const dn=()=>{if(window.DIN)d.q("#avD").innerHTML=DIN.html(pm)};if(window.DIN)DIN.cargar().then(dn);
+ d.q("#avP").addEventListener("click",e=>{const b=e.target.closest("[data-pm]");if(!b)return;pm=b.dataset.pm;d.q("#avP").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));dn()});
  d.q("#avOk").onclick=async()=>{const x=r2(+d.q("#avM").value||0);if(!(x>0)||x>deb){d.q("#avE").textContent="El abono debe ser mayor que cero y no pasar de "+$$(deb)+".";return}
   const r=await espera(()=>rpc("abonar_venta",{p_venta:v.id,p_monto:x,p_metodo:pm}),"Guardando abono…");if(!r)return;
+  const dd=window.DIN?DIN.leer(d.q("#avD")):{};if(r.id&&(dd.recibio_id||dd.cuenta)){try{await rpc("abono_destino",{p_abono:r.id,p_recibio:dd.recibio_id||null,p_cuenta:dd.cuenta||null})}catch(e){}}
   d.close();toast(r.pagado?"¡Pagado! "+c.nombre+" terminó de pagar":"Abono de "+$$(x)+" guardado · debe "+$$(r.pendiente));await recargar();ficha(c.id)}}
 function abonar(c,cu){
  const sal=r2(cu.monto-cu.abonado);

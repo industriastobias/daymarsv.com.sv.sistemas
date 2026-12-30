@@ -277,6 +277,7 @@ function optHTML(){return `
   <div class="vdd" data-dd="pm"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.Transferencia}</span><span class="vdx"><small>Pago</small><b data-ddv>Transferencia</b></span><em aria-hidden="true">▾</em></button>
    <div class="vpop" role="listbox">${[["Efectivo"],["Transferencia"],["Tarjeta"],["Mixto","Varios pagos","Parte y parte (ej. efectivo + tarjeta)"]].map(([k,t,d],i)=>`<button type="button" data-pm="${k}"${k==="Transferencia"?' class="on"':""}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t||k}</b>${d?`<small>${d}</small>`:""}</span></button>`).join("")}</div></div>
  </div>
+ <div data-dnw></div>
  <div class="cfg hidden" data-cfg="cash"><input type="hidden" name="recibe" value=""><button type="button" class="cashb" data-cashb><span data-cashs>Cambio</span></button></div>
  <div class="cfg hidden" data-cfg="mix"><label>Pagos</label><div class="pgl" data-pgl></div><button type="button" class="pga" data-pgadd>+ Agregar otro pago</button><div class="pgs" data-pgs></div></div>
  <div class="cfg hidden" data-cfg="cod"><div class="fg">
@@ -331,6 +332,8 @@ function optForm(root,getSub,onChange){
   else if(st.ty==="cobro_pendiente"){o.abonado=val("abono")}
   if(st.cli){o.cliente=st.cli.nombre;o.cliente_id=st.cli.id}
   if(st.vd&&st.vd!==me.id)o.vendedor_id=st.vd;
+  /* a dónde entró el dinero (migración 144) */
+  if(st.ty!=="cod"&&window.DIN){const d=DIN.leer(q("[data-dnw]"));if(DIN.hay(d))o.destino=d}
   if(st.ty==="inmediata"&&st.pm==="Mixto"){o.metodo="Mixto";o.pagos=st.pagos.map(x=>({metodo:x.m,monto:r2(+x.v||0)}))}
   if(o.comision_tipo==="percentage"&&o.comision_valor>100)throw new Error("La comisión porcentual no puede superar el 100%.");
   return o}
@@ -357,7 +360,10 @@ function optForm(root,getSub,onChange){
    if(o.metodo==="Mixto")estPg();
    onChange&&onChange(t,o,true);return {o,t}}
   catch(e){er.textContent=e.message;box.innerHTML="";onChange&&onChange(null,null,false);return null}}
- const cfgVis=()=>{const BV=q("[data-varios]");if(BV)BV.classList.toggle("hidden",!!st.cli||st.ty==="cobro_pendiente");const B=q("[data-addcli]");if(B&&!st.cli)B.textContent=st.ty==="cobro_pendiente"?"+ Agregar cliente (obligatorio)":"+ Agregar cliente";if(st.pm==="Mixto"&&st.ty!=="inmediata"){const e=q('[data-pm="Efectivo"]');if(e){e.click();return}}
+ /* menú «Lo recibió / Entró a» según el pago (opción B, migración 144) */
+ const pintDn=()=>{const w=q("[data-dnw]");if(!w||!window.DIN)return;const k=st.ty==="cod"?"":(st.ty==="inmediata"&&st.pm==="Mixto"?"Mixto":st.pm==="Mixto"?"Efectivo":st.pm);if(w.dataset.k===k&&w.innerHTML)return;w.dataset.k=k;w.innerHTML=k?DIN.html(k):""};
+ if(window.DIN)DIN.cargar().then(pintDn);
+ const cfgVis=()=>{pintDn();const BV=q("[data-varios]");if(BV)BV.classList.toggle("hidden",!!st.cli||st.ty==="cobro_pendiente");const B=q("[data-addcli]");if(B&&!st.cli)B.textContent=st.ty==="cobro_pendiente"?"+ Agregar cliente (obligatorio)":"+ Agregar cliente";if(st.pm==="Mixto"&&st.ty!=="inmediata"){const e=q('[data-pm="Efectivo"]');if(e){e.click();return}}
   const om=q('.vpop [data-pm="Mixto"]');if(om)om.classList.toggle("hidden",st.ty!=="inmediata");
   root.querySelectorAll("[data-cfg]").forEach(c=>c.classList.toggle("hidden",c.dataset.cfg==="cash"?!(st.ty==="inmediata"&&st.pm==="Efectivo"):c.dataset.cfg==="mix"?!(st.ty==="inmediata"&&st.pm==="Mixto"):c.dataset.cfg!==st.ty));if(st.ty==="inmediata"&&st.pm==="Mixto")pintPg()};
  /* lista de pagos (pago dividido) */
@@ -391,8 +397,8 @@ function optForm(root,getSub,onChange){
   if(pm){st.pm=pm.dataset.pm;root.querySelectorAll("[data-pm]").forEach(b=>b.classList.toggle("on",b===pm));cfgVis();calc()}
   if(wh){st.who=wh.dataset.who;wh.parentNode.querySelectorAll("[data-who]").forEach(b=>b.classList.toggle("on",b===wh));calc()}});
  /* menús desplegables «Tipo de venta» y «Pago» */
- const ddCerrar=x=>root.querySelectorAll(".vdd.op").forEach(d=>{if(d!==x){d.classList.remove("op");d.querySelector("[data-ddt]").setAttribute("aria-expanded","false")}});
- const ddPintar=()=>root.querySelectorAll(".vdd").forEach(d=>{const on=d.querySelector(".vpop .on");if(!on)return;d.querySelector("[data-ddv]").textContent=on.querySelector(".vdx b").textContent;const di=d.querySelector("[data-ddi]"),oi=on.querySelector(".vdi");if(di&&oi)di.innerHTML=oi.innerHTML});
+ const ddCerrar=x=>root.querySelectorAll(".vdd.op:not(.dnd)").forEach(d=>{if(d!==x){d.classList.remove("op");d.querySelector("[data-ddt]").setAttribute("aria-expanded","false")}});
+ const ddPintar=()=>root.querySelectorAll(".vdd:not(.dnd)").forEach(d=>{const on=d.querySelector(".vpop .on");if(!on)return;d.querySelector("[data-ddv]").textContent=on.querySelector(".vdx b").textContent;const di=d.querySelector("[data-ddi]"),oi=on.querySelector(".vdi");if(di&&oi)di.innerHTML=oi.innerHTML});
  root.addEventListener("click",e=>{const t=e.target.closest("[data-ddt]");
   if(t){const d=t.closest(".vdd"),abre=!d.classList.contains("op");ddCerrar(d);d.classList.toggle("op",abre);t.setAttribute("aria-expanded",String(abre));return}
   if(e.target.closest(".vpop [data-ty],.vpop [data-pm]")){ddPintar();ddCerrar(null);return}
@@ -479,8 +485,9 @@ async function abrirTicket(v,nuevo){
 async function ticketUltima(){if(LS("dms_ticket")==="0")return;
  try{const {data}=await db.from("ventas").select(TK_SEL).eq("usuario_id",me.id).order("created_at",{ascending:false}).limit(1);if(data&&data[0])abrirTicket(data[0],true)}catch(e){}}
 /* registra la venta; con «Varios pagos» guarda también cuánto fue en cada forma (migración 106) */
-const regVenta=async(items,o)=>{const vd=o.vendedor_id,oo=Object.assign({},o);delete oo.vendedor_id;
+const regVenta=async(items,o)=>{const vd=o.vendedor_id,dn=o.destino,oo=Object.assign({},o);delete oo.vendedor_id;delete oo.destino;
  const id=await (oo.metodo==="Mixto"?rpc("registrar_pedido_pagos",{p_items:items,p_opts:Object.assign({},oo,{metodo:"Efectivo",pagos:undefined}),p_pagos:oo.pagos}):rpc("registrar_pedido",{p_items:items,p_opts:oo}));
+ if(id&&dn){try{await rpc("venta_destino",{p_venta:id,p_recibio:dn.recibio_id||null,p_cuenta:dn.cuenta||null})}catch(e){toast("La venta se guardó, pero no se pudo anotar a dónde entró el dinero: "+(e.message||e))}}
  if(id&&vd){try{await rpc("asignar_vendedor_venta",{p_venta:id,p_usuario:vd})}catch(e){toast("La venta se guardó, pero no se pudo pasar al vendedor elegido: "+(e.message||e))}}
  return id};
 async function tras(o,t,lines){ /* refresco local tras una venta */
@@ -797,10 +804,10 @@ async function guiaPend(v,a){
   try{const {data}=await db.from("pedidos_linea").select("cliente_telefono,cliente_correo,cliente_direccion").eq("venta_id",v.id).limit(1);const p=data&&data[0];if(p){c.telefono=c.telefono||p.cliente_telefono;c.correo=c.correo||p.cliente_correo;c.direccion=c.direccion||p.cliente_direccion}}catch(x){}
   return c})();
  const recarga=async()=>{await cargarPend();pintarPend()};
- if(e&&(a==="vguia"||+e.estado_codigo!==5))return BX.ver(e,{tel:cli.telefono,admin:ADM,onChange:recarga});
+ if(e&&(a==="vguia"||+e.estado_codigo!==5))return BX.ver(e,{tel:cli.telefono,admin:ADM,onChange:recarga,link:v.codigo?linkPed(v):""});
  if(!soloAdmin())return;
  let correoNegocio="",negocio={};try{const {data}=await db.from("config_negocio").select("correo,direccion,telefono").eq("id",1).maybeSingle();negocio=data||{};correoNegocio=negocio.correo||""}catch(x){}
- BX.crear(v,{cli,correoNegocio,negocio,onSaved:recarga})}
+ BX.crear(v,{cli,correoNegocio,negocio,onSaved:recarga,link:v.codigo?linkPed(v):""})}
 /* Ligar una guía de Boxful ya hecha (en app.goboxful.com o agregada en Guías) a este pedido (pedido del dueño 29 dic 2026, migración 136) */
 async function ligarGuia(v){
  if(!BX||!BX.rastrear){toast("Falta cargar el módulo de envíos. Recarga la página.");return}
@@ -855,30 +862,45 @@ function opcionesPend(v){
   m.close();await accionPend(a,v.id)});
  m.el.showModal?m.el.open||m.el.showModal():0}
 /* ---------- Abonos: el cliente va pagando poco a poco un pendiente de pago (migración 105) ---------- */
-async function abonarPend(v){
- const deb=r2(+v.pendiente_monto||0);
- let H=[];try{const {data}=await db.from("venta_abonos").select("monto,metodo,nota,created_at").eq("venta_id",v.id).order("created_at");H=data||[]}catch(e){}
+/* dnTxt: «Paola» o «Banco Cuscatlán · 1234» (migración 144) */
+const dnTxt=x=>{if(!x)return "";if(x.cuenta)return x.cuenta;const L=window.DIN&&DIN.lista();const p=L&&x.recibio_id&&L.personas.find(u=>u.id===x.recibio_id);return p?"lo recibió "+nom(p.nombre):""};
+async function abonarPend(v,todo){
+ const deb=r2(+v.pendiente_monto||0);if(window.DIN)await DIN.cargar();
+ let H=[];try{const {data}=await db.from("venta_abonos").select("monto,metodo,nota,created_at,recibio_id,cuenta").eq("venta_id",v.id).order("created_at");H=data||[]}catch(e){}
  const ini=r2((+v.abonado||0)-H.reduce((s,x)=>s+ +x.monto,0));
- const hist=(ini>0?`<div class="abh"><span>Al registrar la venta</span><b>${$$(ini)}</b></div>`:"")+H.map(x=>`<div class="abh"><span>${fdate(x.created_at)} · ${esc(x.metodo)}${x.nota?" · "+esc(x.nota):""}</span><b>${$$(x.monto)}</b></div>`).join("");
+ const hist=(ini>0?`<div class="abh"><span>Al registrar la venta</span><b>${$$(ini)}</b></div>`:"")+H.map(x=>`<div class="abh"><span>${fdate(x.created_at)} · ${esc(x.metodo)}${dnTxt(x)?" · "+esc(dnTxt(x)):""}${x.nota?" · "+esc(x.nota):""}</span><b>${$$(x.monto)}</b></div>`).join("");
  const ch=[[deb,"Todo el saldo · "+$$(deb)]].concat([5,10,20].filter(x=>x<deb).map(x=>[x,"$"+x]));
- const m=modal("Abonar · "+(v.cliente_nombre||"Cliente"),`<div class="am abk"><div><span>Total</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Debe</span><b>${$$(deb)}</b></div></div>
+ const m=modal((todo?"Pago completo · ":"Abonar · ")+(v.cliente_nombre||"Cliente"),`<div class="am abk"><div><span>Total</span><b>${$$(v.subtotal)}</b></div><div><span>Abonado</span><b style="color:var(--ok)">${$$(v.abonado)}</b></div><div class="o"><span>Debe</span><b>${$$(deb)}</b></div></div>
   <label for="abM">¿Cuánto abona?</label><div class="ig"><span>$</span><input id="abM" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></div>
   <div class="qc" id="abC">${ch.map(([x,t])=>`<button type="button" data-amt="${x}">${t}</button>`).join("")}</div>
-  <label style="margin-top:12px">Forma de pago</label><div class="tp pm" id="abP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div>
+  <label style="margin-top:12px">Forma de pago</label><div class="tp pm" id="abP"><button type="button" data-pm="Efectivo" class="on">Efectivo</button><button type="button" data-pm="Transferencia">Transferencia</button><button type="button" data-pm="Tarjeta">Tarjeta</button></div><div id="abD" style="margin-top:10px"></div>
   <label for="abN">Nota <small>(opcional)</small></label><input id="abN" maxlength="200" placeholder="Ej. pagó en la tienda">
   <p class="hint" id="abR"></p><div class="err2" id="abE" role="alert"></div>
   ${hist?`<details class="abhs"><summary>Abonos anteriores</summary>${hist}</details>`:""}`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="abOk">Guardar abono</button>`});
- let pm="Efectivo";const M=m.q("#abM");
+ let pm="Efectivo";const M=m.q("#abM");const dn=()=>{const w=m.q("#abD");if(w&&window.DIN)w.innerHTML=DIN.html(pm)};dn();if(todo)M.value=deb.toFixed(2);
  const res=()=>{const x=r2(+M.value||0);m.q("#abR").textContent=x>0&&x<=deb?(x>=deb?"Con este abono queda pagado y la venta se completa.":"Después de este abono debe "+$$(r2(deb-x))+"."):""};
  m.q("#abC").addEventListener("click",e=>{const b=e.target.closest("[data-amt]");if(!b)return;M.value=(+b.dataset.amt).toFixed(2);res()});
- m.q("#abP").addEventListener("click",e=>{const b=e.target.closest("[data-pm]");if(!b)return;pm=b.dataset.pm;m.q("#abP").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))});
- M.addEventListener("input",res);setTimeout(()=>{try{M.focus()}catch(e){}},80);
+ m.q("#abP").addEventListener("click",e=>{const b=e.target.closest("[data-pm]");if(!b)return;pm=b.dataset.pm;m.q("#abP").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));dn()});
+ M.addEventListener("input",res);res();setTimeout(()=>{try{M.focus()}catch(e){}},80);
  m.q("#abOk").onclick=async()=>{const x=r2(+M.value||0);
   if(!(x>0)){m.q("#abE").textContent="Escribe cuánto abona.";return}
   if(x>deb){m.q("#abE").textContent="El abono no puede pasar de lo que debe ("+$$(deb)+").";return}
   const r=await espera(()=>rpc("abonar_venta",{p_venta:v.id,p_monto:x,p_metodo:pm,p_nota:m.q("#abN").value.trim()||null}),"Guardando abono…");if(!r)return;
+  const d=window.DIN?DIN.leer(m.q("#abD")):null;if(r.id&&DIN.hay(d)){try{await rpc("abono_destino",{p_abono:r.id,p_recibio:d.recibio_id||null,p_cuenta:d.cuenta||null})}catch(e){toast("El abono se guardó, pero no se pudo anotar a dónde entró: "+(e.message||e))}}
   m.close();snd("ok");toast(r.pagado?"¡Pagado! "+(v.cliente_nombre||"El cliente")+" terminó de pagar":"Abono de "+$$(x)+" guardado · debe "+$$(r.pendiente));
   await cargarPend();pintarPend();if(r.pagado)autoFactura(v.id,null,{preguntar:true})}}
+/* Contra entrega: al confirmar el cobro se anota cómo llegó el dinero (migración 144) */
+async function cobrarCod(v){await DIN.cargar();const id=v.id,liq=!!v.entregado_en;
+ const tit=liq?"Confirmar liquidación":"Confirmar cobro";let pm=liq?"Transferencia":"Efectivo";
+ const m=modal(tit,lineas(v)+`<div class="am"><div class="k"><span>Total a cobrar</span><b>${$$(v.total)}</b></div></div>
+  <p class="hint">${liq?"La empresa de envíos"+(v.empresa_envio?" ("+esc(v.empresa_envio)+")":"")+" ya liquidó el dinero.":"Se registrará el pedido como cobrado."}</p>
+  <label>¿Cómo llegó el dinero?</label><div class="tp pm" id="ccP"><button type="button" data-pm="Efectivo"${pm==="Efectivo"?' class="on"':""}>Efectivo</button><button type="button" data-pm="Transferencia"${pm==="Transferencia"?' class="on"':""}>Transferencia</button></div><div id="ccD" style="margin-top:10px"></div>`,
+  {foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="ccOk">${tit}</button>`});
+ const dn=()=>{m.q("#ccD").innerHTML=DIN.html(pm)};dn();
+ m.q("#ccP").addEventListener("click",e=>{const b=e.target.closest("[data-pm]");if(!b)return;pm=b.dataset.pm;m.q("#ccP").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));dn()});
+ m.q("#ccOk").onclick=async()=>{const d=DIN.leer(m.q("#ccD"));
+  const ok=await espera(async()=>{await rpc("completar_pedido",{p_venta:id});try{await rpc("venta_destino",{p_venta:id,p_recibio:d.recibio_id||null,p_cuenta:d.cuenta||null,p_metodo:pm})}catch(e){toast("Cobrado, pero no se pudo anotar a dónde entró: "+(e.message||e))}return true});
+  if(ok){m.close();snd("ok");toast("Pedido cobrado: "+$$(v.total));await cargarPend();pintarPend();autoFactura(id,null,{preguntar:true})}}}
 async function accionPend(a,id){
  const v=S.pend.find(x=>x.id===id);if(!v){toast("Pedido no encontrado");return}
  if(a==="opc")return opcionesPend(v);
@@ -895,6 +917,8 @@ async function accionPend(a,id){
   const ok=await espera(async()=>{await rpc("marcar_entregado",{p_venta:id,p_empresa:emp});return true});if(ok){snd("ok");toast("Marcado como entregado. Queda por liquidar.");await cargarPend();pintarPend();autoFactura(id)}return}
  if(a==="noent"){if(!await confirmar("El pedido volverá a «Por entregar».",{titulo:"Deshacer entrega",ok:"Deshacer"}))return;
   const ok=await espera(async()=>{await rpc("deshacer_entrega",{p_venta:id});return true});if(ok){toast("Entrega deshecha");await cargarPend();pintarPend()}return}
+ if(a==="ok"&&v.tipo==="cobro_pendiente")return abonarPend(v,true); /* entra como abono: queda el día y a dónde entró (migración 144) */
+ if(a==="ok"&&v.tipo==="cod"&&window.DIN)return cobrarCod(v);
  if(a==="ok"){
   const txt={cod:v.entregado_en?["Confirmar liquidación","La empresa de envíos ya liquidó el dinero. Se registrará el pedido como cobrado."]:["Confirmar cobro","Se registrará el pedido como cobrado."],entrega_pendiente:["Confirmar entrega","Se registrará la entrega y la venta."],cobro_pendiente:["Confirmar pago completo","El cliente "+esc(nom(v.cliente_nombre)||"")+" termina de pagar su saldo."]}[v.tipo];
   const monto=v.tipo==="cobro_pendiente"?`<div class="am"><div><span>Saldo pendiente</span><b>${$$(v.pendiente_monto)}</b></div><div class="k"><span>Total de la venta</span><b>${$$(v.subtotal)}</b></div></div>`:`<div class="am"><div class="k"><span>Total a cobrar</span><b>${$$(v.total)}</b></div></div>`;

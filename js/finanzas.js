@@ -19,7 +19,7 @@ const COL=["#6B2D3E","#C9973F","#d9822b","#2f7d4f","#4a6fa5","#9b5de5","#8d8d8d"
 async function cargar(){
  if(S.q!=="custom"){[S.desde,S.hasta]=rango(S.q)}
  const d0=new Date(S.desde+"T00:00:00-06:00"),d1=new Date(S.hasta+"T00:00:00-06:00");d1.setDate(d1.getDate()+1);
- const [v,m,k,c,pc,vd,tv,tm,tk,dv]=await Promise.all([
+ const [v,m,k,c,pc,vd,tv,tm,tk,dv,dn]=await Promise.all([
   db.rpc("fin_ventas_mensuales",{p_desde:S.desde,p_hasta:S.hasta}),
   fetchAll(()=>db.from("fin_movimientos").select("*").gte("fecha",S.desde).lte("fecha",S.hasta).order("fecha",{ascending:false}).order("created_at",{ascending:false})),
   fetchAll(()=>db.from("capital_movs").select("tipo,monto,fecha").gte("fecha",S.desde).lte("fecha",S.hasta)).catch(()=>[]),
@@ -29,7 +29,9 @@ async function cargar(){
   db.rpc("fin_ventas_mensuales",{p_desde:"2000-01-01",p_hasta:hoy()}),
   fetchAll(()=>db.from("fin_movimientos").select("tipo,monto,origen")),
   fetchAll(()=>db.from("capital_movs").select("tipo,monto")).catch(()=>[]),
-  fetchAll(()=>db.from("devoluciones").select("id,numero,fecha,venta_numero,cliente_nombre,tipo,monto_devuelto,monto_nuevo,created_at").gte("fecha",S.desde).lte("fecha",S.hasta)).catch(()=>[])]);
+  fetchAll(()=>db.from("devoluciones").select("id,numero,fecha,venta_numero,cliente_nombre,tipo,monto_devuelto,monto_nuevo,created_at").gte("fecha",S.desde).lte("fecha",S.hasta)).catch(()=>[]),
+  db.rpc("fin_donde",{p_desde:S.desde,p_hasta:S.hasta}).then(r=>r.error?null:r.data).catch(()=>null),window.DIN?DIN.cargar():null]);
+ S.DN=dn;
  if(v.error)throw new Error(v.error.message);
  S.V=v.data||[];S.M=m;S.K=k;S.C=c;S.PC=pc;S.VD=vd;S.DV=(dv||[]).filter(d=>Math.abs(+d.monto_nuevo-+d.monto_devuelto)>0.004);S.T={V:tv.data||[],M:tm,K:tk};
  await cargarAbonos()}
@@ -66,14 +68,16 @@ function ventana(d){
   {foot:`<button class="btn g" data-x>Cerrar</button>${cid?'<button class="btn g" id="fvCli">Ver cliente</button>':""}${d.pend?`<button class="btn" id="fvAb">${d.pag?"Abonar":"Abonar"}</button>`:""}`});
  if(m.q("#fvCli"))m.q("#fvCli").onclick=()=>{location.href="clientes.html#c="+cid};
  if(m.q("#fvAb"))m.q("#fvAb").onclick=()=>{m.close();abonar(d)}}
-function abonar(d){
- if(d.k==="c")return abonarCuenta(d.c);
+async function abonar(d){
+ if(d.k==="c")return abonarCuenta(d.c);if(window.DIN)await DIN.cargar();
  const sal=r2(d.debe);
- const m=modal("Registrar abono",`<p style="margin-top:0"><b>${esc(d.quien)}</b> · ${esc(d.conc)} · debe ${$$(sal)}</p><div class="fg"><div><label>Monto ($)</label><input name="a" type="number" min="0.01" step="0.01" max="${sal}" value="${sal}" inputmode="decimal"></div><div><label>Forma de pago</label><select name="me"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></div><div class="full"><label>Nota <small>(opcional)</small></label><input name="n" maxlength="200"></div></div><div class="err2" id="vaE" role="alert"></div>`,
+ const m=modal("Registrar abono",`<p style="margin-top:0"><b>${esc(d.quien)}</b> · ${esc(d.conc)} · debe ${$$(sal)}</p><div class="fg"><div><label>Monto ($)</label><input name="a" type="number" min="0.01" step="0.01" max="${sal}" value="${sal}" inputmode="decimal"></div><div><label>Forma de pago</label><select name="me"><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></div><div class="full" id="vaD"></div><div class="full"><label>Nota <small>(opcional)</small></label><input name="n" maxlength="200"></div></div><div class="err2" id="vaE" role="alert"></div>`,
   {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="vaOk">Guardar</button>'});
- m.q("#vaOk").onclick=async()=>{const a=r2(Number(m.q("[name=a]").value)),me=m.q("[name=me]").value,no=m.q("[name=n]").value.trim()||null;
+ const dn=()=>{if(window.DIN)m.q("#vaD").innerHTML=DIN.html(m.q("[name=me]").value)};dn();m.q("[name=me]").addEventListener("change",dn);
+ m.q("#vaOk").onclick=async()=>{const a=r2(Number(m.q("[name=a]").value)),me=m.q("[name=me]").value,no=m.q("[name=n]").value.trim()||null,dd=window.DIN?DIN.leer(m.q("#vaD")):{};
   if(!(a>0)||a>sal+0.004){m.q("#vaE").textContent="El monto debe ser mayor a cero y no pasar de "+$$(sal);return}
-  const ok=await espera(async()=>{const r=d.k==="v"?await db.rpc("abonar_venta",{p_venta:d.id,p_monto:a,p_metodo:me,p_nota:no}):await db.from("reserva_abonos").insert({reserva_id:d.id,monto:a,metodo:me,nota:no});if(r.error)throw new Error(r.error.message);return true});
+  const ok=await espera(async()=>{const r=d.k==="v"?await db.rpc("abonar_venta",{p_venta:d.id,p_monto:a,p_metodo:me,p_nota:no}):await db.from("reserva_abonos").insert({reserva_id:d.id,monto:a,metodo:me,nota:no,recibio_id:dd.recibio_id||null,cuenta:dd.cuenta||null});if(r.error)throw new Error(r.error.message);
+   if(d.k==="v"&&r.data&&r.data.id&&(dd.recibio_id||dd.cuenta)){try{await db.rpc("abono_destino",{p_abono:r.data.id,p_recibio:dd.recibio_id||null,p_cuenta:dd.cuenta||null})}catch(e){}}return true});
   if(ok){m.close();toast("Abono guardado");await refrescar()}}}
 
 const sum=a=>a.reduce((t,x)=>t+(+x.monto||0),0);
@@ -99,12 +103,24 @@ function donut(items){
  const li=items.map(([n,v],i)=>`<li><i style="background:${COL[i%COL.length]}"></i><span>${esc(n)}</span><b>${$$(v)}</b><small>${(v/tot*100).toFixed(0)}%</small></li>`).join("");
  return `<div class="pie"><svg viewBox="0 0 200 200" role="img" aria-label="En qué se fue el dinero">${sv}<text x="100" y="95" text-anchor="middle" class="pc1">Salió</text><text x="100" y="115" text-anchor="middle" class="pc2">${$$(tot)}</text></svg><ul>${li}</ul></div>`}
 
+/* ¿Dónde entró el dinero? (opción B, migración 144): por persona (efectivo), por cuenta y lo que falta que liquiden las paqueterías */
+function pintarDn(){const el=$("vDn");if(!el)return;const D=S.DN;if(!D){el.innerHTML="";el.classList.add("hidden");return}el.classList.remove("hidden");
+ const L=window.DIN&&DIN.lista(),col=n=>{const c=L&&L.cuentas.find(x=>n&&n.indexOf(x.banco)===0);return c&&/^#[0-9a-f]{3,8}$/i.test(c.color||"")?c.color:"#6B2D3E"};
+ const ini=n=>{const p=(DAY.nom?DAY.nom(n):n||"").split(/\s+/).filter(Boolean);return ((p[0]||"?")[0]+(p[1]?p[1][0]:"")).toUpperCase()};
+ const it=d=>{const sin=!d.clave,per=d.tipo==="persona";
+  const ic=sin?`<span class="dnav" style="background:var(--mute)">?</span>`:per?(d.avatar?`<img class="dnav" src="${esc(d.avatar)}" alt="">`:`<span class="dnav">${esc(ini(d.nombre))}</span>`):`<span class="dnbk" style="background:${col(d.nombre)}"></span>`;
+  return `<div class="fqc${sin?" sin":""}"><small>${ic}<span>${sin?(per?"Efectivo · sin anotar":"Banco · sin anotar"):per?esc(DAY.nom?DAY.nom(d.nombre):d.nombre):esc(d.nombre)}</span></small><b>${$$(d.monto)}</b><em>${per&&!sin?"Efectivo · ":""}${d.n} ${d.n===1?"pago":"pagos"}</em></div>`};
+ const Dd=(D.destinos||[]),Lq=(D.liquidar||[]),tq=Lq.reduce((t,x)=>t+ +x.monto,0);
+ el.innerHTML=`<h3>¿Dónde entró el dinero?</h3>${Dd.length?`<div class="fqg">${Dd.map(it).join("")}</div>`:'<p class="hint">Sin cobros en este periodo.</p>'}`+
+  (Lq.length?`<div class="fqq"><small>🚚 Falta que liquiden las paqueterías</small><b>${$$(tq)}</b><span>${Lq.map(x=>esc(x.empresa)+" "+$$(x.monto)+(x.n>1?" ("+x.n+")":"")).join(" · ")}</span></div>`:"")+
+  (Dd.some(d=>!d.clave)?'<p class="hint" style="margin:8px 0 0">«Sin anotar» = cobros de antes o donde no se eligió. Desde ahora cada venta y abono pide «Lo recibió» o «Entró a».</p>':"")}
 function pintar(){
  const c=calc();
  $("vEnt").textContent="+"+$$(c.entro);$("vSal").textContent="−"+$$(c.salV);
  const q=$("vQue");q.textContent=$n(c.queda);q.classList.toggle("neg",c.queda<0);
  const bn=$("vRes");bn.className="fzb "+(c.puse<=0?"":c.res>=0?"ok":"mal");
  bn.innerHTML=c.puse<=0?`<span class="fzi">i</span><p>Sin inversión propia en este periodo.</p>`:c.res>=0?`<span class="fzi">✓</span><p>Ya recuperaste tu inversión. Ganancia: <b>${$$(c.res)}</b></p>`:`<span class="fzi">!</span><p>Te faltan <b>${$$(-c.res)}</b> para recuperar tu inversión</p>`;
+ pintarDn();
  $("vDeu").innerHTML=`<div><span>Inversión</span><b>${$$(c.puse)}</b></div><a href="#cue"><span>CxP · Por pagar</span><b>${$$(c.debo)}</b></a><a href="#cue"><span>CxC · Por cobrar</span><b>${$$(c.deben)}</b></a>`;
  deudas();
  const cat={};S.M.filter(esSal).forEach(m=>{const k=(m.categoria||"Otros").trim()||"Otros";cat[k]=(cat[k]||0)+ +m.monto});

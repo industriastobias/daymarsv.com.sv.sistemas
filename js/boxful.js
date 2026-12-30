@@ -17,7 +17,9 @@ window.BOXFUL=function(H){
   const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("Error "+r.status));return d}
  const tel8=x=>{let d=String(x||"").replace(/\D/g,"");if(d.length===11&&d.startsWith("503"))d=d.slice(3);return d};
  const wa=(tel,txt)=>{const d=tel8(tel);return "https://wa.me/"+(d.length===8?"503"+d:d)+"?text="+encodeURIComponent(txt)};
- const msg=(nombre,e)=>`Hola${nombre?" "+nom(nombre).split(" ")[0]:""}, tu pedido de DAYMARSV ya tiene guía de envío${e.courier?" con "+e.courier:""}. Número de guía: ${e.guia}.${e.tracking_url?" Puedes rastrearlo aquí: "+e.tracking_url:""}`;
+ const msg=(nombre,e)=>`Hola${nombre?" "+nom(nombre).split(" ")[0]:""}, tu pedido de DAYMARSV ya tiene guía de envío${e.courier?" con "+e.courier:""}. Número de guía: ${e.guia}.${LINK?" Sigue tu pedido aquí: "+LINK:""}`;
+ /* el cliente sigue su pedido con el enlace de nuestra tienda, no con el de la paquetería (pedido del dueño 30 dic 2026) */
+ let LINK="";
  /* «next-day» = al día siguiente de recoger (no de hoy); se salta el domingo */
  const entregaAprox=(f,t)=>{const n=ENTREGA[t];if(n===undefined||!f)return t||"—";const d=new Date(f+"T12:00:00");d.setDate(d.getDate()+n);if(d.getDay()===0)d.setDate(d.getDate()+1);return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()};
  const pasos=n=>`<div class="bxs">${["1 · Cliente","2 · Paquetería","3 · Listo"].map((t,i)=>`<div class="${i+1===n?"on":i+1<n?"ok":""}">${t}</div>`).join("")}</div>`;
@@ -33,7 +35,7 @@ window.BOXFUL=function(H){
   const o=leerLogos();if(!(lista||[]).some(e=>!logoDe(e))||(o.t&&Date.now()-o.t<6*3600000&&o.intento))return false;
   try{const di=await api("/direcciones"),a=(di.addresses||[])[0]||{},cid=a.cityId||(a.City&&a.City.id)||(a.city&&a.city.id);if(!cid)return false;
    const q=await api("/cotizar","POST",{recollectionCityId:cid,customerCityId:cid});guardarLogos(q.couriers);const n=leerLogos();n.intento=1;localStorage.setItem(LK,JSON.stringify(n));return true}catch(x){return false}}
- async function crear(v,ctx){
+ async function crear(v,ctx){LINK=(ctx&&ctx.link)||"";
   ctx=ctx||{};const cli=ctx.cli||{};
   const ini=await espera(async()=>{const [es,di]=await Promise.all([api("/estados"),api("/direcciones")]);return {es:es.states||[],di:di.addresses||[],prueba:di.entorno!=="real"}},"Conectando con Boxful…");
   if(!ini)return;
@@ -141,7 +143,7 @@ window.BOXFUL=function(H){
    if(!x)return;const ad=x.address||x;if(!ad||!ad.id)return er("Boxful no devolvió la dirección guardada.");
    r=Object.assign({cityId:c,stateId:d,address:a},ad);toast("Dirección de recolección guardada");m.close()}})}
 
- async function ver(e,ctx){
+ async function ver(e,ctx){LINK=(ctx&&ctx.link)||"";
   ctx=ctx||{};let tr=null;
   /* Guía guardada sin número (Boxful aún no lo asignaba): se intenta completar */
   const sinNum=!!(e.datos&&e.datos.sin_numero)||(e.shipment_id&&e.guia===e.shipment_id);
