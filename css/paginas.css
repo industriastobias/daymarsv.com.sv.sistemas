@@ -343,3 +343,6 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 #aCh button.on,#aBk button.on{border-color:var(--wine);background:color-mix(in srgb,var(--wine) 16%,transparent);color:var(--ink);font-weight:700}
 /* Finanzas · CxC/CxP: botón 🖼️ «Informe en imagen» al inicio de los filtros (30 dic 2026) */
 #dF .dimg{flex:0 0 auto;font-size:17px;padding:0 13px}
+/* Informes: Imprimir y Excel en una sola línea, alineados a la derecha (pedido del dueño 30 dic 2026) */
+.ctl.ibt{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-end;gap:8px;align-items:center}
+.ctl.ibt .btn{flex:0 0 auto;width:auto!important;margin:0!important;white-space:nowrap}
