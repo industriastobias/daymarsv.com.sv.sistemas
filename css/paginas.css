@@ -327,3 +327,13 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 .bnall{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .bnall .btn{white-space:normal;text-align:left}
 .bnas{flex:none;font-size:12px;font-weight:800;color:var(--wine);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+/* Bancos: «Dinero de Ernesto / Paola» (migración 151) */
+.bnds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.bnd{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 11px}
+.bndh{display:flex;align-items:center;gap:7px;font-weight:800;font-size:13px;margin-bottom:6px}
+.bndh .bnl.bnp{width:24px;height:24px;font-size:12px}
+.bndr,.bndt{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute);padding:1px 0}
+.bndr b{color:var(--ink);font-weight:700}
+.bndt{border-top:1px solid var(--line);margin-top:5px;padding-top:5px;color:var(--ink);font-weight:800}
+.bndt b{font:800 16px "Bricolage Grotesque",sans-serif}
+#bcQ{margin-top:6px}

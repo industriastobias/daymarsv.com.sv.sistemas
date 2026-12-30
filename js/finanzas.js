@@ -393,7 +393,7 @@ const bnK=x=>x.ef?"efectivo:"+x.p.id:bnKey(x.c);
 async function bancosCargar(){
  if(!BN.mes){const h=new Date();BN.mes=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-01"}
  try{if(window.DIN){await DIN.cargar();const L=DIN.lista()||{};BN.L=((L.cuentas)||[]).map(c=>({c})).concat(((L.personas)||[]).map(p=>({ef:true,p})))}}catch(e){BN.L=[]}
- try{const {data,error}=await db.rpc("dinero_sin_asignar");BN.sa=error?null:(data||[])}catch(e){BN.sa=null}
+ try{const [a,b]=await Promise.all([db.rpc("dinero_sin_asignar"),db.rpc("dinero_resumen")]);BN.sa=a.error?null:(a.data||[]);BN.rs=b.error?null:b.data}catch(e){BN.sa=null;BN.rs=null}
  if(!BN.L.length){BN.d=null;bancosPintar();return}
  if(BN.i!=="sa"&&BN.i>=BN.L.length)BN.i=0;
  if(BN.i==="sa"){BN.d=null;bancosPintar();return}
@@ -403,7 +403,16 @@ async function bancosCargar(){
  BN.d=data;bancosPintar()}
 const bnIco=x=>x.ef?(x.p.avatar?`<span class="bnl bnp"><img src="${esc(x.p.avatar)}" alt=""></span>`:`<span class="bnl bni bnp">${esc(pNom(x.p).charAt(0).toUpperCase())}</span>`):bnLogo(x.c);
 const bnNom=x=>x.ef?"Efectivo · "+esc(pNom(x.p)):esc(String(x.c.banco).replace(/^banco\s+/i,""))+(x.c.numero?" ·"+esc(x.c.numero):"");
-function bnChips(){const sa=BN.sa||[];return `<div class="bnch">${BN.L.map((x,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnIco(x)}<span>${bnNom(x)}</span></button>`).join("")}${sa.length?`<button type="button" class="bnc bnsa${BN.i==="sa"?" on":""}" data-bc="sa"><span class="bnl bnq">!</span><span>Sin asignar · ${sa.length}</span></button>`:""}</div>`}
+/* «Dinero de Ernesto / Paola»: su efectivo + las cuentas de las que es titular (migración 151) */
+const bnNorm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/\s+/).filter(Boolean);
+function bnResumen(){const R=BN.rs;if(!R||!(R.personas||[]).length)return "";const usadas=new Set();
+ const cards=R.personas.map(p=>{const w=bnNorm(p.nombre),mias=(R.cuentas||[]).filter(c=>{const t=bnNorm(c.titular);return w.length&&w.every(x=>t.includes(x))});mias.forEach(c=>usadas.add(c.cuenta));
+  const tot=(+p.efectivo||0)+mias.reduce((a,c)=>a+(+c.saldo||0),0);
+  return `<div class="bnd"><div class="bndh">${bnIco({ef:true,p})}<span>Dinero de ${esc(pNom(p))}</span></div><div class="bndr"><span>Efectivo</span><b>${bnN(+p.efectivo||0)}</b></div>${mias.map(c=>`<div class="bndr"><span>${esc(String(c.banco).replace(/^banco\s+/i,""))}</span><b>${bnN(+c.saldo||0)}</b></div>`).join("")}<div class="bndt"><span>Total</span><b>${bnN(tot)}</b></div></div>`});
+ const otras=(R.cuentas||[]).filter(c=>!usadas.has(c.cuenta));
+ if(otras.length)cards.push(`<div class="bnd"><div class="bndh"><span class="bnl bni bnp">🏦</span><span>Otras cuentas</span></div>${otras.map(c=>`<div class="bndr"><span>${esc(String(c.banco).replace(/^banco\s+/i,""))}</span><b>${bnN(+c.saldo||0)}</b></div>`).join("")}<div class="bndt"><span>Total</span><b>${bnN(otras.reduce((a,c)=>a+(+c.saldo||0),0))}</b></div></div>`);
+ return `<div class="bnds">${cards.join("")}</div>`}
+function bnChips(){const sa=BN.sa||[];return `${bnResumen()}<div class="bnch">${BN.L.map((x,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnIco(x)}<span>${bnNom(x)}</span></button>`).join("")}${sa.length?`<button type="button" class="bnc bnsa${BN.i==="sa"?" on":""}" data-bc="sa"><span class="bnl bnq">!</span><span>Sin asignar · ${sa.length}</span></button>`:""}</div>`}
 /* Cobros pasados sin «Lo recibió» / «Entró a» */
 function bnSinAsignar(){const B=$("bnB"),A=BN.sa||[],P=window.DAY&&(DAY.principal||DAY.dueno);
  const g=f=>A.filter(f),ef=g(x=>x.metodo==="Efectivo"),bk=g(x=>x.metodo!=="Efectivo"&&x.metodo!=="Mixto"),sum=L=>L.reduce((a,x)=>a+(+x.monto||0),0);
@@ -449,13 +458,15 @@ function bnCargo(){const d=BN.d,hoy=ymd(new Date()),fin=new Date(+d.mes.slice(0,
  const m=modal(EF?"Movimiento de efectivo":"Movimiento del banco",`<div class="tp" id="bcT"><button type="button" data-s="1" class="on">${EF?"Salió":"Salió (cargo)"}</button><button type="button" data-s="0">${EF?"Entró":"Entró (abono)"}</button></div>
   <div class="fg"><div><label>Monto ($)</label><input id="bcM" type="number" min="0.01" step="0.01" inputmode="decimal" autofocus></div><div><label>Fecha</label><input id="bcF" type="date" value="${f0}"></div>
   <div class="full"><label>¿Qué fue?</label><input id="bcC" maxlength="120"><div class="chs">${CH.map(c=>`<button type="button" data-c="${c}">${c}</button>`).join("")}</div></div></div>
-  <p class="hint">${EF?"Solo lo que no está en el sistema. Los gastos anótalos en «📝 Anotar» con «Salió de: Efectivo».":"Solo lo que sale en tu estado de cuenta y no está en el sistema."}</p><div class="err2" id="bcE" role="alert"></div>`,
+  ${EF?"":`<div class="full" id="bcQ"><label>¿Quién fue? <small>(si fue un retiro o un depósito)</small></label><div class="chs fbk"><button type="button" data-qp="" class="on">Nadie</button>${(((window.DIN&&DIN.lista())||{}).personas||[]).map(p=>`<button type="button" data-qp="${esc(p.id)}">${esc(pNom(p))}</button>`).join("")}</div></div>`}
+  <p class="hint">${EF?"Solo lo que no está en el sistema. Los gastos anótalos en «📝 Anotar» con «Salió de: Efectivo».":"Solo lo que sale en tu estado de cuenta y no está en el sistema. Si alguien sacó o depositó el dinero, elige quién: se le suma o se le resta a su efectivo."}</p><div class="err2" id="bcE" role="alert"></div>`,
   {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="bcOk">Guardar</button>'});
  m.q("#bcT").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;sale=b.dataset.s==="1";m.el.querySelectorAll("#bcT button").forEach(x=>x.classList.toggle("on",x===b))});
  m.el.querySelector(".chs").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;m.q("#bcC").value=b.dataset.c;if(/^(Intereses|Depósito|Recibió de otra persona|Sobrante)$/.test(b.dataset.c)){sale=false;m.el.querySelectorAll("#bcT button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))}});
+ let qp="";const Q=m.q("#bcQ");if(Q)Q.addEventListener("click",e=>{const b=e.target.closest("[data-qp]");if(!b)return;qp=b.dataset.qp;Q.querySelectorAll("[data-qp]").forEach(x=>x.classList.toggle("on",x===b))});
  m.q("#bcOk").onclick=async()=>{const mo=+m.q("#bcM").value,f=m.q("#bcF").value,c=m.q("#bcC").value.trim(),E=m.q("#bcE");
   if(!(mo>0)){E.textContent="Escribe un monto mayor a cero.";return}if(!f){E.textContent="Elige la fecha.";return}if(!c){E.textContent="Escribe qué fue.";return}
-  const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:d.cuenta,p_fecha:f,p_monto:r2(sale?-mo:mo),p_concepto:c});if(error)throw new Error(error.message);return true});
+  const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:d.cuenta,p_fecha:f,p_monto:r2(sale?-mo:mo),p_concepto:c,p_persona:qp||null});if(error)throw new Error(error.message);return true});
   if(ok){m.close();if(f.slice(0,7)!==d.mes.slice(0,7)){BN.mes=f.slice(0,7)+"-01"}await bancosCargar()}}}
 $("bnB").addEventListener("click",async e=>{const d=BN.d;
  const bc=e.target.closest("[data-bc]");if(bc){BN.i=bc.dataset.bc==="sa"?"sa":+bc.dataset.bc;await bancosCargar();return}
