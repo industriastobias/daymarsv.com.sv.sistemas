@@ -59,7 +59,7 @@ function css(){if(document.getElementById("dnCss"))return;const s=document.creat
 .dnd .vpop button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--ink);padding:9px 10px;border-radius:10px;text-align:left;cursor:pointer;font:inherit;min-height:42px}
 .dnd .vpop button.on{background:color-mix(in srgb,var(--wine) 14%,transparent)}.dnd .vpop button.on b{color:var(--wine)}
 .dnav{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:800;background:#c9973f;color:#fff;object-fit:cover;flex:none}
-.dnbk{width:46px;height:30px;border-radius:7px;display:inline-grid;place-items:center;flex:none;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset}.dnlg{padding:3px 5px;box-sizing:border-box}.dnlg img{max-width:100%;max-height:100%;object-fit:contain;display:block}.dnin{color:#fff;font-weight:800;font-size:13px}
+.dnbk{width:46px;height:30px;border-radius:7px;display:inline-grid;place-items:center;flex:none;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset}.dnlg{padding:2px;box-sizing:border-box}.dnlg img{border-radius:4px}.dnlg img{max-width:100%;max-height:100%;object-fit:contain;display:block}.dnin{color:#fff;font-weight:800;font-size:13px}
 .dn2 .dnd:last-child .vpop{left:auto;right:0}
 @media(max-width:420px){.dnw.dn2{gap:8px}}`;document.head.appendChild(s)}
 css();ligar();
