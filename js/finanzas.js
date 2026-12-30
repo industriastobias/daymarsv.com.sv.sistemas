@@ -204,7 +204,7 @@ let DF="t";
 function deudas(){
  const A=(S.D||[]).filter(d=>d.pend&&(d.k!=="c"||d.c.estado==="pendiente")),cc=A.filter(d=>!d.pag),cp=A.filter(d=>d.pag),sm=L=>L.reduce((s,d)=>s+(+d.debe||0),0);
  const P=DF==="c"?cc:DF==="p"?cp:A;
- const fl=`<div class="fcx" id="dF">${[["t","Todas",A.length,""],["c","CxC · Por cobrar",cc.length,$$(sm(cc))],["p","CxP · Por pagar",cp.length,$$(sm(cp))]].map(x=>`<button type="button" data-df="${x[0]}" class="${DF===x[0]?"on":""}"><span>${x[1]}</span>${x[3]?`<b>${x[3]}</b>`:`<b>${x[2]}</b>`}</button>`).join("")}</div>`;
+ const fl=`<div class="fcx" id="dF"><button type="button" id="dImg" class="dimg" title="Informe en imagen" aria-label="Informe en imagen">🖼️</button>${[["t","Todas",A.length,""],["c","CxC · Por cobrar",cc.length,$$(sm(cc))],["p","CxP · Por pagar",cp.length,$$(sm(cp))]].map(x=>`<button type="button" data-df="${x[0]}" class="${DF===x[0]?"on":""}"><span>${x[1]}</span>${x[3]?`<b>${x[3]}</b>`:`<b>${x[2]}</b>`}</button>`).join("")}</div>`;
  $("dFx").innerHTML=fl;$("dL").innerHTML=(!P.length?`<div class="empty">No hay cuentas pendientes.</div>`:P.map(d=>{const venc=d.vence&&d.vence<hoy(),pc=d.total>0?Math.min(100,Math.round(d.abon/d.total*100)):0;
   return `<div class="rw dc ${d.pag?"d-o":"d-c"}" data-dv="${d.key}"><div class="ti"><b><span>${d.pag?"CxP":"CxC"}</span> · ${esc(d.k==="c"?d.quien:(DAY.nom?DAY.nom(d.quien):d.quien))}</b><small>${esc(d.conc)}${d.k==="v"?" · cobro pendiente":""}${d.vence?" · vence "+fdate(d.vence):""}${venc?' · <span class="neg">vencida</span>':""}</small><div class="fbar"><i style="width:${pc}%"></i></div><small>${d.abon>0?`${d.pag?"Pagaste":"Abonó"} ${$$(d.abon)} de ${$$(d.total)}${d.n?" · "+d.n+(d.n===1?" abono":" abonos"):""}`:(d.pag?"Sin pagos todavía":"Sin abonos todavía")}</small></div><div class="am2"><b class="${d.pag?"neg":"pos"}">${$$(d.debe)}</b></div>${d.k==="c"?`<button class="btn sm" data-ab="${d.c.id}">${d.pag?"Abonar":"Cobrar"}</button>${ESP?`<button class="btn g sm" data-ed="${d.c.id}">Editar</button>`:""}`:`<button class="btn sm" data-abd="${d.key}">Abonar</button>`}</div>`}).join(""))}
 $("dFx").addEventListener("click",e=>{const df=e.target.closest("[data-df]");if(df){DF=df.dataset.df;deudas()}});
@@ -221,6 +221,44 @@ function abonarCuenta(c){const sal=r2(c.monto-c.abonado),pag=c.tipo==="pagar";
  const d=modal(pag?"Abonar · cuenta por pagar":"Registrar cobro",`<p style="margin-top:0"><b>${esc(c.tercero)}</b> · saldo ${$$(sal)}</p><label>Monto ($)</label><input name="a" type="number" min="0.01" step="0.01" max="${sal}" value="${sal}" inputmode="decimal"><p class="hint">${pag?"Se anota como salida de las ventas.":"Se anota como entrada."}</p><div class="err2" id="abE" role="alert"></div>`,{foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="abOk">Guardar</button>'});
  d.q("#abOk").onclick=async()=>{const a=r2(Number(d.q("[name=a]").value));if(!(a>0)||a>sal){d.q("#abE").textContent="El monto debe ser mayor a cero y no pasar de "+$$(sal);return}
   const ok=await espera(async()=>{const {error}=await db.rpc("abonar_cuenta",{p_id:c.id,p_monto:a});if(error)throw new Error(error.message);return true});if(ok){d.close();toast("Guardado");await refrescar()}}}
+/* Informe en imagen «A · estado de cuenta (tabla)» (elegido por el dueño el 30 dic 2026): «Me deben» (CxC) y «Le debo» (CxP) por separado */
+async function imagenDeudas(L,pag){
+ const W=640,KK=2,PX=28,fam='"DM Sans",Arial,sans-serif',col=pag?"#B3261E":"#2E7D4F";
+ try{await document.fonts.ready}catch(e){}
+ L=L.slice().sort((a,b)=>(+b.debe||0)-(+a.debe||0));
+ const tot=r2(L.reduce((t,d)=>t+(+d.debe||0),0)),HH=124,TH=40,RH=58,FH=70,H=HH+TH+Math.max(1,L.length)*RH+FH+18;
+ const cv=document.createElement("canvas");cv.width=W*KK;cv.height=H*KK;const x=cv.getContext("2d");x.scale(KK,KK);
+ const esp=v=>{try{x.letterSpacing=v}catch(e){}};
+ const cut=(t,mw)=>{t=String(t);if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+"…").width>mw)t=t.slice(0,-1);return t+"…"};
+ const txt=(t,a,b,f,c,al)=>{x.font=f;x.fillStyle=c;x.textAlign=al||"left";x.fillText(t,a,b)};
+ x.fillStyle="#fff";x.fillRect(0,0,W,H);
+ x.fillStyle="#662C42";x.fillRect(0,0,W,HH);
+ esp("2px");txt("DAYMAR JEWELRY",PX,38,"700 11px "+fam,"#E2B45A");esp("0px");
+ txt(pag?"Le debo":"Me deben",PX,70,"700 25px "+fam,"#fff");
+ const f=new Date(),fe=f.toLocaleDateString("es-SV",{day:"numeric",month:"short",year:"numeric"}).replace(".","");
+ txt((pag?"Cuentas por pagar":"Cuentas por cobrar")+" · al "+fe,PX,95,"400 12.5px "+fam,"rgba(255,255,255,.82)");
+ txt("TOTAL",W-PX,38,"600 11px "+fam,"rgba(255,255,255,.82)","right");
+ txt($$(tot),W-PX,74,"700 31px "+fam,"#fff","right");
+ txt(L.length+(L.length===1?" cuenta":" cuentas"),W-PX,95,"400 12px "+fam,"rgba(255,255,255,.82)","right");
+ const cT=W-PX-196,cA=W-PX-98,cD=W-PX;let y=HH+28;
+ esp("1px");["NOMBRE","TOTAL","ABONADO","DEBE"].forEach((h,i)=>txt(h,[PX,cT,cA,cD][i],y,"700 10.5px "+fam,"#8A7B80",i?"right":"left"));esp("0px");
+ y=HH+TH;
+ if(!L.length){txt("No hay cuentas pendientes.",PX,y+34,"400 14px "+fam,"#8A7B80")}
+ L.forEach((d,i)=>{const nm=d.k==="c"?d.quien:(DAY.nom?DAY.nom(d.quien):d.quien),venc=d.vence&&d.vence<hoy();
+  x.font="700 15px "+fam;txt(cut(nm,cT-PX-110),PX,y+25,"700 15px "+fam,"#2B1D22");
+  x.font="400 12px "+fam;const sub=d.conc+(d.vence?" · vence "+fdate(d.vence):"");txt(cut(sub,cT-PX-110),PX,y+43,"400 12px "+fam,venc?"#B3261E":"#8A7B80");
+  txt($$(d.total),cT,y+33,"400 13px "+fam,"#8A7B80","right");txt($$(d.abon),cA,y+33,"400 13px "+fam,"#8A7B80","right");
+  txt($$(d.debe),cD,y+33,"700 15.5px "+fam,col,"right");
+  x.fillStyle="#EEE7EA";x.fillRect(PX,y+RH-1,W-2*PX,1);y+=RH});
+ y+=Math.max(0,(L.length?0:RH));
+ txt(pag?"Total por pagar":"Total por cobrar",PX,y+40,"700 16px "+fam,"#2B1D22");txt($$(tot),W-PX,y+40,"700 17px "+fam,col,"right");
+ return await new Promise(ok=>cv.toBlob(ok,"image/png"))}
+$("dFx").addEventListener("click",e=>{if(e.target.closest("#dImg"))informeImg()});
+function informeImg(){
+ const A=(S.D||[]).filter(d=>d.pend&&(d.k!=="c"||d.c.estado==="pendiente")),cc=A.filter(d=>!d.pag),cp=A.filter(d=>d.pag),sm=L=>$$(L.reduce((s,d)=>s+(+d.debe||0),0));
+ const m=modal("Informe en imagen",`<p class="hint" style="margin:0 0 12px">Elige cuál quieres. La imagen se copia para pegarla en WhatsApp.</p><div class="g2i" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="btn g" data-ii="c" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;white-space:normal"><b style="display:block;font-size:16px">Me deben</b><small style="display:block;font-weight:500;opacity:.8">CxC · ${sm(cc)}</small></button><button type="button" class="btn g" data-ii="p" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;white-space:normal"><b style="display:block;font-size:16px">Le debo</b><small style="display:block;font-weight:500;opacity:.8">CxP · ${sm(cp)}</small></button></div>`,{foot:'<button class="btn g" data-x>Cerrar</button>'});
+ m.el.addEventListener("click",e=>{const b=e.target.closest("[data-ii]");if(!b)return;const pag=b.dataset.ii==="p";m.close();
+  const gen=imagenDeudas(pag?cp:cc,pag).then(bl=>{if(!bl)throw new Error("No se pudo generar la imagen");return bl});gen.catch(()=>{});copiarImagen(gen)})}
 $("dNew").onclick=()=>{let pag=false;
  const d=modal("Nueva cuenta",`<div class="tp" id="dT"><button type="button" data-p="0" class="on">CxC · Por cobrar</button><button type="button" data-p="1">CxP · Por pagar</button></div><div class="fg"><div class="full"><label>¿A quién?</label><input name="t" maxlength="80"></div><div><label>Monto ($)</label><input name="m" type="number" min="0.01" step="0.01" inputmode="decimal"></div><div><label>Vence <small>(opcional)</small></label><input name="v" type="date"></div><div class="full"><label>Nota <small>(opcional)</small></label><input name="c" maxlength="120"></div></div><div class="err2" id="dE" role="alert"></div>`,{foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="dOk">Guardar</button>'});
  d.q("#dT").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;pag=b.dataset.p==="1";d.el.querySelectorAll("#dT button").forEach(x=>x.classList.toggle("on",x===b))});
