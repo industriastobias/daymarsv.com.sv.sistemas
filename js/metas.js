@@ -44,14 +44,26 @@ function pintar(){
  const E=(DATA.equipo||[]).map(u=>({...u,m:+u.meta||0,v:+u.vendido||0})).map(u=>({...u,p:pc(u.v,u.m)}));
  E.sort((a,b)=>((b.p??-1)-(a.p??-1))||(b.v-a.v));
  const con=E.filter(u=>u.m>0),sin=E.filter(u=>!u.m&&u.v>0);
- const fila=(u,i)=>`<div class="mrw"><span class="mpo">${i===0&&u.p>0?"👑":i+1}</span>${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b>${u.p>=100?'<span class="mok">Cumplida</span>':""}<div class="mlb">${$$(u.v)} de ${$$(u.m)}${u.v<u.m?" · faltan "+$$(u.m-u.v):""}</div>${u.auto?`<div class="mau">Automática · según su meta del mes</div>`:""}${PER==="mes"&&perTxt(u.desde,u.hasta)&&perTxt(u.desde,u.hasta)!==perTxt(t.desde,t.hasta)?`<div class="mau">📅 ${perTxt(u.desde,u.hasta)}</div>`:""}<div class="mbr"><i class="${u.p>=100?"ok":""}" style="width:${Math.min(100,u.p)}%"></i></div></div><span class="mpc">${u.p}%</span></div>`;
+ const fila=(u,i)=>`<div class="mrw mtap" data-u="${esc(u.id)}" role="button" tabindex="0"><span class="mpo">${i===0&&u.p>0?"👑":i+1}</span>${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b>${u.p>=100?'<span class="mok">Cumplida</span>':""}<div class="mlb">${$$(u.v)} de ${$$(u.m)}${u.v<u.m?" · faltan "+$$(u.m-u.v):""}</div>${u.auto?`<div class="mau">Automática · según su meta del mes</div>`:""}${PER==="mes"&&perTxt(u.desde,u.hasta)&&perTxt(u.desde,u.hasta)!==perTxt(t.desde,t.hasta)?`<div class="mau">📅 ${perTxt(u.desde,u.hasta)}</div>`:""}<div class="mbr"><i class="${u.p>=100?"ok":""}" style="width:${Math.min(100,u.p)}%"></i></div></div><span class="mpc">${u.p}%</span></div>`;
  const vacio={dia:"Nadie tiene meta de hoy todavía.",semana:"Nadie tiene meta de la semana todavía.",mes:"Nadie tiene meta del mes todavía."}[PER];
  const rank=con.length?`<div class="mcd mrk"><div class="mlb">Ranking del equipo · por % de su meta</div>${con.map(fila).join("")}</div>`:`<div class="mcd mvac">${vacio}</div>`;
- const otros=sin.length?`<div class="mcd mrk"><div class="mlb">Vendieron sin meta</div>${sin.map(u=>`<div class="mrw">${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b></div><span class="mpc">${$$(u.v)}</span></div>`).join("")}</div>`:"";
+ const otros=sin.length?`<div class="mcd mrk"><div class="mlb">Vendieron sin meta</div>${sin.map(u=>`<div class="mrw mtap" data-u="${esc(u.id)}" role="button" tabindex="0">${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b></div><span class="mpc">${$$(u.v)}</span></div>`).join("")}</div>`:"";
  const bot=ESP?`<button class="mbt" id="mEd" type="button">✏️ Poner metas</button>`:`<p class="msm">Solo el dueño o un principal pone las metas.</p>`;
  const nota=PER!=="mes"?`<p class="msm mnt">Si alguien no tiene meta ${PER==="dia"?"del día":"de la semana"} pero sí del mes (o del periodo), se calcula sola: lo que le falta repartido en los días que quedan.</p>`:"";
  $("mL").innerHTML=`<div class="mc1">${tienda}${bot}${nota}</div><div class="mc2"><h3 class="mh4">Equipo</h3>${rank}${otros}</div>`;
- if($("mEd"))$("mEd").onclick=editar}
+ if($("mEd"))$("mEd").onclick=editar;
+ $("mL").querySelectorAll("[data-u]").forEach(r=>{const u=E.find(x=>x.id===r.dataset.u);r.onclick=()=>ventasDe(u);r.onkeydown=e=>{if(e.key==="Enter")ventasDe(u)}})}
+
+/* Ventas de una persona en el periodo (pedido del dueño 30 dic 2026): lo que suma a su meta */
+const CL={pagado:"Pagado · falta entregar",inicial:"Pago inicial",abono:"Abono"};
+const hora=x=>{const d=new Date(x);return fd(ymdL(d))+" · "+d.toLocaleTimeString("es-SV",{hour:"numeric",minute:"2-digit"})};
+async function ventasDe(u){if(!u)return;
+ const a=String((PER==="mes"&&u.desde)||DATA.desde).slice(0,10),b=String((PER==="mes"&&u.hasta)||DATA.hasta).slice(0,10);
+ const L=await espera(()=>rpc("metas_ventas_persona",{p_usuario:u.id,p_desde:a,p_hasta:b}),"Cargando ventas…");if(!L)return;
+ const tot=L.reduce((t,v)=>t+ +v.cuenta,0),per={dia:"Hoy",semana:"Esta semana",mes:perTxt(a,b)||"Este mes"}[PER];
+ const it=v=>{const cs=String(v.clases||"").split(",").filter(c=>CL[c]),pr=(v.productos||[]).map(p=>(+p.cantidad>1?p.cantidad+"× ":"")+p.nombre).join(", ");
+  return `<div class="mvr"><div class="mtx"><b>Venta #${esc(v.numero)}${v.cliente?" · "+esc(nom(v.cliente)):""}</b><div class="mlb">${esc(hora(v.fecha))}${v.metodo?" · "+esc(v.metodo):""}</div>${pr?`<div class="mvp">${esc(pr)}</div>`:""}${cs.length?`<span class="mvt">${cs.map(c=>CL[c]).join(" + ")}</span>`:""}</div><div class="mva"><b>${$$(v.cuenta)}</b>${Math.abs(+v.cuenta-+v.total)>0.004?`<small>de ${$$(v.total)}</small>`:""}</div></div>`};
+ modal(esc(nom(u.nombre)),`<div class="mvh">${av(u)}<div class="mtx"><div class="mlb">${esc(per)}</div><b>${$$(tot)}</b><div class="mlb">${L.length} ${L.length===1?"venta":"ventas"}${u.m?" · meta "+$$(u.m):""}</div></div></div>${L.length?L.map(it).join(""):`<div class="mvac">No tiene ventas en este periodo.</div>`}<p class="msm">Suma lo cobrado: ventas completadas, lo ya pagado en Pendientes y cada abono el día que se recibió.</p>`)}
 
 async function cargar(){DATA=await rpc("metas_avance",{p_tipo:PER});pintar()}
 
