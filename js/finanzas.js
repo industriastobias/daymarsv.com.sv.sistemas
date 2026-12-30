@@ -34,7 +34,7 @@ async function cargar(){
  S.V=v.data||[];S.M=m;S.K=k;S.C=c;S.PC=pc;S.VD=vd;S.DV=(dv||[]).filter(d=>Math.abs(+d.monto_nuevo-+d.monto_devuelto)>0.004);S.T={V:tv.data||[],M:tm,K:tk};
  await cargarAbonos()}
 
-/* ---------- Abonos (opción A elegida por el dueño, 28 dic 2026): de pendientes de cobro, apartados/preventa y cuentas ---------- */
+/* ---------- Abonos (opción A elegida por el dueño, 28 dic 2026): de pendientes de pago, apartados/preventa y cuentas ---------- */
 async function cargarAbonos(){
  const [va,ra,rs,cm,cl]=await Promise.all([
   fetchAll(()=>db.from("venta_abonos").select("id,venta_id,monto,metodo,nota,created_at").order("created_at")).catch(()=>[]),
@@ -144,7 +144,7 @@ function lista(){
  /* «Queda en caja» = lo que entró menos lo que salió de las ventas (lo pagado a crédito no sale de la caja), igual que en Resumen. Con un filtro o búsqueda el tercer recuadro es «Neto de lo filtrado» y abajo la caja de verdad (pedido del dueño 28 dic 2026: en Ventas salía otra «Queda en caja») */
  $("mL").innerHTML=`<div class="fsum"><div><span>Entró</span><b class="pos">${$$(ent)}</b></div><div><span>Salió</span><b class="neg">${$$(sal)}</b>${cred>0.004?`<small>${$$(cred)} a crédito</small>`:""}</div><div><span>${filt?"Neto":"Queda en caja"}</span><b class="${caja<0?"neg":""}">${$n(caja)}</b></div></div>${filt?`<div class="fcja"><span>Queda en caja <small>(todos los movimientos)</small></span><b class="${cajaT<0?"neg":""}">${$n(cajaT)}</b></div>`:""}`+
  (R.length?porDia(R.slice(0,200),r=>{
-  if(r.k==="v"){const v=r.v,qu=v.clase==="abono"?"abono · pend. cobro":v.clase==="pagado"?"pagado · falta entregar":v.clase==="inicial"?"pago inicial · pend. cobro":"del sistema de ventas";return filaMv(`${v.clase==="abono"?"Abono · venta":"Venta"} #${v.numero}${v.cliente?" · "+esc(DAY.nom?DAY.nom(v.cliente):v.cliente):""}`,`${v.metodo?esc(v.metodo)+" · ":""}${qu}`,"+"+$$(r.n),"pos")}
+  if(r.k==="v"){const v=r.v,qu=v.clase==="abono"?"abono · pend. pago":v.clase==="pagado"?"pagado · falta entregar":v.clase==="inicial"?"pago inicial · pend. pago":"del sistema de ventas";return filaMv(`${v.clase==="abono"?"Abono · venta":"Venta"} #${v.numero}${v.cliente?" · "+esc(DAY.nom?DAY.nom(v.cliente):v.cliente):""}`,`${v.metodo?esc(v.metodo)+" · ":""}${qu}`,"+"+$$(r.n),"pos")}
   if(r.k==="d"){const d=r.d,po=r.n>0;return filaMv(`${d.tipo==="cambio"?"Cambio":"Devolución"} #${d.numero}${d.cliente_nombre?" · "+esc(DAY.nom?DAY.nom(d.cliente_nombre):d.cliente_nombre):""}`,d.venta_numero?`de la venta #${d.venta_numero}`:"devolución",(po?"+":"−")+$$(Math.abs(r.n)),po?"pos":"neg")}
   const m=r.m,e=m.tipo==="ingreso";return filaMv(esc(m.categoria||(e?"Entrada":"Salida")),[m.descripcion?esc(m.descripcion):"",e?"":(m.origen==="propio"?"a crédito":"de las ventas")].filter(Boolean).join(" · ")||"&nbsp;",(e?"+":"−")+$$(+m.monto),e?"pos":"neg",` data-id="${m.id}"`)})
   +(R.length>200?`<p class="hint">Mostrando 200 de ${R.length}. Usa el buscador o acorta el periodo.</p>`:""):`<div class="empty card">No hay movimientos.</div>`)}

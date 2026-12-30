@@ -12,7 +12,7 @@ mountSide($("side"),"ventas",me.rol);$("app").classList.remove("hidden");$("bnav
 document.querySelector("main").style.paddingBottom="30px";
 let V=[],q="today",lim=40;
 const tipoV=v=>v.tipo==="cobro_pendiente"&&v.estado==="completada"&&!(+v.pendiente_monto>0.004)?"Cobrado ✓":(TIPO[v.tipo]||"Venta normal");
-const TIPO={inmediata:"Venta normal",cod:"Contra entrega",entrega_pendiente:"Entrega pendiente",cobro_pendiente:"Cobro pendiente"};
+const TIPO={inmediata:"Venta normal",cod:"Contra entrega",entrega_pendiente:"Entrega pendiente",cobro_pendiente:"Pago pendiente"};
 const ESTBD={completada:["Completada","ok"],pendiente:["Pendiente","wa"],anulada:["Anulada","mu"]};
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase()||"?";
 const its=v=>v.venta_items||[];

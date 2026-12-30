@@ -34,8 +34,8 @@ const dkey=v=>{const d=new Date(v);return isNaN(d)?"":ymd(d)};
 const fdate=v=>{if(!v)return"—";const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);if(m)return m[3]+"/"+m[2]+"/"+m[1];return new Date(v).toLocaleDateString("es-SV",{day:"2-digit",month:"2-digit",year:"numeric"})};
 const ftime=v=>v?new Date(v).toLocaleTimeString("es-SV",{hour:"2-digit",minute:"2-digit"}):"";
 const inicial=n=>esc((String(n||"?").trim()[0]||"?").toUpperCase());
-const TIPO={inmediata:["Inmediata",""],cod:["Contra entrega","wa"],entrega_pendiente:["Pend. entrega","pu"],cobro_pendiente:["Pend. cobro","or"]};
-/* Venta «Pend. cobro» ya pagada: se muestra «Cobrado ✓» (pedido del dueño, 28 dic 2026) */
+const TIPO={inmediata:["Inmediata",""],cod:["Contra entrega","wa"],entrega_pendiente:["Pend. entrega","pu"],cobro_pendiente:["Pend. pago","or"]};
+/* Venta «Pend. pago» ya pagada: se muestra «Cobrado ✓» (pedido del dueño, 28 dic 2026) */
 const cobrada=v=>v&&v.tipo==="cobro_pendiente"&&v.estado==="completada"&&!(+v.pendiente_monto>0.004);
 const tipoBdV=v=>cobrada(v)?`<span class="bd ok">Cobrado ✓</span>`:tipoBd(v.tipo);
 const tipoBd=t=>`<span class="bd ${(TIPO[t]||TIPO.inmediata)[1]}">${(TIPO[t]||TIPO.inmediata)[0]}</span>`;
@@ -273,7 +273,7 @@ const VI={inmediata:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 function optHTML(){return `
  <div class="vsel">
   <div class="vdd" data-dd="ty"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.inmediata}</span><span class="vdx"><small>Tipo de venta</small><b data-ddv>Inmediata</b></span><em aria-hidden="true">▾</em></button>
-   <div class="vpop" role="listbox">${[["inmediata","Inmediata","Se lo lleva ya"],["cod","Contra entrega","Paga al recibir"],["entrega_pendiente","Pend. entrega","Pagó, falta entregar"],["cobro_pendiente","Pend. cobro","Se lo lleva y debe"]].map(([k,t,d],i)=>`<button type="button" data-ty="${k}"${i?"":' class="on"'}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t}</b><small>${d}</small></span></button>`).join("")}</div></div>
+   <div class="vpop" role="listbox">${[["inmediata","Inmediata","Se lo lleva ya"],["cod","Contra entrega","Paga al recibir"],["entrega_pendiente","Pend. entrega","Pagó, falta entregar"],["cobro_pendiente","Pend. pago","Se lo lleva y debe"]].map(([k,t,d],i)=>`<button type="button" data-ty="${k}"${i?"":' class="on"'}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t}</b><small>${d}</small></span></button>`).join("")}</div></div>
   <div class="vdd" data-dd="pm"><button type="button" class="vdt" data-ddt aria-haspopup="listbox" aria-expanded="false"><span class="vdi" data-ddi>${VI.Transferencia}</span><span class="vdx"><small>Pago</small><b data-ddv>Transferencia</b></span><em aria-hidden="true">▾</em></button>
    <div class="vpop" role="listbox">${[["Efectivo"],["Transferencia"],["Tarjeta"],["Mixto","Varios pagos","Parte y parte (ej. efectivo + tarjeta)"]].map(([k,t,d],i)=>`<button type="button" data-pm="${k}"${k==="Transferencia"?' class="on"':""}><span class="vdi">${VI[k]}</span><span class="vdx"><b>${t||k}</b>${d?`<small>${d}</small>`:""}</span></button>`).join("")}</div></div>
  </div>
@@ -413,7 +413,7 @@ function optForm(root,getSub,onChange){
  cfgVis();calc();return {read,check,calc,st,setCli:c=>{st.cli=c;chip();calc()},setTy:t=>{const b=root.querySelector(`[data-ty="${t}"]`);if(b)b.click()},facOff:()=>{const k=q("[data-autofac]");return !!(k&&!k.checked)},autoFac:()=>{const k=q("[data-autofac]");return !!(st.cli&&st.cli.correo&&k&&k.checked&&st.ty==="inmediata")?st.cli:null}}}
 const MSG=(o,t,extra)=>o.tipo==="cod"?"Pedido contra entrega guardado. Total a cobrar: "+$$(t.total/100):
  o.tipo==="entrega_pendiente"?"Venta pendiente de entrega registrada. Total: "+$$(t.total/100):
- o.tipo==="cobro_pendiente"?`Venta pendiente de cobro registrada. Cliente: ${o.cliente}. Abonado: ${$$(t.paid/100)}. Debe: ${$$(t.pend/100)}`:
+ o.tipo==="cobro_pendiente"?`Venta pendiente de pago registrada. Cliente: ${o.cliente}. Abonado: ${$$(t.paid/100)}. Debe: ${$$(t.pend/100)}`:
  `Venta registrada (${o.metodo})`+(extra||"");
 /* ---------- ticket de venta ---------- */
 /* Ticket en PDF dibujado con texto (rápido y nítido; no usa capturas de pantalla, por eso funciona bien en iPhone) */
@@ -444,7 +444,7 @@ async function ticketPdfBlob(v,cf){
 const TK_SEL="*,profiles(nombre),venta_items(cantidad,precio_unit,nombre,productos(nombre))";
 function ticketData(v,cf){const L=(v.venta_items||[]).map(i=>({q:i.cantidad,n:itName(i),p:+i.precio_unit}));
  const f=new Date(v.created_at),fh=f.toLocaleDateString("es-SV")+" "+f.toLocaleTimeString("es-SV",{hour:"2-digit",minute:"2-digit"});
- const tipo={cod:"Contra entrega",entrega_pendiente:"Pendiente de entrega",cobro_pendiente:"Pendiente de cobro"}[v.tipo]||"";
+ const tipo={cod:"Contra entrega",entrega_pendiente:"Pendiente de entrega",cobro_pendiente:"Pendiente de pago"}[v.tipo]||"";
  return {L,fh,tipo,neg:cf.nombre||"DAYMARSV",pie:cf.pie||"¡Gracias por tu compra!",tel:cf.telefono||""}}
 function ticketHTML(v,cf){const d=ticketData(v,cf);
  return `<div class="tkt" style="font-family:'Courier New',monospace;background:#fff;color:#111;width:300px;max-width:100%;margin:0 auto;padding:16px 14px;font-size:13px;line-height:1.4">
@@ -714,7 +714,7 @@ function pintarPend(){
  const resumenE=liqs.length?`<div class="card" style="margin-bottom:10px"><b>Lo que te deben las empresas de envío</b><div style="margin-top:6px">${Object.keys(porE).sort((a,b)=>porE[b].t-porE[a].t).map(k=>{const o=porE[k],dias=Math.max(0,Math.floor((Date.now()-new Date(o.d))/864e5));return `<div class="rw"><div class="ti"><b>${esc(k)}</b><small>${o.n} paquete${o.n===1?"":"s"} entregado${o.n===1?"":"s"} · el más antiguo hace ${dias} día${dias===1?"":"s"}</small></div><div class="am2"><b style="color:${dias>=15?"var(--bad)":"inherit"}">${$$(o.t)}</b></div></div>`}).join("")}<div class="rw"><div class="ti"><b>Total por liquidar</b></div><div class="am2"><b>${$$(liqs.reduce((s,v)=>s+(+v.total||0),0))}</b></div></div></div></div>`:"";
  const filtro=resumenE+(t==="cod"&&pe.some(v=>v.entregado_en)?`<div class="seg2" style="margin-bottom:8px">${[["todos","Todos"],["ent","Por entregar"],["liq","Entregados · por liquidar"]].map(x=>`<button type="button" data-pf="${x[0]}" class="${fl===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>`:"");
  const ancho=pendAncho(),L2=ancho?lista.filter(pendBusca):lista;S.pendVis=L2;
- $("pendList").innerHTML=filtro+(!lista.length?`<div class="empty card">${{cod:"No hay pedidos contra entrega pendientes",entrega_pendiente:"No hay ventas pendientes de entrega",cobro_pendiente:"No hay ventas pendientes de cobro"}[t]}</div>`
+ $("pendList").innerHTML=filtro+(!lista.length?`<div class="empty card">${{cod:"No hay pedidos contra entrega pendientes",entrega_pendiente:"No hay ventas pendientes de entrega",cobro_pendiente:"No hay ventas pendientes de pago"}[t]}</div>`
   :ancho?(L2.length?tablaPend(t,L2):`<div class="empty card">No hay resultados</div>`):listaPend(t,lista))}
 /* Pendientes en celular «C · Deben / Pagados» (elegido por el dueño el 28 dic 2026): una línea por pedido; arriba los pendientes, los completados escondidos en «Ver ▾»; al tocar se abre el detalle */
 const PGRP={cobro_pendiente:["Deben","Pagados"],cod:["Por cobrar","Cobrados"],entrega_pendiente:["Por entregar","Entregados"]};
@@ -854,7 +854,7 @@ function opcionesPend(v){
   if(a==="cpcod"||a==="cplink"){accionPend(a,v.id);return}
   m.close();await accionPend(a,v.id)});
  m.el.showModal?m.el.open||m.el.showModal():0}
-/* ---------- Abonos: el cliente va pagando poco a poco un pendiente de cobro (migración 105) ---------- */
+/* ---------- Abonos: el cliente va pagando poco a poco un pendiente de pago (migración 105) ---------- */
 async function abonarPend(v){
  const deb=r2(+v.pendiente_monto||0);
  let H=[];try{const {data}=await db.from("venta_abonos").select("monto,metodo,nota,created_at").eq("venta_id",v.id).order("created_at");H=data||[]}catch(e){}
@@ -1306,7 +1306,7 @@ async function facHTML(f,fmt){
  <div class="ft">${qr?`<div class="qr">${qr}</div>`:""}<div><b>${esc(c.pie||"")}</b><br><small>Código de validación: ${esc(f.codigo)}</small></div></div></div>`}
 async function cierreHTML(c,fmt){
  const cf=await ensureCfg(),R=c.resumen||{};
- const N={ef:"Efectivo",tr:"Transferencia",tj:"Tarjeta",ent:"Pend. de entrega (completadas)",cod:"Contra entrega (completadas)",cob:"Pend. de cobro (completadas)",dev:"Devoluciones y cambios (neto)"};
+ const N={ef:"Efectivo",tr:"Transferencia",tj:"Tarjeta",ent:"Pend. de entrega (completadas)",cod:"Contra entrega (completadas)",cob:"Pend. de pago (completadas)",dev:"Devoluciones y cambios (neto)"};
  const rows=Object.keys(N).filter(k=>k!=="dev"||R.dev).map(k=>`<tr><td>${N[k]}</td><td class="r">${(R[k]||{}).n||0}</td><td class="r">${money((R[k]||{}).total||0)}</td></tr>`).join("");
  const util=+c.total_ventas-+c.costo_total;
  return `<div class="fx fx-${fmt}"><style>${DOC_CSS}</style>
@@ -1730,7 +1730,7 @@ async function correoCierre(c,auto){
  if(!st||!st.listo){if(!auto)toast("El correo automático aún no está configurado");return}
  const para=st.copia||DAY.email;if(!para||!mailOk(para)){if(!auto)toast("Escribe tu correo en Datos del negocio (copia)");return}
  const cf=await ensureCfg(),neg=cf.nombre||"DAYMARSV",R=c.resumen||{},util=+c.total_ventas-+c.costo_total;
- const N={ef:"Efectivo",tr:"Transferencia",tj:"Tarjeta",ent:"Pend. de entrega (completadas)",cod:"Contra entrega (completadas)",cob:"Pend. de cobro (completadas)",dev:"Devoluciones y cambios (neto)"};
+ const N={ef:"Efectivo",tr:"Transferencia",tj:"Tarjeta",ent:"Pend. de entrega (completadas)",cod:"Contra entrega (completadas)",cob:"Pend. de pago (completadas)",dev:"Devoluciones y cambios (neto)"};
  const rows=Object.keys(N).filter(k=>k!=="dev"||R.dev).map(k=>`<tr><td style="padding:6px;border-bottom:1px solid #eee">${N[k]}</td><td style="padding:6px;border-bottom:1px solid #eee;text-align:center">${(R[k]||{}).n||0}</td><td style="padding:6px;border-bottom:1px solid #eee;text-align:right">${money((R[k]||{}).total||0)}</td></tr>`).join("");
  const h=caja(neg,"Cierre de caja · "+rangoTxt(c.fecha,c.fecha_hasta),`<table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px;border-bottom:2px solid #222">Concepto</th><th style="padding:6px;border-bottom:2px solid #222">Ventas</th><th style="text-align:right;padding:6px;border-bottom:2px solid #222">Total</th></tr>${rows}</table><table style="width:100%;font-size:14px;margin-top:10px">${filaK("Total vendido",money(c.total_ventas),1)}${filaK("Ventas completadas",c.n_ventas)}${filaK("Ventas anuladas",c.n_anuladas)}${filaK("Costo de lo vendido",money(c.costo_total))}${filaK("Utilidad bruta",money(util))}${R.caja?filaK("Fondo inicial de caja",money(R.caja.fondo))+(+R.caja.abonos?filaK("Abonos en efectivo",money(R.caja.abonos)):"")+(+R.caja.entradas?filaK("Entradas de efectivo",money(R.caja.entradas)):"")+(+R.caja.salidas?filaK("Salidas de efectivo","−"+money(R.caja.salidas)):""):""}${filaK("Efectivo esperado",money(c.esperado_efectivo))}${c.efectivo_contado!=null?filaK("Efectivo contado",money(c.efectivo_contado))+filaK("Diferencia",money(c.diferencia),1):""}</table>${c.nota?`<p style="font-size:13px;color:#444"><b>Nota:</b> ${esc(c.nota)}</p>`:""}<p style="text-align:center;font-size:12px;color:#777;margin-top:16px">Cerrado ${fdate(c.created_at)} ${ftime(c.created_at)}${c.profiles?" por "+esc(c.profiles.nombre):""}</p>`);
  try{await rpc("enviar_correo_simple",{p_para:para,p_asunto:"Cierre de caja "+rangoTxt(c.fecha,c.fecha_hasta)+" – "+neg,p_html:h,p_copia:false,p_tipo:"cierre",p_ref:rangoTxt(c.fecha,c.fecha_hasta)});toast("Cierre enviado a "+para)}catch(e){if(!auto)toast(e.message)}}

@@ -206,8 +206,8 @@ async function historial(c,s){
  const top=Object.keys(cat).sort((a,b)=>cat[b]-cat[a])[0];const g=$("fxGusta");if(g)g.textContent=top||"—";
  const nom=v=>{const L=IT.filter(i=>i.venta_id===v.id);if(!L.length)return "Venta #"+v.numero;const n=(L[0].productos&&L[0].productos.nombre)||L[0].nombre||"Producto";return n+(L.length>1?" y "+(L.length-1)+" más":"")};
  const num={};s.ventas.concat(s.pend).forEach(v=>num[v.id]=v.numero);
- const E=s.ventas.map(v=>({f:v.created_at,t:nom(v),sub:(v.metodo_pago==="Mixto"&&v.pagos?Object.keys(v.pagos).map(k=>k+" "+$$(v.pagos[k])).join(" + "):(v.metodo_pago||""))+(v.tipo&&v.tipo!=="inmediata"?" · "+(v.tipo==="cobro_pendiente"&&v.estado==="completada"&&!(+v.pendiente_monto>0.004)?"Cobrado ✓":({cod:"Contra entrega",entrega_pendiente:"Pend. entrega",cobro_pendiente:"Pend. cobro"}[v.tipo]||"")):""),m:$$(v.total),k:"v"}))
-  .concat(s.pend.map(v=>({f:v.created_at,t:nom(v),sub:"Pend. cobro · debe "+$$(v.pendiente_monto),m:$$(v.total),k:"p"})))
+ const E=s.ventas.map(v=>({f:v.created_at,t:nom(v),sub:(v.metodo_pago==="Mixto"&&v.pagos?Object.keys(v.pagos).map(k=>k+" "+$$(v.pagos[k])).join(" + "):(v.metodo_pago||""))+(v.tipo&&v.tipo!=="inmediata"?" · "+(v.tipo==="cobro_pendiente"&&v.estado==="completada"&&!(+v.pendiente_monto>0.004)?"Cobrado ✓":({cod:"Contra entrega",entrega_pendiente:"Pend. entrega",cobro_pendiente:"Pend. pago"}[v.tipo]||"")):""),m:$$(v.total),k:"v"}))
+  .concat(s.pend.map(v=>({f:v.created_at,t:nom(v),sub:"Pend. pago · debe "+$$(v.pendiente_monto),m:$$(v.total),k:"p"})))
   .concat(AB.map(a=>({f:a.created_at,t:"Abono a la venta #"+(num[a.venta_id]||""),sub:a.metodo,m:$$(a.monto),k:"a"})))
   .concat(s.devs.map(x=>({f:x.fecha,t:(x.tipo==="cambio"?"Cambio":"Devolución")+" #"+x.numero,sub:"",m:$$(x.monto_devuelto),k:"d"})))
   .sort((a,b)=>String(b.f).localeCompare(String(a.f)));
@@ -215,7 +215,7 @@ async function historial(c,s){
  const fila=e=>`<div class="fxhi ${e.k}"><i></i><span><b>${esc(e.t)}</b><small>${fdate(e.f)}${e.sub?" · "+esc(e.sub):""}</small></span><b>${e.m}</b></div>`;
  H.innerHTML=E.length?E.slice(0,12).map(fila).join("")+(E.length>12?`<button type="button" class="btn g sm" id="fxMas">Ver todo (${E.length})</button>`:""):'<p class="hint">Todavía no tiene compras. Para que aparezcan aquí, elige al cliente al hacer una venta.</p>';
  const mas=H.querySelector("#fxMas");if(mas)mas.onclick=()=>{H.innerHTML=E.map(fila).join("")}}
-/* abono a una venta pendiente de cobro desde la ficha (migración 105) */
+/* abono a una venta pendiente de pago desde la ficha (migración 105) */
 function abonarVenta(c,v){
  const deb=r2(+v.pendiente_monto||0);
  const d=modal("Abonar · "+nom(c.nombre),`<p class="pw" style="margin-top:0">Venta #${v.numero} · debe <b>${$$(deb)}</b></p><label for="avM">¿Cuánto abona?</label><input id="avM" type="number" min="0.01" step="0.01" max="${deb}" inputmode="decimal" placeholder="0.00">
