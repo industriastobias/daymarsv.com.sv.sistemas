@@ -400,7 +400,8 @@ async function bancosCargar(){
  if(!BN.L.length){BN.d=null;bancosPintar();return}
  if(BN.i!=="sa"&&BN.i>=BN.L.length)BN.i=0;
  if(BN.i==="sa"){BN.d=null;bancosPintar();return}
- $("bnB").innerHTML='<p class="hint">Cargando…</p>';
+ /* sin vaciar la pantalla: lo que ya se ve se queda hasta que llegan los datos nuevos (antes parpadeaba al entrar a Bancos) */
+ if(!$("bnB").children.length)$("bnB").innerHTML='<p class="hint">Cargando…</p>';
  const {data,error}=await db.rpc("banco_conc",{p_cuenta:bnK(BN.L[BN.i]),p_mes:BN.mes});
  if(error){$("bnB").innerHTML=`<div class="empty card">${/banco_conc|function/i.test(error.message)?"Falta aplicar la actualización de la base (migración 149).":esc(error.message)}</div>`;return}
  BN.d=data;bancosPintar()}
@@ -434,7 +435,9 @@ async function bnAsignar(L,metodo,titulo){if(!window.DIN)return;await DIN.cargar
   const it=L.map(x=>({tipo:x.tipo,ref:x.ref,recibio_id:metodo==="Efectivo"||metodo==="Mixto"?d.recibio_id||null:null,cuenta:metodo!=="Efectivo"?d.cuenta||null:null}));
   const ok=await espera(async()=>{const {error}=await db.rpc("dinero_asignar",{p_items:it});if(error)throw new Error(error.message);return true});
   if(ok){m.close();toast(L.length===1?"Asignado ✓":L.length+" cobros asignados ✓");await bancosCargar()}}}
-function bancosPintar(){bancosPintar0();try{const o=$("bnB").querySelector(".bnc.on");if(o)o.scrollIntoView({block:"nearest",inline:"nearest"})}catch(e){}}
+function bancosPintar(){const B=$("bnB"),pr=B.querySelector(".bnc.on")?.parentElement,sl=pr?pr.scrollLeft:0;bancosPintar0();
+ /* deja visible la cuenta elegida moviendo solo la fila de cuentas (scrollIntoView movía también la página) */
+ try{const o=B.querySelector(".bnc.on"),p=o&&o.parentElement;if(p){p.scrollLeft=sl;const a=o.getBoundingClientRect().left-p.getBoundingClientRect().left+p.scrollLeft,b=a+o.offsetWidth;if(a<p.scrollLeft)p.scrollLeft=a-8;else if(b>p.scrollLeft+p.clientWidth)p.scrollLeft=b-p.clientWidth+8}}catch(e){}}
 function bancosPintar0(){const B=$("bnB");
  if(BN.i==="sa"){bnSinAsignar();return}
  if(!BN.L.length){B.innerHTML=`<div class="empty card">Todavía no hay cuentas de banco ni personas que reciban dinero. Agrega las cuentas con el botón 🏦 de arriba.</div>`;return}
