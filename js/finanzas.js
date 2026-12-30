@@ -277,21 +277,25 @@ async function imagenCuentas(L,K){
  x.fillStyle="#C9973F";x.font="700 13px "+fam;esp("2.5px");x.fillText("PAGOS POR TRANSFERENCIA",W/2,y+lh+58);esp("0px");x.textAlign="left";
  y+=HH;
  L.forEach((c,i)=>{const col=c.color||bcol(c.banco),cw=W-P*2;
+  /* tarjeta clara (p. ej. blanca o gris) → letras oscuras para que se lean los números (pedido del dueño 30 dic 2026) */
+  const lum=(h=>{h=String(h||"").replace("#","");if(h.length===3)h=h.replace(/./g,"$&$&");const n=parseInt(h.slice(0,6),16);if(isNaN(n))return 0;const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255)})(col);
+  const claro=lum>.35,T1=claro?"#1f1a1c":"#fff",T2=claro?"rgba(31,26,28,.62)":"rgba(255,255,255,.72)",T3=claro?"rgba(31,26,28,.7)":"rgba(255,255,255,.85)";
   x.save();rr(P,y,cw,CH,22);x.clip();
-  const g=x.createLinearGradient(P,y,P+cw,y+CH);g.addColorStop(0,col);g.addColorStop(1,oscuro(col,.42));x.fillStyle=g;x.fillRect(P,y,cw,CH);
-  x.fillStyle="rgba(255,255,255,.07)";x.beginPath();x.arc(P+cw-40,y+10,120,0,Math.PI*2);x.fill();x.beginPath();x.arc(P+cw-10,y+CH+30,90,0,Math.PI*2);x.fill();
+  const g=x.createLinearGradient(P,y,P+cw,y+CH);g.addColorStop(0,col);g.addColorStop(1,oscuro(col,claro?.14:.42));x.fillStyle=g;x.fillRect(P,y,cw,CH);
+  x.fillStyle=claro?"rgba(0,0,0,.04)":"rgba(255,255,255,.07)";x.beginPath();x.arc(P+cw-40,y+10,120,0,Math.PI*2);x.fill();x.beginPath();x.arc(P+cw-10,y+CH+30,90,0,Math.PI*2);x.fill();
+  if(claro){rr(P+.5,y+.5,cw-1,CH-1,22);x.strokeStyle="rgba(0,0,0,.12)";x.lineWidth=1;x.stroke()}
   x.restore();
   const im=lgs[i],ix=P+22,iy=y+20;let nombre=true;
   if(im&&im.width/im.height>1.6){const h=46,w=Math.min(im.width*h/im.height,cw*.62);x.drawImage(im,ix,iy,w,w*im.height/im.width);nombre=false}
   else if(im){const s=46;x.save();rr(ix,iy,s,s,11);x.fillStyle="#fff";x.fill();x.clip();x.drawImage(im,ix,iy,s,s);x.restore()}
-  if(nombre){x.fillStyle="#fff";x.font="700 15px "+fam;esp("1.5px");x.fillText(cut(String(c.banco).toUpperCase(),cw*.6),im?ix+60:ix,iy+29);esp("0px")}
+  if(nombre){x.fillStyle=T1;x.font="700 15px "+fam;esp("1.5px");x.fillText(cut(String(c.banco).toUpperCase(),cw*.6),im?ix+60:ix,iy+29);esp("0px")}
   const tp=c.tipo&&c.tipo!=="Otra"?c.tipo.toUpperCase():"";
-  {x.textAlign="right";x.fillStyle="rgba(255,255,255,.85)";x.font="700 12px "+fam;esp("1.5px");x.fillText("CUENTA BANCARIA",P+cw-22,iy+28);esp("0px");x.textAlign="left"}
+  {x.textAlign="right";x.fillStyle=T3;x.font="700 12px "+fam;esp("1.5px");x.fillText("CUENTA BANCARIA",P+cw-22,iy+28);esp("0px");x.textAlign="left"}
   /* sin chip: letreros claros para que se vea que es un número de cuenta y no una tarjeta (pedido del dueño, 28 dic 2026) */
-  x.fillStyle="rgba(255,255,255,.72)";x.font="700 12px "+fam;esp("1.8px");x.fillText(tp?"NÚMERO DE CUENTA DE "+tp:"NÚMERO DE CUENTA",ix,y+108);esp("0px");
-  x.fillStyle="#fff";x.font="700 29px "+fam;esp("2px");x.fillText(cut(c.numero,cw-44),ix,y+142);esp("0px");
-  if(c.titular){x.fillStyle="rgba(255,255,255,.72)";x.font="700 12px "+fam;esp("1.5px");x.fillText("TITULAR",ix,y+174);const tw=x.measureText("TITULAR").width+10;
-   x.fillStyle="#fff";x.font="500 13.5px "+fam;esp("1px");x.fillText(cut(String(c.titular).toUpperCase(),cw-44-tw),ix+tw,y+174);esp("0px")}
+  x.fillStyle=T2;x.font="700 12px "+fam;esp("1.8px");x.fillText(tp?"NÚMERO DE CUENTA DE "+tp:"NÚMERO DE CUENTA",ix,y+108);esp("0px");
+  x.fillStyle=T1;x.font="700 29px "+fam;esp("2px");x.fillText(cut(c.numero,cw-44),ix,y+142);esp("0px");
+  if(c.titular){x.fillStyle=T2;x.font="700 12px "+fam;esp("1.5px");x.fillText("TITULAR",ix,y+174);const tw=x.measureText("TITULAR").width+10;
+   x.fillStyle=T1;x.font="500 13.5px "+fam;esp("1px");x.fillText(cut(String(c.titular).toUpperCase(),cw-44-tw),ix+tw,y+174);esp("0px")}
   y+=CH+GAP});
  /* contacto */
  if(FH){const bw=(W-P*2-12)/2,cajita=(a,t,v)=>{rr(a,y,bw,66,14);x.fillStyle="#f6f1f2";x.fill();x.fillStyle="#7a6a70";x.font="400 13px "+fam;x.fillText(t,a+16,y+26);x.fillStyle="#2a1a20";x.font="700 16px "+fam;x.fillText(cut(v||"—",bw-32),a+16,y+50)};
