@@ -16,11 +16,11 @@ Léelo completo antes de cambiar algo. Última actualización: 26 de diciembre d
 - **Cloudflare Workers** (carpeta `cloudflare/`): `worker-push.js` (notificaciones push, "daymar-push"), `worker-fotos.js` (fotos en R2, "daymar-fotos") y `worker-envios.js` (guías de Boxful, "daymar-envios") y `worker-urbby.js` (marketplace Urbby, "daymar-urbby").
 - Correos automáticos (facturas, anulaciones, recordatorios, promociones): se envían desde la base de datos con plantillas HTML en las migraciones; todos llevan al pie los íconos de redes (Instagram, TikTok, WhatsApp).
 - `js/app.js` = funciones comunes (sesión, menú `GRUPOS`, íconos `ICON`, ventanas `DAY.ask/say/input`, permisos). `js/comun.js` y `js/almacen.js` = lógica grande de ventas/inventario/facturas.
-- **Idioma inglés**: `js/idioma.js` traduce toda la pantalla cuando `localStorage.dms_lang === "en"`. Es un diccionario (texto exacto en español → inglés) más reglas para números y frases. Si agregas textos nuevos en pantalla, agrega también su traducción ahí. No traduce facturas, tickets ni PDF para clientes (`.docv`, `.tkt`, contenido fuera de pantalla), ni JSON/código, enlaces o correos.
+- **Solo español** (pedido del dueño 30 dic 2026): se quitó el inglés (`js/idioma.js` y la opción «Idioma» de Configuración). `app.js` borra `dms_lang` al abrir. No hace falta traducir textos nuevos.
 
 ## 3. Forma de trabajar (obligatorio)
 1. Después de cambiar un JS o CSS, **sube el número de versión** en los HTML que lo cargan (`archivo.js?v=AAAAMMDDHHMM`), si no, el teléfono sigue usando la versión vieja.
-2. Prueba antes de subir: abrir las páginas con Playwright (hay Chromium instalado) y revisar que no haya errores, que no se mueva la página de lado en celular (390 px) y que funcione en computadora (1366 px), en español y en inglés.
+2. Prueba antes de subir: abrir las páginas con Playwright (hay Chromium instalado) y revisar que no haya errores, que no se mueva la página de lado en celular (390 px) y que funcione en computadora (1366 px).
 3. Commit con mensaje en español, `git pull --rebase` y `git push`.
 4. Avisa siempre al dueño que no pudiste probar en su teléfono real ni con sus datos reales, y que recargue (Ctrl + F5 en computadora; cerrar y abrir la app en el celular).
 5. Cuando el dueño pida un diseño nuevo, es mejor mostrar **2 o 3 opciones en imagen** para que elija, en vez de subir uno a la vez.

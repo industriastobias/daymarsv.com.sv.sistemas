@@ -1,6 +1,7 @@
 /* DAYMAR-SHOP · funciones compartidas (conexión, sesión y utilidades) */
 (function(){
-try{if(localStorage.getItem("dms_lang")==="en"){const sc=document.createElement("script");sc.src=(document.currentScript&&document.currentScript.src?document.currentScript.src.replace(/app\.js.*$/,""):"js/")+"idioma.js?v=202612300750";if(document.readyState==="loading")document.write('<script src="'+sc.src+'"><\/script>');else document.head.appendChild(sc)}}catch(e){}
+/* El sistema es solo en español (el dueño quitó el inglés el 30 dic 2026) */
+try{localStorage.removeItem("dms_lang")}catch(e){}
 /* Tablet grande (pantalla táctil de 1000 px o más): se agranda todo un poco, si no se ve muy pequeño (pedido del dueño 29 dic 2026) */
 try{const vpT=()=>{const m=document.querySelector('meta[name="viewport"]');const ua=navigator.userAgent||"",tac=matchMedia("(any-pointer:coarse)").matches||navigator.maxTouchPoints>0;if(!m||!tac||/Windows|CrOS/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints<2))return;const fit=/viewport-fit=cover/.test(m.content)?", viewport-fit=cover":"";const a=screen.width,b=screen.height,lan=screen.orientation&&screen.orientation.type?/landscape/.test(screen.orientation.type):matchMedia("(orientation:landscape)").matches,w=Math.min(a,b)>=600?(lan?Math.max(a,b):Math.min(a,b)):0;const f=w>=1200?1.4:w>=1000?1.2:1;const c=f>1?"width="+Math.round(w/f)+fit:"width=device-width, initial-scale=1"+fit;if(m.content!==c)m.content=c;const de=document.documentElement;de.style.zoom="";if(f>1)setTimeout(()=>{if(innerWidth>w/f*1.15)de.style.zoom=String(Math.min(f,innerWidth/(w/f)))},120)};vpT();addEventListener("orientationchange",()=>setTimeout(vpT,250))}catch(e){}
 const CFG={url:"https://itafqiemoulcztmhfqah.supabase.co",key:"sb_publishable_gkdG2OvACj7eGxaa5JSsLw_wO7w0bEB"};
@@ -344,7 +345,7 @@ function abrirConfig(){
  <div class="cf-b">
   <section class="cf-s" data-s="perfil"><h3>Mi perfil</h3><div class="cf-p"><span id="cfAv"></span><div class="cf-ab"><button type="button" class="btn g s" id="cfFoto">Cambiar foto</button><button type="button" class="btn g s" id="cfQuit">Quitar foto</button><input type="file" id="cfFile" accept="image/*" hidden></div></div><div id="cfZw" class="hidden cf-z"><label for="cfZ">Acercar</label><input type="range" id="cfZ" min="1" max="4" step="0.02" value="1"><small class="cf-m">La foto llena todo el círculo. Arrastra para encuadrar tu cara y usa el control para acercar.</small></div>
   <label for="cfN">Nombre</label><input id="cfN" maxlength="60" autocomplete="name" value="${esc(me.nombre)}"><small class="cf-m">Aparece en el saludo y en tus ventas.</small><h3 style="margin-top:22px">Avisos en este dispositivo</h3><div class="cf-card" id="cfPush"><p class="cf-m" style="margin:0">Revisando…</p></div></section>
-  <section class="cf-s hidden" data-s="ap"><h3>Apariencia</h3><label for="cfT">Tema</label><select id="cfT"><option value="auto">Automático (como tu dispositivo)</option><option value="light">Claro</option><option value="dark">Oscuro</option></select><label for="cfL" style="margin-top:14px">Idioma</label><select id="cfL"><option value="es">Español</option><option value="en">English</option></select><small class="cf-m">Se guarda solo en este dispositivo.</small></section>
+  <section class="cf-s hidden" data-s="ap"><h3>Apariencia</h3><label for="cfT">Tema</label><select id="cfT"><option value="auto">Automático (como tu dispositivo)</option><option value="light">Claro</option><option value="dark">Oscuro</option></select><small class="cf-m">Se guarda solo en este dispositivo.</small></section>
   ${me.rol==="admin"?`<section class="cf-s hidden" data-s="us"><h3>Usuarios</h3><div class="cf-card"><p class="cf-m" style="margin:0 0 12px">Equipo, roles e invitaciones. Solo el dueño o un principal puede crear cuentas o cambiar roles.</p><a class="btn" href="usuarios.html">Administrar usuarios</a></div></section>`:""}
   ${me.rol==="admin"?`<section class="cf-s hidden" data-s="dt"><h3>Valor del inventario</h3><div class="cfv" id="cfInv"><p class="cf-m" style="margin:0">Cargando categorías…</p></div><h3>Espacio usado</h3><div class="cf-card" id="cfEsp"><p class="cf-m" style="margin:0">Calculando…</p></div><h3>Respaldo</h3><div class="cf-card"><p class="cf-m" id="cfBkT" style="margin:0 0 10px"></p><button type="button" class="btn g s" id="cfBk">Descargar respaldo de datos</button></div>
    <div id="cfDz"></div></section>`:""}
@@ -358,7 +359,7 @@ function abrirConfig(){
 let im=null,z=1,ox=0,oy=0;const cv=document.createElement("canvas");cv.width=cv.height=240;cv.className="cfcv";cv.title="Arrastra para mover";
  const dibujar=()=>{const x=cv.getContext("2d"),sc=240/Math.min(im.width,im.height)*z,w=im.width*sc,h=im.height*sc,mx=(w-240)/2,my=(h-240)/2;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));x.fillStyle="#efe7e4";x.fillRect(0,0,240,240);x.drawImage(im,120-w/2+ox,120-h/2+oy,w,h)};
  const pAv=()=>{const a=q("#cfAv");if(im){if(cv.parentNode!==a){a.innerHTML="";a.appendChild(cv)}q("#cfZw").classList.remove("hidden")}else{a.innerHTML=avatarHTML({nombre:q("#cfN").value||me.nombre,avatar:foto},"big");q("#cfZw").classList.add("hidden")}};
- q("#cfT").value=PREF("dms_th")||"auto";q("#cfL").value=PREF("dms_lang")==="en"?"en":"es";pAv();
+ q("#cfT").value=PREF("dms_th")||"auto";pAv();
  q("#cfN").addEventListener("input",pAv);
  d.addEventListener("click",e=>{if(e.target.closest("[data-x]"))cerrar()});d.addEventListener("cancel",e=>{e.preventDefault();cerrar()});
  q("#cfFoto").onclick=()=>q("#cfFile").click();
@@ -395,7 +396,6 @@ q("#cfFile").onchange=function(){const f=this.files[0];if(!f)return;const t=new 
  q("#cfOut").onclick=salir;
  q("#cfOk").onclick=async()=>{const nom=q("#cfN").value.trim();q("#cfE").textContent="";if(im&&nueva)foto=cv.toDataURL("image/jpeg",.85);
   if(!nom){q("#cfE").textContent="Escribe tu nombre.";return}
-  const lg=q("#cfL").value,lgCambio=lg!==(PREF("dms_lang")==="en"?"en":"es");try{if(lg==="en")localStorage.setItem("dms_lang","en");else localStorage.removeItem("dms_lang")}catch(e){}
   const t=q("#cfT").value;try{if(t==="auto")localStorage.removeItem("dms_th");else localStorage.setItem("dms_th",t)}catch(e){}
   if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
   if(PREF("dms_nosd")==="1"){PREF("dms_nosd","0");aplicarPrefs()}
@@ -403,7 +403,7 @@ q("#cfFile").onchange=function(){const f=this.files[0];if(!f)return;const t=new 
    const {error}=await db.rpc("actualizar_mi_perfil",{p_nombre:nom,p_avatar:nueva?foto:null,p_quitar_avatar:quitar});q("#cfOk").disabled=false;
    if(error){q("#cfE").textContent=/function|actualizar_mi_perfil/i.test(error.message)?"Falta correr migracion_perfil.sql en Supabase para guardar nombre y foto.":error.message;return}
    DAY.me.nombre=nom;DAY.me.avatar=quitar?null:nueva?foto:DAY.me.avatar;pintarUsr();window.dispatchEvent(new CustomEvent("day:perfil"))}
-  cerrar();if(lgCambio){location.reload();return}toast("Configuración guardada")};
+  cerrar();toast("Configuración guardada")};
  d.showModal()}
 async function logout(){await db.auth.signOut();location.replace("index.html")}
 /* Si no hay sesión, manda al login. Devuelve el perfil del usuario. */

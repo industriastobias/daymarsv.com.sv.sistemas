@@ -48,13 +48,13 @@
 <div id="mods"></div>
 </main></div><div id="toast" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
-<script src="js/app.js?v=202612300150"></script>
+<script src="js/app.js?v=202612301310"></script>
 <script>
 (async()=>{const {db,esc,$$,ymd,toast,logout,requireSession,toggleTheme,GRUPOS,svg,visibles,enlace,mountSide}=DAY,$=i=>document.getElementById(i);
 const me=await requireSession();if(!me)return;
 $("app").classList.remove("hidden");
 const hr=new Date().getHours(),saludo=()=>{$("gr").textContent=(hr<12?"Buenos días":hr<19?"Buenas tardes":"Buenas noches")+", "+DAY.me.nombre;$("av").innerHTML=DAY.me.avatar?`<img src="${esc(DAY.me.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc((DAY.me.nombre||"?").charAt(0).toUpperCase())};saludo();addEventListener("day:perfil",saludo);
-$("dt").textContent=new Date().toLocaleDateString(localStorage.getItem("dms_lang")==="en"?"en-US":"es-SV",{weekday:"long",day:"numeric",month:"long"});
+$("dt").textContent=new Date().toLocaleDateString("es-SV",{weekday:"long",day:"numeric",month:"long"});
 $("mods").innerHTML=GRUPOS.filter(g=>visibles(g,me.rol).length).map(g=>`<section class="grp"><div class="gt">${g.t}</div><div class="tiles">${visibles(g,me.rol).map(x=>enlace(x,"tile")).join("")}</div></section>`).join("");DAY.refrescarBadges();
 mountSide($("side"),"menu",me.rol);
 const unaVez=(k,firma)=>{const h=ymd(new Date());try{const v=localStorage.getItem(k)||"";if(v===h+"|"+firma)return false;localStorage.setItem(k,h+"|"+firma)}catch(e){}return true};
