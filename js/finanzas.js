@@ -234,9 +234,9 @@ async function imagenDeudas(L,pag){
  x.fillStyle="#fff";x.fillRect(0,0,W,H);
  x.fillStyle="#662C42";x.fillRect(0,0,W,HH);
  esp("2px");txt("DAYMAR JEWELRY",PX,38,"700 11px "+fam,"#E2B45A");esp("0px");
- txt(pag?"Le debo":"Me deben",PX,70,"700 25px "+fam,"#fff");
+ txt(pag?"Cuentas por pagar":"Cuentas por cobrar",PX,70,"700 25px "+fam,"#fff");
  const f=new Date(),fe=f.toLocaleDateString("es-SV",{day:"numeric",month:"short",year:"numeric"}).replace(".","");
- txt((pag?"Cuentas por pagar":"Cuentas por cobrar")+" · al "+fe,PX,95,"400 12.5px "+fam,"rgba(255,255,255,.82)");
+ txt("Al "+fe,PX,95,"400 12.5px "+fam,"rgba(255,255,255,.82)");
  txt("TOTAL",W-PX,38,"600 11px "+fam,"rgba(255,255,255,.82)","right");
  txt($$(tot),W-PX,74,"700 31px "+fam,"#fff","right");
  txt(L.length+(L.length===1?" cuenta":" cuentas"),W-PX,95,"400 12px "+fam,"rgba(255,255,255,.82)","right");
@@ -256,7 +256,7 @@ async function imagenDeudas(L,pag){
 $("dFx").addEventListener("click",e=>{if(e.target.closest("#dImg"))informeImg()});
 function informeImg(){
  const A=(S.D||[]).filter(d=>d.pend&&(d.k!=="c"||d.c.estado==="pendiente")),cc=A.filter(d=>!d.pag),cp=A.filter(d=>d.pag),sm=L=>$$(L.reduce((s,d)=>s+(+d.debe||0),0));
- const m=modal("Informe en imagen",`<p class="hint" style="margin:0 0 12px">Elige cuál quieres. La imagen se copia para pegarla en WhatsApp.</p><div class="g2i" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="btn g" data-ii="c" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;white-space:normal"><b style="display:block;font-size:16px">Me deben</b><small style="display:block;font-weight:500;opacity:.8">CxC · ${sm(cc)}</small></button><button type="button" class="btn g" data-ii="p" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;white-space:normal"><b style="display:block;font-size:16px">Le debo</b><small style="display:block;font-weight:500;opacity:.8">CxP · ${sm(cp)}</small></button></div>`,{foot:'<button class="btn g" data-x>Cerrar</button>'});
+ const m=modal("Informe en imagen",`<p class="hint" style="margin:0 0 12px">Elige cuál quieres. La imagen se copia para pegarla en WhatsApp.</p><div class="g2i" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button type="button" class="btn g" data-ii="c" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;white-space:normal"><b style="display:block;font-size:16px">Cuentas por cobrar</b><small style="display:block;font-weight:500;opacity:.8">CxC · ${sm(cc)}</small></button><button type="button" class="btn g" data-ii="p" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:76px;white-space:normal"><b style="display:block;font-size:16px">Cuentas por pagar</b><small style="display:block;font-weight:500;opacity:.8">CxP · ${sm(cp)}</small></button></div>`,{foot:'<button class="btn g" data-x>Cerrar</button>'});
  m.el.addEventListener("click",e=>{const b=e.target.closest("[data-ii]");if(!b)return;const pag=b.dataset.ii==="p";m.close();
   const gen=imagenDeudas(pag?cp:cc,pag).then(bl=>{if(!bl)throw new Error("No se pudo generar la imagen");return bl});gen.catch(()=>{});copiarImagen(gen)})}
 $("dNew").onclick=()=>{let pag=false;
