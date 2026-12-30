@@ -233,3 +233,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;o
 }
 /* Filtros tipo ventana en celular: si sobra una tarjeta al final, va centrada entre las dos columnas (pedido del dueño 29 dic 2026) */
 @media(max-width:799px){dialog.sbd .sbl .sbo:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 4px)}}
+/* Ventanas con formulario: más anchas y menos altas en computadora y tablet (pedido del dueño 30 dic 2026) */
+@media(min-width:800px){
+ dialog:not([class]):has(.db .fg){width:min(880px,calc(92vw / var(--zf,1)))!important;max-width:calc(92vw / var(--zf,1))!important}
+ dialog:not([class]) .db .fg:has(#aO) #aO,dialog:not([class]) .db .fg:has(#aB) #aB{grid-column:auto}
+}
