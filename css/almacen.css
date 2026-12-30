@@ -848,3 +848,8 @@ dialog:has(.vsel) .calc div span:last-child{color:var(--ink);font-weight:600}
 dialog:has(.vsel) .calc div.t{font:700 16px "Bricolage Grotesque",sans-serif;color:var(--ink);border:0;margin:0;padding:0}
 /* --zf = zoom de la tablet (app.js): sin dividir, 89vw salía más ancho que la pantalla */
 dialog:has(.vsel),dialog:has(#mlT){width:calc(89vw / var(--zf,1))!important;max-width:calc(89vw / var(--zf,1))!important}
+/* Pendientes (tabla): la guía va debajo del cliente, sin encimarse con Productos (pedido del dueño 30 dic 2026) */
+.ptbl td:has(.bxchip){white-space:normal;min-width:180px}
+.ptbl td:has(.bxchip)>b{display:block}
+.ptbl td .bxchip{display:flex;flex-wrap:wrap;gap:0 6px;width:max-content;max-width:220px;margin:3px 0 0;white-space:normal;font-size:11.5px;line-height:1.35}
+.ptbl td .bxchip span{flex-basis:100%;font-size:11px}
