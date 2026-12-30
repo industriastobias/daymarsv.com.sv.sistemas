@@ -337,3 +337,7 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 .bndt{border-top:1px solid var(--line);margin-top:5px;padding-top:5px;color:var(--ink);font-weight:800}
 .bndt b{font:800 16px "Bricolage Grotesque",sans-serif}
 #bcQ{margin-top:6px}
+/* Finanzas · Anotar: «¿En qué?» y «¿Salió de?» en cuadros parejos de 2 en fila (opción A del dueño, 30 dic 2026) */
+#aCh,#aBk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#aCh button,#aBk button{border-radius:11px;min-height:40px;padding:8px 6px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;font-weight:500}
+#aCh button.on,#aBk button.on{border-color:var(--wine);background:color-mix(in srgb,var(--wine) 16%,transparent);color:var(--ink);font-weight:700}

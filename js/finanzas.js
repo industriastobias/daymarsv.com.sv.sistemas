@@ -177,8 +177,11 @@ function anotar(m){
   <div class="full"><label>Nota <small>(opcional)</small></label><input name="d" maxlength="160" value="${esc(m.descripcion||"")}"></div></div><div class="err2" id="aE" role="alert"></div>`,
   {foot:`${m.id?'<button class="btn g" id="aDel" style="color:var(--bad);margin-right:auto">Eliminar</button>':""}<button class="btn g" data-x>Cancelar</button><button class="btn" id="aOk">Guardar</button>`});
  if(m.id)setTimeout(()=>{try{document.activeElement.blur()}catch(e){}},0);
- const ref=()=>{d.q("#dlC").innerHTML=(ent?CAT_IN:CAT_OUT).map(c=>`<option>${esc(c)}`).join("");d.q("#aO").style.display=ent?"none":"";const cs=ent?CAT_IN:CAT_OUT;d.q("#aCh").innerHTML=cs.map(c=>`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join("");d.el.querySelectorAll("#aT button").forEach(b=>b.classList.toggle("on",(b.dataset.e==="1")===ent))};ref();
- d.q("#aCh").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)d.q("[name=c]").value=b.dataset.c});
+ function marcaC(){const v=(d.q("[name=c]").value||"").trim().toLowerCase();d.el.querySelectorAll("#aCh [data-c]").forEach(b=>b.classList.toggle("on",b.dataset.c.toLowerCase()===v))}
+ const ref=()=>{d.q("#dlC").innerHTML=(ent?CAT_IN:CAT_OUT).map(c=>`<option>${esc(c)}`).join("");d.q("#aO").style.display=ent?"none":"";const cs=ent?CAT_IN:CAT_OUT;d.q("#aCh").innerHTML=cs.map(c=>`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join("");marcaC();d.el.querySelectorAll("#aT button").forEach(b=>b.classList.toggle("on",(b.dataset.e==="1")===ent))};ref();
+ /* «¿En qué?»: se marca la opción elegida (diseño «A · cuadros parejos de 2 en fila», elegido por el dueño 30 dic 2026) */
+ d.q("#aCh").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){d.q("[name=c]").value=b.dataset.c;marcaC()}});
+ d.q("[name=c]").addEventListener("input",marcaC);
  d.q("#aT").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(!b)return;ent=b.dataset.e==="1";ref()});
  d.q("#aOr").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;or=b.dataset.o;d.el.querySelectorAll("#aOr button").forEach(x=>x.classList.toggle("on",x===b))});
  /* banco de donde salió / a donde entró (para Bancos · conciliación, migración 149) */
