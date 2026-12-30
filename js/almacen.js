@@ -603,6 +603,8 @@ async function comprimirFoto(file,max,q){
  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);
  return new Promise(r=>c.toBlob(r,"image/jpeg",q))}
 function ventaRapida(){
+ /* con Venta múltiple activa, ⚡ agrega el producto a esa misma cuenta (pedido del dueño 30 dic 2026) */
+ if(S.multi){formLibre(x=>{S.lb.push(x);guardaLb();resumenMulti();if(S.mlDraw)S.mlDraw();toast("Agregado a la venta: "+x.nombre)});return}
  if(cajaBloqueada()){pedirCaja();return}
  const m=modal("Venta rápida",`
   <div class="fg"><div class="full"><label>Nombre del producto *</label><input id="fqN" maxlength="120" placeholder="Ej: Pulsera sin registrar"></div>
@@ -630,6 +632,15 @@ function ventaRapida(){
   if(ok){m.close();await tras(r.o,r.t,[]);autoFactura(ok,ac,{soloConCorreo:true,soloTienda:fo})}}}
 
 /* ---------- venta múltiple ---------- */
+S.lb=(()=>{try{return JSON.parse(sessionStorage.getItem("dms_cart_lb")||"[]").filter(x=>x&&x.nombre&&x.precio>0&&x.q>0)}catch(e){return []}})();
+function guardaLb(){try{if(S.lb.length)sessionStorage.setItem("dms_cart_lb",JSON.stringify(S.lb));else sessionStorage.removeItem("dms_cart_lb")}catch(e){}}
+function formLibre(ok){const f=modal("Producto que no está en el sistema",`<div class="fg"><div class="full"><label>Nombre del producto *</label><input id="lbN" maxlength="120" placeholder="Ej: Pulsera sin registrar"></div>
+   <div><label>Precio unitario *</label><div class="ig"><span>$</span><input id="lbP" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div></div>
+   <div><label>Cantidad *</label><input id="lbQ" type="number" min="1" step="1" value="1" inputmode="numeric"></div></div><p class="hint">Se vende en esta misma cuenta. No cambia el inventario.</p><div class="err2" id="lbE" role="alert"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="lbOk">Agregar a la venta</button>`});
+  setTimeout(()=>{try{f.q("#lbN").focus()}catch(e){}},80);
+  f.q("#lbOk").onclick=()=>{const n=f.q("#lbN").value.trim(),pr=r2(parseFloat(f.q("#lbP").value)||0),q=parseInt(f.q("#lbQ").value,10);
+   if(!n){f.q("#lbE").textContent="Escribe el nombre del producto.";return}if(!(pr>0)){f.q("#lbE").textContent="El precio debe ser mayor a cero.";return}if(!Number.isInteger(q)||q<1){f.q("#lbE").textContent="La cantidad debe ser 1 o más.";return}
+   f.close();ok({nombre:n,precio:pr,q})}}
 function addSel(id,n){const p=S.byId.get(id);if(!p)return;if(p.vars){elegirColor(p,e=>addSel(e.id,n));return}if(p.stock<1){toast("Sin stock: "+p.nombre);snd("err");return}
  const c=S.sel.get(id)||0;if(c>=p.stock){toast("Ya tienes todo el stock de "+p.nombre);snd("err");return}
  S.sel.set(id,c+(n||1));snd("beep");toast((c?"+1 ":"Agregado: ")+p.nombre);
@@ -640,17 +651,17 @@ function togSel(id,on){const p=S.byId.get(id);if(!p)return;if(p.vars){if(on)eleg
 function lineasMulti(){return [...S.sel].map(([id,q])=>({p:S.byId.get(id),q})).filter(l=>l.p)}
 function resumenMulti(){
  $("mBar").classList.toggle("hidden",!S.multi);try{if(S.multi&&S.sel.size)sessionStorage.setItem("dms_cart",JSON.stringify([...S.sel]));else if(!S.multi||!S.sel.size)sessionStorage.removeItem("dms_cart")}catch(e){}if(!S.multi)return;
- const L=lineasMulti(),u=L.reduce((s,l)=>s+(l.q>0?l.q:0),0),sub=L.reduce((s,l)=>s+cents(l.p.fin)*(l.q>0?l.q:0),0);
- $("mCount").textContent=L.length;$("mUnits").textContent=u;$("mSub").textContent=$$(sub/100);$("mGo").disabled=!L.length}
-function modoMulti(on){S.multi=on===undefined?!S.multi:on;if(!S.multi)S.sel.clear();
+ const L=lineasMulti(),u=L.reduce((s,l)=>s+(l.q>0?l.q:0),0)+S.lb.reduce((a,x)=>a+x.q,0),sub=L.reduce((s,l)=>s+cents(l.p.fin)*(l.q>0?l.q:0),0)+S.lb.reduce((a,x)=>a+cents(x.precio)*x.q,0);
+ $("mCount").textContent=L.length+S.lb.length;$("mUnits").textContent=u;$("mSub").textContent=$$(sub/100);$("mGo").disabled=!L.length&&!S.lb.length}
+function modoMulti(on){S.multi=on===undefined?!S.multi:on;if(!S.multi){S.sel.clear();S.lb=[];guardaLb()}
  $("bMulti").classList.toggle("on",S.multi);$("bMulti").setAttribute("aria-pressed",String(S.multi));
  if(S.tab!=="inv")tab("inv");pintarInv()}
 function abrirMulti(){
  if(cajaBloqueada()){pedirCaja();return}
- const L=lineasMulti();if(!L.length){toast("Marca al menos un producto");return}
+ const L=lineasMulti();if(!L.length&&!S.lb.length){toast("Marca al menos un producto");return}
  const m=modal("Venta múltiple",`<div class="mlt" id="mlT"></div><div class="mladd"><input id="mlS" type="search" autocomplete="off" placeholder="Agregar otro producto: nombre, código o barras"><div id="mlR" class="mlr hidden"></div></div><button type="button" class="btn g sm mllb" id="mlLb">+ Producto que no está en el sistema</button><div class="ml" id="mlL"></div><div style="text-align:right;margin-top:6px"><button class="btn g sm" id="mlClr" type="button">Vaciar</button></div><div id="mlO" style="margin-top:12px">${optHTML()}</div>`,{big:false,foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="mlGo">Confirmar venta</button>`,onclose:resumenMulti});
  /* productos que no están en el sistema, en la misma cuenta (pedido del dueño, 28 dic 2026) */
- const LB=[],subLB=()=>LB.reduce((a,x)=>a+cents(x.precio)*x.q,0);
+ const LB=S.lb,subLB=()=>LB.reduce((a,x)=>a+cents(x.precio)*x.q,0);
  const sub=()=>lineasMulti().reduce((s,l)=>s+(Number.isInteger(l.q)&&l.q>0?cents(l.p.fin)*l.q:0),0)+subLB();
  const of=optForm(m.q("#mlO"),sub,null);
  if(S.pedidoPV){if(S.pedidoPV.cli)of.setCli(S.pedidoPV.cli);of.setTy(S.pedidoPV.tipo==="entrega_pendiente"?"entrega_pendiente":"cod");if(S.pedidoPV.metodo==="Transferencia"||S.pedidoPV.metodo==="Tarjeta"){const b=m.q('[data-pm="'+S.pedidoPV.metodo+'"]');if(b)b.click()}const ev=m.q("[name=envio]");if(ev&&S.pedidoPV.envio)ev.value=S.pedidoPV.envio.toFixed(2);of.calc()}
@@ -666,7 +677,7 @@ function abrirMulti(){
   m.q("#mlT").innerHTML=NL?`<span><b>${NL}</b> producto${NL===1?"":"s"} · <b>${U}</b> unidad${U===1?"":"es"}</span><b class="mtt">${$$(SB/100)}</b>`:"";m.q("#mlGo").textContent=NL?"Confirmar venta · "+$$(SB/100):"Confirmar venta";
   of.calc();resumenMulti()};
  m.q("#mlL").addEventListener("click",e=>{const rm=e.target.closest("[data-rm]"),st=e.target.closest("[data-st]");
-  const rl=e.target.closest("[data-rml]");if(rl){LB.splice(+rl.dataset.rml,1);draw();return}
+  const rl=e.target.closest("[data-rml]");if(rl){LB.splice(+rl.dataset.rml,1);guardaLb();draw();return}
   if(rm){togSel(rm.dataset.rm,false);draw()}
   if(st){const id=st.dataset.id,p=S.byId.get(id),n=Math.min(p.stock,Math.max(1,(S.sel.get(id)||1)+(+st.dataset.st)));S.sel.set(id,n);draw()}});
  m.q("#mlL").addEventListener("input",e=>{const i=e.target.closest("[data-q]");if(!i)return;const id=i.dataset.q,p=S.byId.get(id),n=parseInt(i.value,10);
@@ -678,14 +689,8 @@ function abrirMulti(){
  const addP=id=>{const p=S.byId.get(id);if(!p)return;if(p.vars){elegirColor(p,e=>addP(e.id));return}const c=S.sel.get(id)||0;if(c>=p.stock){toast("Ya tienes todo el stock");return}S.sel.set(id,c+1);bs.value="";br.classList.add("hidden");draw();bs.focus()};
  br.addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)addP(b.dataset.add)});
  bs.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();const q=bs.value.trim(),x=S.all.find(p=>p.codigo_barras&&p.codigo_barras===q)||(br.querySelector("[data-add]")&&S.byId.get(br.querySelector("[data-add]").dataset.add));if(x)addP(x.id)}});
- m.q("#mlClr").onclick=async()=>{if(!S.sel.size&&!LB.length)return;if(await confirmar("Se quitarán todos los productos de esta venta.",{titulo:"Vaciar venta",ok:"Vaciar",peligro:true})){S.sel.clear();LB.length=0;draw()}};
- m.q("#mlLb").onclick=()=>{const f=modal("Producto que no está en el sistema",`<div class="fg"><div class="full"><label>Nombre del producto *</label><input id="lbN" maxlength="120" placeholder="Ej: Pulsera sin registrar"></div>
-   <div><label>Precio unitario *</label><div class="ig"><span>$</span><input id="lbP" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div></div>
-   <div><label>Cantidad *</label><input id="lbQ" type="number" min="1" step="1" value="1" inputmode="numeric"></div></div><p class="hint">Se vende en esta misma cuenta. No cambia el inventario.</p><div class="err2" id="lbE" role="alert"></div>`,{foot:`<button class="btn g" data-x>Cancelar</button><button class="btn" id="lbOk">Agregar a la venta</button>`});
-  setTimeout(()=>{try{f.q("#lbN").focus()}catch(e){}},80);
-  f.q("#lbOk").onclick=()=>{const n=f.q("#lbN").value.trim(),pr=r2(parseFloat(f.q("#lbP").value)||0),q=parseInt(f.q("#lbQ").value,10);
-   if(!n){f.q("#lbE").textContent="Escribe el nombre del producto.";return}if(!(pr>0)){f.q("#lbE").textContent="El precio debe ser mayor a cero.";return}if(!Number.isInteger(q)||q<1){f.q("#lbE").textContent="La cantidad debe ser 1 o más.";return}
-   LB.push({nombre:n,precio:pr,q});f.close();draw();toast("Agregado: "+n)}};
+ m.q("#mlClr").onclick=async()=>{if(!S.sel.size&&!LB.length)return;if(await confirmar("Se quitarán todos los productos de esta venta.",{titulo:"Vaciar venta",ok:"Vaciar",peligro:true})){S.sel.clear();LB.length=0;guardaLb();draw()}};
+ m.q("#mlLb").onclick=()=>formLibre(x=>{LB.push(x);guardaLb();draw();toast("Agregado: "+x.nombre)});
  draw();S.mlDraw=draw;const _mc=m.close;m.close=()=>{S.mlDraw=null;S.pedidoPV=null;_mc()};if(matchMedia("(pointer:fine)").matches)setTimeout(()=>bs.focus(),50);
  m.q("#mlGo").onclick=async()=>{let r;const L=lineasMulti();
   try{if(!L.length&&!LB.length)throw new Error("Selecciona al menos un producto.");
@@ -693,7 +698,7 @@ function abrirMulti(){
   catch(e){m.q("[data-err]").textContent=e.message;snd("err");return}
   const ac=of.autoFac(),fo=of.facOff();const ok=await espera(async()=>{return await regVenta(L.map(l=>{const it={producto_id:l.p.real||l.p.id,cantidad:l.q};if(l.p.vid)it.variante_id=l.p.vid;return it}).concat(LB.map(x=>({libre:true,nombre:x.nombre,precio:x.precio,cantidad:x.q,categoria:"Venta rápida"}))),r.o)},"Registrando venta…");
   if(ok&&S.pedidoPV){const pv=S.pedidoPV;S.pedidoPV=null;try{await rpc("vincular_pedido_linea",{p_id:pv.id,p_venta:ok})}catch(e){toast("Venta lista, pero no se pudo marcar el pedido en línea: "+e.message)}}
-  if(ok){S.sel.clear();m.close();await tras(r.o,r.t,L.map(l=>({id:l.p.id,q:l.q})));autoFactura(ok,ac,{soloConCorreo:true,soloTienda:fo});toast("Venta múltiple registrada: "+(L.length+LB.length)+" productos en un solo pedido.")}
+  if(ok){S.sel.clear();LB.length=0;guardaLb();m.close();await tras(r.o,r.t,L.map(l=>({id:l.p.id,q:l.q})));autoFactura(ok,ac,{soloConCorreo:true,soloTienda:fo});toast("Venta múltiple registrada: "+(L.length+LB.length)+" productos en un solo pedido.")}
   else await cargarProductos().then(()=>filtrar(true)).catch(()=>{})}}
 
 /* ---------- líneas de un pedido (se usan en pendientes, hoy e historial) ---------- */
@@ -1928,7 +1933,7 @@ document.addEventListener("visibilitychange",async()=>{
 drawHist();
 await db.rpc("aplicar_programados");
 await espera(async()=>{await Promise.all([cargarProductos(),cargarPend()])},"Cargando inventario…");
-try{const c=JSON.parse(sessionStorage.getItem("dms_cart")||"[]"),ok=c.filter(([id,q])=>S.byId.has(id)&&q>0&&q<=S.byId.get(id).stock);if(ok.length){S.sel=new Map(ok);S.multi=true;$("bMulti").classList.add("on");$("bMulti").setAttribute("aria-pressed","true");toast("Recuperé tu venta múltiple en curso")}}catch(e){}
+try{const c=JSON.parse(sessionStorage.getItem("dms_cart")||"[]"),ok=c.filter(([id,q])=>S.byId.has(id)&&q>0&&q<=S.byId.get(id).stock);if(ok.length||S.lb.length){S.sel=new Map(ok);S.multi=true;$("bMulti").classList.add("on");$("bMulti").setAttribute("aria-pressed","true");toast("Recuperé tu venta múltiple en curso")}}catch(e){}
 {const h0=(location.hash||"").slice(1);if(!SOLO&&h0==="pend")location.replace("pendientes.html");else tab(SOLO?"pend":["hoy","ven","fac"].concat(UR?["urb"]:[]).includes(h0)?h0:"inv")}if(UR)UR.badge();filtrar();cargarCaja();
 try{const c=JSON.parse(sessionStorage.getItem("dms_cli_sel")||"null");if(c&&c.nombre&&!SOLO)setTimeout(()=>toast("Vendiendo a "+c.nombre+": toca «Vender» en el producto"),600)}catch(e){}
 await (async()=>{let pv=null;try{pv=JSON.parse(sessionStorage.getItem("dms_pedido_pv")||"null");sessionStorage.removeItem("dms_pedido_pv")}catch(e){}
