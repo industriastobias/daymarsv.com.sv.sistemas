@@ -346,3 +346,7 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 /* Informes: Imprimir y Excel en una sola línea, alineados a la derecha (pedido del dueño 30 dic 2026) */
 .ctl.ibt{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-end;gap:8px;align-items:center}
 .ctl.ibt .btn{flex:0 0 auto;width:auto!important;margin:0!important;white-space:nowrap}
+/* Informes: PDF y Excel como íconos (pedido del dueño 30 dic 2026) */
+.ctl.ibt{margin:0 0 8px}
+.ctl.ibt .ibic{width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:12px;border:1px solid var(--line,#e5dde0);background:var(--card,#fff);cursor:pointer}
+.ctl.ibt .ibic:active{transform:scale(.95)}
