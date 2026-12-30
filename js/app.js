@@ -62,6 +62,7 @@ async function pintarAvisos(q){
  const box=q("#cfPush");if(!box)return;const adm=DAY.me&&DAY.me.rol==="admin";
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){box.innerHTML='<p class="cf-m" style="margin:0">Este navegador no permite avisos.'+(esIOS()?" En iPhone hay que instalar la app primero: Compartir → Agregar a pantalla de inicio, y abrirla desde el ícono.":"")+"</p>";return}
  if(esIOS()&&!instalada()){box.innerHTML='<p class="cf-m" style="margin:0">En iPhone los avisos solo funcionan con la app instalada: toca Compartir → <b>Agregar a pantalla de inicio</b>, abre el sistema desde ese ícono y vuelve aquí.</p>';return}
+ if(Notification.permission==="granted"&&!(await suscripcionActual()))await renovarAvisos();
  const sub=await suscripcionActual(),perm=Notification.permission;
  if(perm==="denied"){box.innerHTML='<p class="cf-m" style="margin:0">Los avisos están bloqueados en este navegador. Actívalos en los permisos del sitio (candado junto a la dirección) y vuelve aquí.</p>';return}
  const n=await db.rpc("mis_dispositivos_push").then(r=>r.data||0,()=>0);
@@ -79,11 +80,14 @@ async function pintarAvisos(q){
 /* Al abrir la app: si este dispositivo tiene avisos permitidos, vuelve a guardar su suscripción (o crea una nueva si se perdió). */
 async function renovarAvisos(){try{
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)||Notification.permission!=="granted")return;
- const hoy=new Date().toDateString();if(localStorage.getItem("dms_push_ok")===hoy)return;
+ /* Cada vez que se abre la app: si el teléfono perdió la suscripción (Chrome en Android a veces la borra), se crea otra sola sin preguntar */
  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PUSH.pub)});
- const j=s.toJSON();const r=await db.rpc("guardar_suscripcion_push",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_dispositivo:(esIOS()?"iPhone":/Android/.test(navigator.userAgent)?"Android":"Computadora")});
- if(!r.error){localStorage.setItem("dms_push_ok",hoy);regWorker(j)}}catch(e){}}
+ const j=s.toJSON(),hoy=new Date().toDateString(),clave=hoy+"|"+j.endpoint;
+ if(localStorage.getItem("dms_push_ok")===clave)return;   /* ya guardada hoy con este mismo endpoint */
+ const r=await db.rpc("guardar_suscripcion_push",{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_dispositivo:(esIOS()?"iPhone":/Android/.test(navigator.userAgent)?"Android":"Computadora")});
+ if(!r.error){localStorage.setItem("dms_push_ok",clave);regWorker(j)}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.DAY&&DAY.me)renovarAvisos()});
 async function importarTienda(btn){
  const t0=btn.textContent;btn.disabled=true;btn.textContent="Leyendo la tienda…";
  try{
