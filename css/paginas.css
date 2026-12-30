@@ -295,7 +295,7 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 .fqq small{font-size:12px;font-weight:700;color:var(--mute)}.fqq b{display:block;font-size:17px;margin:2px 0}.fqq span{font-size:12px;color:var(--mute)}
 @media(min-width:1100px){.fqg{grid-template-columns:repeat(3,1fr)}}
 /* Finanzas → Bancos · conciliación bancaria (opción A, 30 dic 2026; bancosPintar en finanzas.js) */
-#p-ban{max-width:860px}
+#p-ban{max-width:none}
 .bnch{display:flex;gap:8px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}.bnch::-webkit-scrollbar{display:none}
 .bnc{flex:1 0 auto;min-width:150px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 10px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;text-align:left}
 .bnc.on{border-color:var(--wine);box-shadow:0 0 0 1px var(--wine) inset}
