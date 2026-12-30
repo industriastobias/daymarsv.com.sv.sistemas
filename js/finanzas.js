@@ -173,6 +173,7 @@ function anotar(m){
   <div class="fg"><div><label>Monto ($)</label><input name="mo" type="number" min="0.01" step="0.01" inputmode="decimal" value="${m.monto}"${m.id?"":" autofocus"}></div><div><label>Fecha</label><input name="f" type="date" value="${m.fecha}"></div>
   <div class="full"><label>¿En qué? <small>(elige o escribe)</small></label><input name="c" list="dlC" maxlength="60" value="${esc(m.categoria)}"><datalist id="dlC"></datalist><div class="chs" id="aCh"></div></div>
   <div class="full" id="aO"><label>¿De dónde salió el dinero?</label><div class="tp" id="aOr"><button type="button" data-o="ventas" class="${or==="ventas"?"on":""}">De las ventas</button><button type="button" data-o="propio" class="${or==="propio"?"on":""}">Crédito</button></div></div>
+  <div class="full hidden" id="aB"><label id="aBl">¿Por el banco?</label><div class="chs fbk" id="aBk"></div></div>
   <div class="full"><label>Nota <small>(opcional)</small></label><input name="d" maxlength="160" value="${esc(m.descripcion||"")}"></div></div><div class="err2" id="aE" role="alert"></div>`,
   {foot:`${m.id?'<button class="btn g" id="aDel" style="color:var(--bad);margin-right:auto">Eliminar</button>':""}<button class="btn g" data-x>Cancelar</button><button class="btn" id="aOk">Guardar</button>`});
  if(m.id)setTimeout(()=>{try{document.activeElement.blur()}catch(e){}},0);
@@ -180,10 +181,16 @@ function anotar(m){
  d.q("#aCh").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)d.q("[name=c]").value=b.dataset.c});
  d.q("#aT").addEventListener("click",e=>{const b=e.target.closest("[data-e]");if(!b)return;ent=b.dataset.e==="1";ref()});
  d.q("#aOr").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(!b)return;or=b.dataset.o;d.el.querySelectorAll("#aOr button").forEach(x=>x.classList.toggle("on",x===b))});
+ /* banco de donde salió / a donde entró (para Bancos · conciliación, migración 149) */
+ let bk=m.banco||"";const bkP=()=>{const L=(window.DIN&&DIN.lista()&&DIN.lista().cuentas)||[];d.q("#aB").classList.toggle("hidden",!L.length);d.q("#aBl").textContent=ent?"¿Entró a un banco?":"¿Salió de un banco?";
+  d.q("#aBk").innerHTML=[`<button type="button" data-bk="" class="${bk?"":"on"}">No · efectivo</button>`].concat(L.map(c=>{const k=c.banco+(c.numero?" · "+c.numero:"");return `<button type="button" data-bk="${esc(k)}" class="${bk===k?"on":""}">${esc(String(c.banco).replace(/^banco\s+/i,""))}${c.numero?" ·"+esc(c.numero):""}</button>`})).join("")};
+ if(window.DIN)DIN.cargar().then(bkP).catch(()=>{});
+ d.q("#aBk").addEventListener("click",e=>{const b=e.target.closest("[data-bk]");if(!b)return;bk=b.dataset.bk;d.el.querySelectorAll("#aBk button").forEach(x=>x.classList.toggle("on",x===b))});
+ d.q("#aT").addEventListener("click",()=>{if(window.DIN&&DIN.lista())bkP()});
  const g=n=>d.q(`[name=${n}]`).value.trim();
  d.q("#aOk").onclick=async()=>{const mo=Number(g("mo"));if(!(mo>0)){d.q("#aE").textContent="Escribe un monto mayor a cero.";return}if(!g("f")){d.q("#aE").textContent="Elige la fecha.";return}if(!g("c")){d.q("#aE").textContent="Escribe en qué fue.";return}
-  const row={tipo:ent?"ingreso":(m.tipo&&m.tipo!=="ingreso"?m.tipo:"gasto"),fecha:g("f"),monto:r2(mo),categoria:g("c"),descripcion:g("d")||null,origen:ent?"ventas":or};
-  const ok=await espera(async()=>{const {error}=m.id?await db.from("fin_movimientos").update(row).eq("id",m.id):await db.from("fin_movimientos").insert({...row,metodo:"Efectivo",creado_por:me.id});if(error)throw new Error(error.message);return true});
+  const row={tipo:ent?"ingreso":(m.tipo&&m.tipo!=="ingreso"?m.tipo:"gasto"),fecha:g("f"),monto:r2(mo),categoria:g("c"),descripcion:g("d")||null,origen:ent?"ventas":or,banco:bk||null};
+  const ok=await espera(async()=>{const {error}=m.id?await db.from("fin_movimientos").update(row).eq("id",m.id):await db.from("fin_movimientos").insert({...row,metodo:bk?"Transferencia":"Efectivo",creado_por:me.id});if(error)throw new Error(error.message);return true});
   if(ok){d.close();toast("Guardado");await refrescar()}};
  const del=d.q("#aDel");if(del)del.onclick=async()=>{if(!await pedirClave("Vas a eliminar este movimiento."))return;
   const ok=await espera(async()=>{const {error}=await db.from("fin_movimientos").delete().eq("id",m.id);if(error)throw new Error(error.message);return true});if(ok){d.close();toast("Eliminado");await refrescar()}}}
@@ -368,7 +375,83 @@ $("mSg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b)
 $("mQ").addEventListener("input",deb(lista,150));
 $("mL").addEventListener("click",e=>{const rv=e.target.closest("[data-dv]");if(rv){const d=S.D.find(x=>x.key===rv.dataset.dv);if(d)ventana(d);return}if(!ESP)return;const r=e.target.closest("[data-id]");if(r)anotar(S.M.find(x=>x.id===r.dataset.id))});
 $("mXls").onclick=()=>S.f==="abo"?excel("finanzas-abonos",[{n:"Abonos",c:[["Fecha",12],["Cliente",26],["Concepto",34],["Forma de pago",16],["Abono",12,"money"],["Le queda",12,"money"]],f:abonosPeriodo().map(({d,a,dia})=>[dia,d.quien,d.conc,a.met||"",a.m,a.queda])}]):excel("finanzas-movimientos",[{n:"Movimientos",c:[["Fecha",12],["Entró / Salió",14],["En qué",26],["Nota",36],["Monto",12,"money"],["De dónde salió",20]],f:S.VD.map(v=>[String(v.dia).slice(0,10),"Entró",(v.clase==="abono"?"Abono · venta #":"Venta #")+v.numero+(v.clase==="pagado"?" (falta entregar)":v.clase==="inicial"?" (pago inicial)":""),v.cliente||"",Math.round(+v.monto*100)/100,""]).concat((S.DV||[]).map(d=>[String(d.fecha).slice(0,10),+d.monto_nuevo-+d.monto_devuelto>0?"Entró":"Salió",(d.tipo==="cambio"?"Cambio #":"Devolución #")+d.numero,d.cliente_nombre||"",Math.abs(Math.round((+d.monto_nuevo-+d.monto_devuelto)*100)/100),""])).concat(S.M.map(m=>[m.fecha,m.tipo==="ingreso"?"Entró":"Salió",m.categoria||"",m.descripcion||"",+m.monto,m.tipo==="ingreso"?"":(m.origen==="propio"?"Crédito":"De las ventas")]))}]);
-const IC={res:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mov:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',cue:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'};
+/* ---------- Bancos · conciliación bancaria (opción «A · lista con casillas», elegida por el dueño el 30 dic 2026; migración 149) ----------
+   Por cuenta y mes: saldo según el banco, movimientos del sistema que entraron/salieron de esa cuenta (ventas y abonos con «Entró a»,
+   entradas/salidas anotadas con su banco) con casilla «sale en el banco», cargos/abonos del estado de cuenta y «Cerrar mes». */
+const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const MES3=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const BN={i:0,mes:null,d:null,L:[]};
+const bnKey=c=>c.banco+(c.numero?" · "+c.numero:"");
+const bnLogo=c=>{const col=/^#[0-9a-f]{3,8}$/i.test(c.color||"")?c.color:"#6B2D3E";
+ return c.logo?`<span class="bnl" style="background:${col}"><img src="${esc(logoU(c,col))}" alt=""></span>`:`<span class="bnl bni" style="background:${col}">${esc((c.banco||"?").replace(/^banco\s+/i,"").charAt(0).toUpperCase())}</span>`};
+const bnMes=d=>{const [y,m]=String(d).split("-").map(Number);return MESES[m-1]+" "+y};
+const bnDia=d=>{const [,m,dd]=String(d).slice(0,10).split("-").map(Number);return dd+" "+MES3[m-1]};
+const bnN=n=>(n<0?"−":"")+$$(Math.abs(n));
+async function bancosCargar(){
+ if(!BN.mes){const h=new Date();BN.mes=h.getFullYear()+"-"+String(h.getMonth()+1).padStart(2,"0")+"-01"}
+ try{if(window.DIN){await DIN.cargar();BN.L=((DIN.lista()||{}).cuentas)||[]}}catch(e){BN.L=[]}
+ if(!BN.L.length){BN.d=null;bancosPintar();return}
+ if(BN.i>=BN.L.length)BN.i=0;
+ $("bnB").innerHTML='<p class="hint">Cargando…</p>';
+ const {data,error}=await db.rpc("banco_conc",{p_cuenta:bnKey(BN.L[BN.i]),p_mes:BN.mes});
+ if(error){$("bnB").innerHTML=`<div class="empty card">${/banco_conc|function/i.test(error.message)?"Falta aplicar la actualización de la base (migración 149).":esc(error.message)}</div>`;return}
+ BN.d=data;bancosPintar()}
+function bancosPintar(){const B=$("bnB");
+ if(!BN.L.length){B.innerHTML=`<div class="empty card">Todavía no hay cuentas de banco. Agrégalas con el botón 🏦 de arriba.</div>`;return}
+ const d=BN.d;if(!d)return;const P=d.puede&&!d.cerrado,M=d.movs||[],nOk=M.filter(x=>x.ok).length,dif=d.diferencia==null?null:+d.diferencia;
+ const mesN=MESES[+String(d.mes).slice(5,7)-1].toLowerCase();
+ B.innerHTML=`<div class="bnch">${BN.L.map((c,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnLogo(c)}<span>${esc(String(c.banco).replace(/^banco\s+/i,""))}${c.numero?" ·"+esc(c.numero):""}</span></button>`).join("")}</div>
+ <div class="bnm"><button type="button" data-bm="-1" aria-label="Mes anterior">‹</button><b>${bnMes(d.mes)}</b><button type="button" data-bm="1" aria-label="Mes siguiente">›</button></div>
+ <div class="card bns"><div class="bns1"><div><small>SALDO SEGÚN EL BANCO</small><b class="bnbig">${d.saldo_banco==null?"—":bnN(+d.saldo_banco)}</b></div>${d.cerrado?'<span class="bnlock">🔒 Cerrado</span>':P?`<button type="button" class="btn g sm" id="bnSal">${d.saldo_banco==null?"Escribir":"Cambiar"}</button>`:""}</div>
+  <div class="bns2"><span>Según el sistema <b>${bnN(+d.saldo_sistema)}</b></span>${dif==null?'<span class="mut">Escribe el saldo de tu estado de cuenta</span>':Math.abs(dif)<0.005?'<b class="pos">✓ Cuadra</b>':`<b class="neg">Diferencia ${dif>0?"+":"−"}${$$(Math.abs(dif))}</b>`}</div>
+  <div class="bns3">Saldo inicial ${bnN(+d.saldo_inicial)} · ${d.inicial_fijo?"del cierre del mes anterior":"primer mes conciliado"}</div></div>
+ <div class="bnh"><span>Movimientos · ${nOk} de ${M.length} ✓</span>${P?'<button type="button" id="bnAdd">+ Cargo o abono del banco</button>':""}</div>
+ ${M.length?`<div class="card bnl0">${M.map((x,i)=>`<div class="bnr${x.ok?"":" no"}" data-bi="${i}"><span class="bncb${x.ok?" on":""}${x.tipo==="banco"?" fx":""}">${x.ok?"✓":""}</span><span class="bnt"><b>${esc(x.concepto)}</b><small>${bnDia(x.fecha)}${x.detalle?" · "+esc(x.detalle):""}${x.antes?" · pendiente de antes":""}${x.otro?" · salió en el banco en "+MES3[+String(x.otro).slice(5,7)-1]:""}${!x.ok&&x.tipo!=="banco"&&!x.antes&&!x.otro?" · no aparece en el banco":""}</small></span><b class="${+x.monto<0?"neg":"pos"}">${+x.monto<0?"−":"+"}${$$(Math.abs(+x.monto))}</b></div>`).join("")}</div>`:`<div class="empty card">No hay movimientos de esta cuenta en ${mesN}. Las ventas y abonos con «Entró a» esta cuenta salen aquí solos.</div>`}
+ <div class="bnf"><button type="button" class="btn g" id="bnXls"${M.length?"":" disabled"}>Exportar Excel</button>${d.puede?(d.cerrado?`<button type="button" class="btn g" id="bnAb">Abrir ${mesN} de nuevo</button>`:`<button type="button" class="btn" id="bnCe">Cerrar ${mesN}</button>`):""}</div>
+ <p class="hint bnhint">Marca ✓ lo que sí sale en tu estado de cuenta. Cuando la diferencia sea $0.00, cierra el mes: su saldo pasa como saldo inicial del mes siguiente.</p>`}
+function bnSaldo(){const d=BN.d;
+ const m=modal("Saldo del banco",`<div class="fg"><div class="full"><label>Saldo que dice tu estado de cuenta al final de ${bnMes(d.mes).toLowerCase()} ($)</label><input id="bsV" type="number" step="0.01" inputmode="decimal" value="${d.saldo_banco==null?"":(+d.saldo_banco).toFixed(2)}" autofocus></div>
+  ${d.inicial_fijo?"":`<div class="full"><label>Saldo al empezar el mes ($) <small>(solo la primera vez)</small></label><input id="bsI" type="number" step="0.01" inputmode="decimal" value="${(+d.saldo_inicial).toFixed(2)}"></div>`}</div><div class="err2" id="bsE" role="alert"></div>`,
+  {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="bsOk">Guardar</button>'});
+ m.q("#bsOk").onclick=async()=>{const v=m.q("#bsV").value.trim(),ii=m.q("#bsI");if(v===""||isNaN(+v)){m.q("#bsE").textContent="Escribe el saldo.";return}
+  const ok=await espera(async()=>{const {error}=await db.rpc("banco_mes_guardar",{p_cuenta:d.cuenta,p_mes:d.mes,p_saldo_banco:r2(+v),p_saldo_inicial:ii&&ii.value.trim()!==""?r2(+ii.value):null});if(error)throw new Error(error.message);return true});
+  if(ok){m.close();await bancosCargar()}}}
+function bnCargo(){const d=BN.d,hoy=ymd(new Date()),fin=new Date(+d.mes.slice(0,4),+d.mes.slice(5,7),0),f0=hoy.slice(0,7)===d.mes.slice(0,7)?hoy:ymd(fin);let sale=true;
+ const CH=["Comisión","Cargo por manejo","Intereses","Depósito","Retiro","Pago con tarjeta","Impuesto"];
+ const m=modal("Movimiento del banco",`<div class="tp" id="bcT"><button type="button" data-s="1" class="on">Salió (cargo)</button><button type="button" data-s="0">Entró (abono)</button></div>
+  <div class="fg"><div><label>Monto ($)</label><input id="bcM" type="number" min="0.01" step="0.01" inputmode="decimal" autofocus></div><div><label>Fecha</label><input id="bcF" type="date" value="${f0}"></div>
+  <div class="full"><label>¿Qué fue?</label><input id="bcC" maxlength="120"><div class="chs">${CH.map(c=>`<button type="button" data-c="${c}">${c}</button>`).join("")}</div></div></div>
+  <p class="hint">Solo lo que sale en tu estado de cuenta y no está en el sistema.</p><div class="err2" id="bcE" role="alert"></div>`,
+  {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="bcOk">Guardar</button>'});
+ m.q("#bcT").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;sale=b.dataset.s==="1";m.el.querySelectorAll("#bcT button").forEach(x=>x.classList.toggle("on",x===b))});
+ m.el.querySelector(".chs").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;m.q("#bcC").value=b.dataset.c;if(/Intereses|Depósito/.test(b.dataset.c)){sale=false;m.el.querySelectorAll("#bcT button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))}});
+ m.q("#bcOk").onclick=async()=>{const mo=+m.q("#bcM").value,f=m.q("#bcF").value,c=m.q("#bcC").value.trim(),E=m.q("#bcE");
+  if(!(mo>0)){E.textContent="Escribe un monto mayor a cero.";return}if(!f){E.textContent="Elige la fecha.";return}if(!c){E.textContent="Escribe qué fue.";return}
+  const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:d.cuenta,p_fecha:f,p_monto:r2(sale?-mo:mo),p_concepto:c});if(error)throw new Error(error.message);return true});
+  if(ok){m.close();if(f.slice(0,7)!==d.mes.slice(0,7)){BN.mes=f.slice(0,7)+"-01"}await bancosCargar()}}}
+$("bnB").addEventListener("click",async e=>{const d=BN.d;
+ const bc=e.target.closest("[data-bc]");if(bc){BN.i=+bc.dataset.bc;await bancosCargar();return}
+ const bm=e.target.closest("[data-bm]");if(bm){const [y,mm]=BN.mes.split("-").map(Number),n=new Date(y,mm-1+(+bm.dataset.bm),1);BN.mes=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-01";await bancosCargar();return}
+ if(!d)return;
+ if(e.target.closest("#bnSal")){bnSaldo();return}
+ if(e.target.closest("#bnAdd")){bnCargo();return}
+ if(e.target.closest("#bnXls")){excel("conciliacion-"+String(d.cuenta).replace(/[^\w]+/g,"-")+"-"+d.mes.slice(0,7),[{n:"Conciliación",c:[["Fecha",12],["Concepto",36],["Detalle",26],["Monto",12,"money"],["En el banco",12]],
+  f:[["","Saldo inicial","",+d.saldo_inicial,""]].concat((d.movs||[]).map(x=>[String(x.fecha).slice(0,10),x.concepto,x.detalle||"",+x.monto,x.ok?"Sí":"No"])).concat([["","Saldo según el sistema","",+d.saldo_sistema,""],["","Saldo según el banco","",d.saldo_banco==null?"":+d.saldo_banco,""],["","Diferencia","",d.diferencia==null?"":+d.diferencia,""]])}]);return}
+ if(e.target.closest("#bnCe")){if(d.saldo_banco==null){toast("Escribe primero el saldo que dice el banco");bnSaldo();return}
+  if(Math.abs(+d.diferencia)>=0.005){toast("Todavía no cuadra: diferencia de "+bnN(+d.diferencia));return}
+  if(!await UI.confirmar(`¿Cerrar ${bnMes(d.mes).toLowerCase()}? El saldo ${bnN(+d.saldo_banco)} pasa como saldo inicial del mes siguiente y ya no se podrá marcar ni anotar en este mes.`,{ok:"Cerrar mes",titulo:"Cerrar mes"}))return;
+  const ok=await espera(async()=>{const {error}=await db.rpc("banco_cerrar",{p_cuenta:d.cuenta,p_mes:d.mes,p_cerrar:true});if(error)throw new Error(error.message);return true});if(ok){toast("Mes cerrado ✓");await bancosCargar()}return}
+ if(e.target.closest("#bnAb")){if(!await UI.confirmar(`¿Abrir ${bnMes(d.mes).toLowerCase()} de nuevo para corregir?`,{ok:"Abrir"}))return;
+  const ok=await espera(async()=>{const {error}=await db.rpc("banco_cerrar",{p_cuenta:d.cuenta,p_mes:d.mes,p_cerrar:false});if(error)throw new Error(error.message);return true});if(ok)await bancosCargar();return}
+ const r=e.target.closest("[data-bi]");if(!r)return;const x=(d.movs||[])[+r.dataset.bi];if(!x)return;
+ if(!d.puede){toast("Solo el dueño o un principal pueden conciliar");return}if(d.cerrado){toast("Este mes está cerrado");return}
+ if(x.tipo==="banco"){if(!await UI.confirmar(`¿Quitar «${esc(x.concepto)}» (${bnN(+x.monto)})? Se anotó del estado de cuenta.`,{ok:"Quitar",peligro:true}))return;
+  const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_borrar",{p_id:x.ref});if(error)throw new Error(error.message);return true});if(ok)await bancosCargar();return}
+ if(x.otro){toast("Ya está marcado en otro mes");return}
+ x.ok=!x.ok;bancosPintar();
+ const {error}=await db.rpc("banco_marcar",{p_cuenta:d.cuenta,p_mes:d.mes,p_tipo:x.tipo,p_ref:x.ref,p_on:x.ok});
+ if(error){toast(error.message);}await bancosCargar()});
+const IC={res:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',mov:'<path d="M7 7h13l-3-3M17 17H4l3 3"/>',ban:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',cue:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',inf:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'};
 /* Celular: «+ Anotar» junto al título y, en Movimientos, el periodo en la misma fila que Buscar y Excel */
 const cel=matchMedia("(max-width:799px)"),FT=$("fBar").parentNode;let TAB="res";
 function acomodar(){const c=cel.matches,h=document.querySelector(".head"),fa=$("fAct"),fb=$("fBar");
@@ -376,6 +459,6 @@ function acomodar(){const c=cel.matches,h=document.querySelector(".head"),fa=$("
  const ctl=document.querySelector("#p-mov .ctl");if(c&&TAB==="mov"){if(fb.parentNode!==ctl)ctl.insertBefore(fb,ctl.firstChild)}else if(fb.parentNode!==FT)FT.appendChild(fb);
  const L=c?["Todo","Año","Mes"]:["Todo","Este año","Este mes"];fb.querySelectorAll("[data-q]").forEach((b,i)=>{if(b.dataset.l!==L[i]){b.dataset.l=L[i];b.textContent=L[i]}})}
 cel.addEventListener?cel.addEventListener("change",acomodar):cel.addListener(acomodar);
-UI.pestanas([["res","Resumen",IC.res],["mov","Movimientos",IC.mov],["cue","CxC / CxP",IC.cue],["inf","Informes",IC.inf]],k=>{TAB=k;acomodar();$("fBar").classList.toggle("hidden",k==="cue");$("dNew").classList.toggle("hidden",k!=="cue")});
+UI.pestanas([["res","Resumen",IC.res],["mov","Movimientos",IC.mov],["ban","Bancos",IC.ban],["cue","CxC / CxP",IC.cue],["inf","Informes",IC.inf]],k=>{TAB=k;acomodar();$("fBar").classList.toggle("hidden",k==="cue"||k==="ban");if(k==="ban")bancosCargar();$("dNew").classList.toggle("hidden",k!=="cue")});
 await refrescar();
 })();
