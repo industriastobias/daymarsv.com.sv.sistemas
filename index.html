@@ -67,7 +67,10 @@ const conTope=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
 if(/[?&]registro=1/.test(location.search))$("tg").classList.remove("hidden");
 $("eye").onclick=()=>{const s=$("p").type==="password";$("p").type=s?"text":"password";$("eye").textContent=s?"Ocultar":"Mostrar"};
 $("tg").onclick=()=>{reg=!reg;$("ht").textContent=reg?"Crea tu cuenta":"¡Hola de nuevo!";$("hs").textContent=reg?"Usa el correo con el que te invitaron.":"Inicia sesión para continuar.";$("rg").classList.toggle("hidden",!reg);$("lb").textContent=reg?"Crear cuenta":"Ingresar";$("tg").textContent=reg?"Ya tengo cuenta: iniciar sesión":"¿Te invitaron? Crear cuenta";$("p").autocomplete=reg?"new-password":"current-password";$("le").textContent="";$("le").style.color=""};
-$("lf").onsubmit=async e=>{e.preventDefault();$("le").textContent="";$("le").style.color="";$("lb").disabled=true;
+/* pedido del dueño (30 dic 2026): entrar solo al tocar «Ingresar» (el teléfono, al llenar la contraseña guardada, enviaba el formulario solo) */
+let toque=0;const marca=()=>{toque=Date.now()};
+$("lb").addEventListener("pointerdown",marca);$("lb").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")marca()});
+$("lf").onsubmit=async e=>{e.preventDefault();if(Date.now()-toque>4000){$("lb").focus();return}toque=0;$("le").textContent="";$("le").style.color="";$("lb").disabled=true;
  const password=$("p").value,email=reg?$("u").value.trim():await correoReal($("u").value,password);
  if(reg){
   if(password.length<8){$("le").textContent="La contraseña debe tener al menos 8 caracteres.";$("lb").disabled=false;return}
