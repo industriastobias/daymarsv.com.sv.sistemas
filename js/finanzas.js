@@ -546,6 +546,6 @@ function acomodar(){const c=cel.matches,h=document.querySelector(".head"),fa=$("
  const ctl=document.querySelector("#p-mov .ctl");if(c&&TAB==="mov"){if(fb.parentNode!==ctl)ctl.insertBefore(fb,ctl.firstChild)}else if(fb.parentNode!==FT)FT.appendChild(fb);
  const L=c?["Todo","Año","Mes"]:["Todo","Este año","Este mes"];fb.querySelectorAll("[data-q]").forEach((b,i)=>{if(b.dataset.l!==L[i]){b.dataset.l=L[i];b.textContent=L[i]}})}
 cel.addEventListener?cel.addEventListener("change",acomodar):cel.addListener(acomodar);
-UI.pestanas([["res","Resumen",IC.res],["mov","Movimientos",IC.mov],["ban","Bancos",IC.ban],["cue","CxC / CxP",IC.cue],["inf","Informes",IC.inf]],k=>{TAB=k;acomodar();$("fBar").classList.toggle("hidden",k==="cue"||k==="ban");if(k==="ban")bancosCargar();$("dNew").classList.toggle("hidden",k!=="cue")});
+UI.pestanas([["res","Resumen",IC.res],["mov","Movimientos",IC.mov],["ban","Bancos",IC.ban],["cue","CxC / CxP",IC.cue],["inf","Informes",IC.inf]],k=>{TAB=k;acomodar();$("fBar").classList.toggle("hidden",k==="cue"||k==="ban");if(k==="ban")bancosCargar();$("dNew").classList.toggle("hidden",k!=="cue");$("iPr").classList.toggle("hidden",k!=="inf");$("iXls").classList.toggle("hidden",k!=="inf")});
 await refrescar();
 })();
