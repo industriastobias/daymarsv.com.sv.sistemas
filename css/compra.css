@@ -184,3 +184,6 @@ html[data-theme=dark] .pvc{background:rgba(201,151,63,.18);color:#e2b45a}@media(
 
 /* Compra usa todo el ancho en pantallas grandes (pedido del dueño, 28 dic 2026: en la computadora del trabajo quedaba un hueco a los lados) */
 main.wide.cwide{max-width:none}
+/* Botones de abajo sin cortar palabras (pedido del dueño 2 ene 2027): al editar, «Actualizar producto» a lo ancho y Limpiar · Cancelar edición debajo */
+.acts .btn{white-space:nowrap}
+@media(max-width:600px){.acts:has(#bCancelEdit2:not(.hidden)) #bSave{flex:1 1 100%}.acts .btn{min-height:46px;padding:10px 12px}}
