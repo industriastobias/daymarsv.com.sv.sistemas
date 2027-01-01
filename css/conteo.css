@@ -14,7 +14,7 @@
 .ci.dif{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}.ci.ok{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
 .cf{display:flex;flex-direction:column}
 .cf img,.cf .ph{width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--chip);display:flex;align-items:center;justify-content:center;font:700 42px "Bricolage Grotesque",sans-serif;color:var(--wine)}.cf img{cursor:zoom-in}
-.cf .ti{padding:8px 10px 0;min-width:0}.cf .ti b{display:block;font-size:14px;line-height:1.25}.cf .ti .bd{margin-top:3px}.ci .ti small{display:block;color:var(--mute);font-size:11px;word-break:break-all;margin-top:2px}
+.cf .ti{padding:8px 10px 0;min-width:0}.cf .ti b{display:block;font-size:14px;line-height:1.25}.cf .ti .bd{margin-top:4px}.ci .ti small{display:block;color:var(--mute);font-size:11px;word-break:break-all;margin-top:2px}
 .cs{display:flex;justify-content:space-between;align-items:baseline;padding:6px 10px 0;font-size:12px;color:var(--mute)}.cs small{font-size:12px}.cs b{font-size:18px;color:var(--ink)}
 .cq{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px 10px}
 .cq button{width:40px;height:40px;border-radius:10px;border:0;background:var(--chip);font-size:22px;font-weight:700;cursor:pointer;color:var(--ink)}

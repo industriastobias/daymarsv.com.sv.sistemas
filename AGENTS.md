@@ -144,5 +144,6 @@ Si un agente nuevo no tiene acceso a un servicio, debe pedirle al dueño que **c
 
 ## 9. Notas técnicas útiles
 - **unslop** (herramienta gratis de diseño de Damir Sokolovsky, @heydamir, licencia CC BY 4.0; instalada el 1 ene 2027 por pedido del dueño): está en `.claude/skills/unslop` (escribe `/unslop` en Claude Code). Revisa pantallas que «se ven hechas por IA» y las pule. Reglas para usarla aquí: no cambiar los diseños que el dueño ya eligió sin mostrarle antes 2 o 3 opciones en imagen; nunca usar la generación de imágenes de pago (fal, Replicate, etc.), el dueño no quiere pagar nada; conservar el crédito al autor.
+- **Espacios parejos** (unslop, pedido del dueño 1 ene 2027): los `padding/margin/gap` de todos los css van en pasos pares (2, 4, 6, 8, 10, 12…). Se redondearon 184 medidas impares (3→4, 5→4, 7→8, 9→8, 11→12, 13→12). En css nuevo no usar medidas impares (solo 1px para bordes).
 - Algunas herramientas bloquean comandos que leen `js/app.js` porque contiene un correo; usa lectura/edición directa del archivo.
 - Para probar sin tocar datos reales se usa un `window.supabase` falso (mock) en Playwright.

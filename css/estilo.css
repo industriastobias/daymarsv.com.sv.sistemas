@@ -44,7 +44,7 @@ h1,h2,h3,.brand{font-family:"Bricolage Grotesque","DM Sans",system-ui,sans-serif
 button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .hidden{display:none!important}
 .material-icons{font-size:20px;flex:none}
-.btn{background:var(--wine);color:#fff;border:0;border-radius:8px;padding:9px 15px;min-height:42px;font-weight:700;cursor:pointer}.btn:hover{background:var(--w2)}
+.btn{background:var(--wine);color:#fff;border:0;border-radius:8px;padding:8px 16px;min-height:42px;font-weight:700;cursor:pointer}.btn:hover{background:var(--w2)}
 .btn.g{background:transparent;color:var(--wine);border:1px solid var(--line)}
 label{display:block;font-size:13px;font-weight:500;margin:12px 0 4px}
 input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:44px}
@@ -71,7 +71,7 @@ input[type=checkbox]{width:auto;min-height:0}
  .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:22px 14px}
  .side .sbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 4px 14px 8px;min-height:40px}.side .sbar .brand{margin:0}.side .hb{flex:none;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:none;color:var(--wine);cursor:pointer}.side .hb svg{width:22px;height:22px}.side .brand{color:var(--wine);font-size:21px;font-weight:700}.side .brand i{color:var(--gold);font-style:normal}
  .side .sg{font:700 12px "DM Sans",sans-serif;color:var(--mute);margin:14px 10px 4px}
- .side a,.side button{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;padding:9px 10px;border-radius:8px;border:0;background:none;cursor:pointer;text-align:left;width:100%;font-size:14px}
+ .side a,.side button{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;padding:8px 10px;border-radius:8px;border:0;background:none;cursor:pointer;text-align:left;width:100%;font-size:14px}
  .side a .ic{width:20px;height:20px;color:var(--wine)}
  .side a:hover,.side button:hover{background:var(--chip)}
  .side a.on{background:var(--chip);box-shadow:inset 3px 0 var(--wine)}
@@ -87,7 +87,7 @@ input[type=checkbox]{width:auto;min-height:0}
 dialog.cfgd{border:0;border-radius:18px;padding:0;margin:auto;width:min(720px,96vw);height:min(560px,calc(100dvh - 24px));background:var(--card);color:var(--ink);overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.4)}dialog.cfgd[open]{display:flex;flex-direction:column}dialog.cfgd::backdrop{background:rgba(20,10,14,.6);backdrop-filter:blur(2px)}
 .cf-h{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}.cf-h h2{font-size:19px}.cf-h .x{background:none;border:0;font-size:24px;cursor:pointer;color:var(--mute);line-height:1}
 .cf-b{padding:6px 18px 12px;overflow-y:auto;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch}.cf-h,.cf-f{flex:none}.cf-b h3{font-size:14px;color:var(--wine);margin:16px 0 2px}
-.cf-p{display:flex;gap:14px;align-items:center;margin:8px 0}.cf-ab{display:flex;gap:8px;flex-wrap:wrap}.cf-m{color:var(--mute);font-size:12px;display:block;margin-top:3px}
+.cf-p{display:flex;gap:14px;align-items:center;margin:8px 0}.cf-ab{display:flex;gap:8px;flex-wrap:wrap}.cf-m{color:var(--mute);font-size:12px;display:block;margin-top:4px}
 .cf-c{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:400;margin:2px 0}.cf-c input{width:20px;height:20px}
 .cf-f{display:flex;gap:8px;align-items:center;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
 .btn.s{min-height:34px;padding:4px 12px;font-size:13px}
@@ -128,13 +128,13 @@ img,canvas,video,svg{max-width:100%}
 .cf-sw input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 /* Valor del inventario (Configuración → Datos) · opción B dos grupos */
 .cfv{display:flex;flex-direction:column;gap:10px}
-.cfv-tot,.cfv-g{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.cfv-tot,.cfv-g{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .cfv-tot small{display:block;color:var(--mute);font-size:12px}.cfv-tot b{display:block;font:700 25px/1.2 "Bricolage Grotesque",sans-serif;margin:2px 0}.cfv-tot em{font-style:normal;font-size:12.5px;color:var(--mute)}
 .cfv-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}.cfv-bar i{display:block;height:100%;background:var(--wine);border-radius:99px}
 .cfv-g h4{margin:0 0 2px;font-size:14.5px;display:flex;justify-content:space-between;gap:10px}.cfv-g h4 span+span{color:var(--mute);font-weight:500;font-size:13px}
 .cfv-g>p{margin:0 0 10px;color:var(--mute);font-size:12.5px}
-.cfv-ch{display:flex;flex-wrap:wrap;gap:7px}
-.cfv-ch button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:6px 11px;min-height:34px;font:500 13px "DM Sans",sans-serif;display:inline-flex;gap:6px;align-items:center;cursor:pointer;max-width:100%;text-align:left}
+.cfv-ch{display:flex;flex-wrap:wrap;gap:8px}
+.cfv-ch button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:99px;padding:6px 12px;min-height:34px;font:500 13px "DM Sans",sans-serif;display:inline-flex;gap:6px;align-items:center;cursor:pointer;max-width:100%;text-align:left}
 .cfv-ch button small{color:var(--mute);font-size:11.5px;white-space:nowrap}
 .cfv-ch.si button{background:color-mix(in srgb,var(--wine) 14%,transparent);border-color:color-mix(in srgb,var(--wine) 45%,transparent)}
 .cfv-ch.si button::after{content:"−";color:var(--wine);font-weight:700}.cfv-ch.no button::after{content:"+";color:var(--mute);font-weight:700}
@@ -189,7 +189,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline-width:1.5px;o
 /* Contactos del teléfono (Android): botón «Desde mis contactos» y lista para crear varios clientes */
 .ctbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .ctlist{max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.ctit{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.ctit{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .ctit input{width:18px;height:18px;flex:none;margin:2px 0 0}
 .ctit span{display:flex;flex-direction:column;min-width:0;gap:1px}
 .ctit small{color:var(--mute);overflow-wrap:anywhere}

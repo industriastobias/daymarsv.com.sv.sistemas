@@ -40,7 +40,7 @@ body{margin:0;background:#f6e3e8}
 .rs .lc .btn:hover{background:#5a2434}.rs .lc .btn:active{transform:scale(.985)}.rs .lc .btn:disabled{opacity:.6}
 @media(prefers-color-scheme:dark){.rs .lc .btn{background:#C8577A;color:#fff;box-shadow:0 10px 22px -8px #0008}.rs .lc .btn:hover{background:#b44a6c}}
 .lc .tg{display:block;width:100%;margin-top:8px;padding:10px;background:none;border:0;color:var(--rose);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-.lx-ft{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;padding:9px 14px;border-radius:999px;background:#ffffff8c;font-size:12.5px;color:var(--mute);text-align:left;box-shadow:0 2px 10px -4px #9b3a5833;animation:ap .7s .24s ease both}
+.lx-ft{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:22px;padding:8px 14px;border-radius:999px;background:#ffffff8c;font-size:12.5px;color:var(--mute);text-align:left;box-shadow:0 2px 10px -4px #9b3a5833;animation:ap .7s .24s ease both}
 .lx-ft svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--ok);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-color-scheme:dark){.lx-ft{background:#ffffff0f}}
 
@@ -96,10 +96,10 @@ dialog.big{height:92vh;height:92dvh;max-height:92dvh}
 
 /* Aviso de abajo (pedido del dueño 29 dic 2026): en celular dos líneas centradas «Acceso solo para usuarios autorizados» y abajo «🛡 Conexión segura»;
    en computadora/tablet una sola línea centrada justo sobre la división de las dos mitades */
-.rs .lx-ft{flex-direction:column;gap:3px;text-align:center;border-radius:18px;padding:10px 18px}
+.rs .lx-ft{flex-direction:column;gap:4px;text-align:center;border-radius:18px;padding:10px 18px}
 .lx-ft .a1{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 @media(min-width:900px){
- .rs .lx-ft{flex-direction:row;gap:0;left:50%;border-radius:999px;padding:9px 16px;background:#0A1033cc;color:#c9cfee;backdrop-filter:blur(6px)}
+ .rs .lx-ft{flex-direction:row;gap:0;left:50%;border-radius:999px;padding:8px 16px;background:#0A1033cc;color:#c9cfee;backdrop-filter:blur(6px)}
  .lx-ft .a1{order:1}.lx-ft .a2{order:2}.lx-ft .a2:before{content:"·";margin:0 8px}
 }
 @media(min-width:900px) and (prefers-color-scheme:light){.rs .lx-ft{background:#ffffffe6;color:var(--mute)}}

@@ -10,14 +10,14 @@
 .vtt{display:flex;justify-content:space-between;padding:4px 0}.vtt.g{font-size:18px;font-weight:700;border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
 .vfd.off{display:none}
 /* Historial de ventas más compacto (pedido del dueño, 27 dic 2026) */
-#vSg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;padding:3px;margin-bottom:8px}#vSg::-webkit-scrollbar{display:none}
-#vSg button{flex:0 0 auto;min-width:0;padding:6px 11px;font-size:12.5px}
+#vSg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;padding:4px;margin-bottom:8px}#vSg::-webkit-scrollbar{display:none}
+#vSg button{flex:0 0 auto;min-width:0;padding:6px 12px;font-size:12.5px}
 #vK{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;margin-bottom:8px}
-#vK>div{padding:7px 8px;border-radius:10px;min-width:0}#vK b{font-size:15px;line-height:1.2}#vK span,#vK small{font-size:10.5px;line-height:1.25;display:block}
+#vK>div{padding:8px 8px;border-radius:10px;min-width:0}#vK b{font-size:15px;line-height:1.2}#vK span,#vK small{font-size:10.5px;line-height:1.25;display:block}
 @media(min-width:800px){#vK{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 main .fl{gap:6px!important;margin-bottom:8px}main .fl label{font-size:11px;margin:0 0 2px}
 main .fl input,main .fl select{height:34px;min-height:0;padding:4px 8px;font-size:13.5px}
-.vr2{grid-template-columns:44px 1fr auto;gap:3px 10px;padding:8px 10px;border-radius:12px;margin-bottom:6px}
+.vr2{grid-template-columns:44px 1fr auto;gap:4px 10px;padding:8px 10px;border-radius:12px;margin-bottom:6px}
 .vr2 .vth,.vr2 .vth img,.vr2 .vth .ph0{width:44px;height:44px;border-radius:10px}
 .vr2 .vtx b{font-size:13.5px}.vr2 .vtx small{font-size:11.5px}.vr2 .vmt b{font-size:15px}
 .vr2 .vbd{gap:4px}.vr2 .vbd .bd{font-size:11px;padding:2px 8px}
@@ -32,7 +32,7 @@ main .fl .sb{min-height:34px;height:34px;padding:4px 10px;font-size:13.5px}
 }
 .vtw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
 .vtb{width:100%;border-collapse:collapse;font-size:14.5px}
-.vtb th{text-align:left;font-size:12.5px;font-weight:700;color:var(--mute);padding:9px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--chip) 35%,var(--card));white-space:nowrap}
+.vtb th{text-align:left;font-size:12.5px;font-weight:700;color:var(--mute);padding:8px 12px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--chip) 35%,var(--card));white-space:nowrap}
 .vtb td{padding:0 12px;height:50px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:500}
 .vtb tbody tr:last-child td{border-bottom:0}.vtb tbody tr{cursor:pointer}.vtb tbody tr:hover td{background:color-mix(in srgb,var(--wine) 5%,transparent)}
 .vtb .r{text-align:right}.vtb .m{color:var(--mute);font-weight:400}.vtb .n{font-weight:700}
@@ -43,9 +43,9 @@ main .fl .sb{min-height:34px;height:34px;padding:4px 10px;font-size:13.5px}
 .vtp img,.vtp .ph0{width:32px;height:32px;border-radius:6px;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--chip);color:var(--mute);font-weight:700;font-size:13px}
 .vtb td small{display:block;font-size:12px;color:var(--mute)}.vtb td.n .m{display:block;font-size:12px;font-weight:400}
 @media(max-width:1599px){.vtp{max-width:240px}}
-@media(max-width:1439px){.vtb{font-size:14px}.vtb td,.vtb th{padding-left:9px;padding-right:9px}.vtp{max-width:200px}.vtb td:nth-child(8),.vtb th:nth-child(8){display:none}}
+@media(max-width:1439px){.vtb{font-size:14px}.vtb td,.vtb th{padding-left:8px;padding-right:8px}.vtp{max-width:200px}.vtb td:nth-child(8),.vtb th:nth-child(8){display:none}}
 @media(max-width:1050px){.vtp{max-width:130px}.vtb td:nth-child(6),.vtb th:nth-child(6){display:none}}
-@media(max-width:1100px){.vtb td.t-bl{white-space:normal;max-width:120px;line-height:1.25}.vtp span:last-child{display:none}.vtp{max-width:none}.vtb td,.vtb th{padding-left:7px;padding-right:7px}}
+@media(max-width:1100px){.vtb td.t-bl{white-space:normal;max-width:120px;line-height:1.25}.vtp span:last-child{display:none}.vtp{max-width:none}.vtb td,.vtb th{padding-left:8px;padding-right:8px}}
 @media(min-width:800px){#vK{flex-wrap:nowrap!important}#vK>div{flex:1 1 0!important;max-width:210px;min-width:0!important}main .fl{grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr))!important}main .fl .full{grid-column:auto!important}}
 /* Ventana «Venta #N»: Cerrar · Devolver o cambiar · Copiar imagen en una sola línea (pedido del dueño, 28 dic 2026) */
 dialog.vdm .df{display:flex;flex-wrap:nowrap;gap:6px;justify-content:flex-end}
