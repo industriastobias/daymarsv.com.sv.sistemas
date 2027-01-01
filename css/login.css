@@ -103,3 +103,11 @@ dialog.big{height:92vh;height:92dvh;max-height:92dvh}
  .lx-ft .a1{order:1}.lx-ft .a2{order:2}.lx-ft .a2:before{content:"·";margin:0 8px}
 }
 @media(min-width:900px) and (prefers-color-scheme:light){.rs .lx-ft{background:#ffffffe6;color:var(--mute)}}
+/* «C · círculo que gira → palomita verde» (pedido del dueño 1 ene 2027): al tocar Ingresar el botón se vuelve un círculo que gira; si entra, palomita verde; si falla, vuelve a ser botón */
+.rs .lc #lb{position:relative;overflow:hidden;margin-left:auto;margin-right:auto;transition:width .45s cubic-bezier(.4,0,.2,1),border-radius .45s cubic-bezier(.4,0,.2,1),background-color .3s,color .2s}
+.rs .lc #lb.cargando,.rs .lc #lb.ok{border-radius:50%;color:transparent;cursor:default}
+.rs .lc #lb.cargando::after{content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:lbGira .8s linear infinite}
+.rs .lc #lb.ok{background:#2e7d4f}
+.rs .lc #lb.ok::after{content:"";position:absolute;left:50%;top:46%;width:7px;height:13px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:translate(-50%,-50%) rotate(45deg)}
+@keyframes lbGira{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rs .lc #lb{transition:none}.rs .lc #lb.cargando::after{animation-duration:2s}}
