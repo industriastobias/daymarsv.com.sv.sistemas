@@ -447,12 +447,24 @@ const bnIco=x=>x.ef?(x.p.avatar?`<span class="bnl bnp"><img src="${esc(x.p.avata
 const bnNom=x=>x.ef?"Efectivo · "+esc(pNom(x.p)):esc(String(x.c.banco).replace(/^banco\s+/i,""))+(x.c.numero?" ·"+esc(x.c.numero):"");
 /* «Dinero de Ernesto / Paola»: su efectivo + las cuentas de las que es titular (migración 151) */
 const bnNorm=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/\s+/).filter(Boolean);
+/* «Dinero de …»: el dueño y los principales tocan Efectivo o un banco para corregir cuánto hay (pedido del dueño 2 ene 2027).
+   Se guarda como un movimiento «Ajuste de saldo» (banco_mov_guardar, que ya exige principal) por la diferencia; queda en la lista de esa cuenta. */
+function bnFila(n,k,v,t){const P=window.DAY&&(DAY.principal||DAY.dueno);
+ return P?`<button type="button" class="bndr bnaj" data-aj="${esc(k)}" data-av="${v}" data-at="${esc(t)}" title="Corregir cuánto hay"><span>${esc(n)} <i aria-hidden="true">✎</i></span><b>${bnN(v)}</b></button>`:`<div class="bndr"><span>${esc(n)}</span><b>${bnN(v)}</b></div>`}
+async function bnAjuste(k,v,t){if(!(window.DAY&&(DAY.principal||DAY.dueno))){toast("Solo el dueño o un principal pueden corregirlo");return}
+ const m=modal("Corregir saldo",`<p class="hint" style="margin-top:0">${esc(t)} · ahora dice <b>${$$(v)}</b></p><label class="fl">¿Cuánto hay de verdad?<input id="ajM" type="number" inputmode="decimal" step="0.01" value="${r2(v)}"></label><label class="fl">Motivo<input id="ajC" maxlength="90" placeholder="Ej.: conté el efectivo"></label><p class="hint">Se anota hoy como «Ajuste de saldo» por la diferencia y se ve en los movimientos de esa cuenta; tocarlo ahí lo deshace.</p><div class="err2" id="ajE" role="alert"></div>`,
+  {foot:'<button class="btn g" data-x>Cancelar</button><button class="btn" id="ajOk">Guardar</button>'});
+ m.q("#ajOk").onclick=async()=>{const x=m.q("#ajM").value.trim(),E=m.q("#ajE");if(x===""||isNaN(+x)){E.textContent="Escribe el monto.";return}
+  const dif=r2(+x-v);if(!dif){m.close();return}
+  const mot=m.q("#ajC").value.trim(),c=("Ajuste de saldo: "+$$(v)+" → "+$$(+x)+(mot?" · "+mot:"")).slice(0,120);
+  const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:k,p_fecha:hoy(),p_monto:dif,p_concepto:c,p_persona:null});if(error)throw new Error(error.message);return true});
+  if(ok){m.close();toast("Saldo corregido ✓");await bancosCargar()}}}
 function bnResumen(){const R=BN.rs;if(!R||!(R.personas||[]).length)return "";const usadas=new Set();
  const cards=R.personas.map(p=>{const w=bnNorm(p.nombre),mias=(R.cuentas||[]).filter(c=>{const t=bnNorm(c.titular);return w.length&&w.every(x=>t.includes(x))});mias.forEach(c=>usadas.add(c.cuenta));
   const tot=(+p.efectivo||0)+mias.reduce((a,c)=>a+(+c.saldo||0),0);
-  return `<div class="bnd"><div class="bndh">${bnIco({ef:true,p})}<span>Dinero de ${esc(pNom(p))}</span></div><div class="bndr"><span>Efectivo</span><b>${bnN(+p.efectivo||0)}</b></div>${mias.map(c=>`<div class="bndr"><span>${esc(String(c.banco).replace(/^banco\s+/i,""))}</span><b>${bnN(+c.saldo||0)}</b></div>`).join("")}<div class="bndt"><span>Total</span><b>${bnN(tot)}</b></div></div>`});
+  return `<div class="bnd"><div class="bndh">${bnIco({ef:true,p})}<span>Dinero de ${esc(pNom(p))}</span></div>${bnFila("Efectivo","efectivo:"+p.id,+p.efectivo||0,"Efectivo de "+pNom(p))}${mias.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(tot)}</b></div></div>`});
  const otras=(R.cuentas||[]).filter(c=>!usadas.has(c.cuenta));
- if(otras.length)cards.push(`<div class="bnd"><div class="bndh"><span class="bnl bni bnp">🏦</span><span>Otras cuentas</span></div>${otras.map(c=>`<div class="bndr"><span>${esc(String(c.banco).replace(/^banco\s+/i,""))}</span><b>${bnN(+c.saldo||0)}</b></div>`).join("")}<div class="bndt"><span>Total</span><b>${bnN(otras.reduce((a,c)=>a+(+c.saldo||0),0))}</b></div></div>`);
+ if(otras.length)cards.push(`<div class="bnd"><div class="bndh"><span class="bnl bni bnp">🏦</span><span>Otras cuentas</span></div>${otras.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(otras.reduce((a,c)=>a+(+c.saldo||0),0))}</b></div></div>`);
  return `<div class="bnds">${cards.join("")}</div>`}
 function bnChips(){const sa=BN.sa||[];return `${bnResumen()}<div class="bnch">${BN.L.map((x,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnIco(x)}<span>${bnNom(x)}</span></button>`).join("")}${sa.length?`<button type="button" class="bnc bnsa${BN.i==="sa"?" on":""}" data-bc="sa"><span class="bnl bnq">!</span><span>Sin asignar · ${sa.length}</span></button>`:""}</div>`}
 /* Cobros pasados sin «Lo recibió» / «Entró a» */
@@ -513,6 +525,7 @@ function bnCargo(){const d=BN.d,hoy=ymd(new Date()),fin=new Date(+d.mes.slice(0,
   const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:d.cuenta,p_fecha:f,p_monto:r2(sale?-mo:mo),p_concepto:c,p_persona:qp||null});if(error)throw new Error(error.message);return true});
   if(ok){m.close();if(f.slice(0,7)!==d.mes.slice(0,7)){BN.mes=f.slice(0,7)+"-01"}await bancosCargar()}}}
 $("bnB").addEventListener("click",async e=>{const d=BN.d;
+ const aj=e.target.closest("[data-aj]");if(aj){await bnAjuste(aj.dataset.aj,+aj.dataset.av||0,aj.dataset.at);return}
  const bc=e.target.closest("[data-bc]");if(bc){BN.i=bc.dataset.bc==="sa"?"sa":+bc.dataset.bc;await bancosCargar();return}
  if(BN.i==="sa"){const A=BN.sa||[];if(!(window.DAY&&(DAY.principal||DAY.dueno))){if(e.target.closest("[data-si]"))toast("Solo el dueño o un principal pueden asignar el dinero");return}
   const al=e.target.closest("[data-sall]");if(al){const ef=al.dataset.sall==="ef",L=A.filter(x=>ef?x.metodo==="Efectivo":x.metodo!=="Efectivo"&&x.metodo!=="Mixto");if(L.length)await bnAsignar(L,ef?"Efectivo":"Transferencia",ef?"¿Quién recibió este efectivo?":"¿A qué cuenta entró?");return}

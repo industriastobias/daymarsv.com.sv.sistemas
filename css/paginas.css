@@ -362,3 +362,9 @@ dialog.bkf .bkty button.on{background:var(--card);color:var(--wine);box-shadow:0
 #fAct .dnic svg{width:24px!important;height:24px!important;flex:none}
 @media(max-width:799px){#fAct:has(.dnic:not(.hidden)){gap:4px}#fAct:has(.dnic:not(.hidden)) .btn{width:38px;min-width:38px;height:38px;padding:0;font-size:16px}#fAct .dnic svg{width:22px!important;height:22px!important}}
 #fAct .dnic,#fAct .ibic{padding:0!important}#fAct .dnic svg,#fAct .ibic svg{max-width:none}
+
+/* «Dinero de …» editable por el dueño y los principales (2 ene 2027) */
+button.bndr.bnaj{background:none;border:0;font:inherit;font-size:12.5px;color:var(--mute);cursor:pointer;text-align:left;border-radius:6px;padding:2px 4px;margin:0 -4px;width:calc(100% + 8px)}
+button.bndr.bnaj:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+button.bndr.bnaj i{font-style:normal;font-size:11px;opacity:.55}
+button.bndr.bnaj span,button.bndr.bnaj b{white-space:nowrap}
