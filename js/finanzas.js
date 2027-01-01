@@ -464,6 +464,9 @@ async function bnAjuste(k,v,t){if(!(window.DAY&&(DAY.principal||DAY.dueno))){toa
    el total no cambia (pasar_dinero guarda dos movimientos en banco_movs con el mismo grupo). Solo dueño o principal. */
 function pdSaldo(x){const R=BN.rs||{};if(x.ef){const p=(R.personas||[]).find(y=>String(y.id)===String(x.p.id));return p?+p.efectivo||0:0}
  const c=(R.cuentas||[]).find(y=>y.cuenta===bnKey(x.c));return c?+c.saldo||0:0}
+/* «Pasar dinero» va arriba, junto al botón 🏦 (pedido del dueño 2 ene 2027); solo dueño o principal */
+(()=>{const b=document.getElementById("bPd");if(!b)return;const ver=()=>{if(window.DAY&&(DAY.principal||DAY.dueno))b.classList.remove("hidden")};ver();setTimeout(ver,1500);
+ b.onclick=async()=>{if(!BN.L.length||!BN.rs)await bancosCargar();pasarDinero()}})();
 async function pasarDinero(){if(!(window.DAY&&(DAY.principal||DAY.dueno))){toast("Solo el dueño o un principal pueden pasar dinero");return}
  const L=(BN.L||[]).map(x=>({x,k:bnK(x),s:pdSaldo(x)}));if(L.length<2){toast("Hace falta tener al menos dos cuentas");return}
  const S={paso:1,de:null,a:null,mo:"",nota:"",r:null};
@@ -525,8 +528,7 @@ function bnResumen(){const R=BN.rs;if(!R||!(R.personas||[]).length)return "";con
   return `<div class="bnd"><div class="bndh">${bnIco({ef:true,p})}<span>Dinero de ${esc(pNom(p))}</span></div>${bnFila("Efectivo","efectivo:"+p.id,+p.efectivo||0,"Efectivo de "+pNom(p))}${mias.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(tot)}</b></div></div>`});
  const otras=(R.cuentas||[]).filter(c=>!usadas.has(c.cuenta));
  if(otras.length)cards.push(`<div class="bnd"><div class="bndh"><span class="bnl bni bnp">🏦</span><span>Otras cuentas</span></div>${otras.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(otras.reduce((a,c)=>a+(+c.saldo||0),0))}</b></div></div>`);
- const P=window.DAY&&(DAY.principal||DAY.dueno);
- return `<div class="bnds">${cards.join("")}</div>${P&&(BN.L||[]).length>1?'<button type="button" class="bnpdb" data-pd>⇄ Pasar dinero</button>':""}`}
+ return `<div class="bnds">${cards.join("")}</div>`}
 function bnChips(){const sa=BN.sa||[];return `${bnResumen()}<div class="bnch">${BN.L.map((x,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnIco(x)}<span>${bnNom(x)}</span></button>`).join("")}${sa.length?`<button type="button" class="bnc bnsa${BN.i==="sa"?" on":""}" data-bc="sa"><span class="bnl bnq">!</span><span>Sin asignar · ${sa.length}</span></button>`:""}</div>`}
 /* Cobros pasados sin «Lo recibió» / «Entró a» */
 function bnSinAsignar(){const B=$("bnB"),A=BN.sa||[],P=window.DAY&&(DAY.principal||DAY.dueno);
