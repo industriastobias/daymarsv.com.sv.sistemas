@@ -24,7 +24,7 @@ function modal(title,html,o){o=o||{};
  d.showModal();try{d.focus({preventScroll:true})}catch(e){}return api}
 
 const TT={dia:"Meta de hoy",semana:"Meta de la semana",mes:"Meta del mes"};
-let PER=sessionStorage.getItem("dms_metas_p")||"mes",DATA=null;
+let PER=sessionStorage.getItem("dms_metas_p")||"mes",DATA=null,HIS=null,SEL=null;
 const ini=n=>{const p=nom(n||"").split(/\s+/).filter(Boolean);return ((p[0]||"?")[0]+(p[1]?p[1][0]:"")).toUpperCase()};
 const av=u=>u.avatar?`<img class="mav" src="${esc(u.avatar)}" alt="" loading="lazy">`:`<span class="mav">${esc(ini(u.nombre))}</span>`;
 const pc=(v,m)=>m>0?Math.round(v/m*100):null;
@@ -37,8 +37,35 @@ const mes0=()=>{const n=new Date();return [ymdL(new Date(n.getFullYear(),n.getMo
 const esMes=(a,b)=>{const [x,y]=mes0();return a===x&&b===y};
 const perTxt=(a,b)=>a&&b&&!esMes(String(a).slice(0,10),String(b).slice(0,10))?"Del "+fd(a)+" al "+fd(b):"";
 
+/* Metas anteriores «C · gráfica por mes» (elegida por el dueño el 2 ene 2027, migración 163) */
+const MESL=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const DSEM=["dom","lun","mar","mié","jue","vie","sáb"];
+const dt=x=>{const [y,m,d]=String(x).slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
+const lblP=(p,act)=>{const d=dt(p.desde);if(PER==="mes")return MES[d.getMonth()].replace(/^./,c=>c.toUpperCase());if(PER==="dia")return act?"Hoy":DSEM[d.getDay()]+" "+d.getDate();return act?"Esta":fd(p.desde)};
+const titP=p=>{const d=dt(p.desde);if(PER==="mes")return MESL[d.getMonth()]+" "+d.getFullYear();if(PER==="dia")return ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"][d.getDay()]+" "+fd(p.desde);return "Semana del "+fd(p.desde)+" al "+fd(p.hasta)};
+function periodos(){const t=DATA.tienda||{};return (HIS||[]).concat([{desde:DATA.desde,hasta:DATA.hasta,meta:t.meta,vendido:t.vendido,actual:true}])}
+function grafica(){if(!HIS)return "";const L=periodos(),s=SEL===null?L.length-1:SEL;
+ const mx=Math.max(1,...L.map(p=>Math.max(+p.vendido||0,+p.meta||0)));
+ const nom2={dia:"últimos 7 días",semana:"últimas 6 semanas",mes:"últimos 6 meses"}[PER];
+ return `<div class="mcd mgr"><div class="mlb">Lo vendido vs. meta · ${nom2}</div><div class="mgc">${L.map((p,i)=>{const v=+p.vendido||0,m=+p.meta||0;
+  return `<button type="button" class="mgb${i===s?" on":""}" data-sel="${i}" aria-label="${esc(titP(p))}: ${$$(v)}${m?" de "+$$(m):""}"><span class="mgv">${v>0?(v>=1000?"$"+(v/1000).toFixed(1)+"k":"$"+Math.round(v)):""}</span><span class="mgw">${m?`<i class="mgm" style="bottom:${m/mx*100}%"></i>`:""}<i class="mgs${m&&v>=m?" ok":""}" style="height:${Math.max(v>0?2:0,v/mx*100)}%"></i></span><span class="mgl">${esc(lblP(p,p.actual))}</span></button>`}).join("")}</div>
+  <div class="mgy"><span><i class="mgk"></i>Vendido</span><span><i class="mgk mgd"></i>Meta</span><span class="mgh">Toca una barra para ver ese periodo</span></div></div>`}
+function pintarPasado(p){
+ const tm=+p.meta||0,tv=+p.vendido||0,tp=pc(tv,tm);
+ const tienda=`<div class="mcd"><div class="mlb">${esc(titP(p))} · Tienda ${tm?(tv>=tm?'<span class="mok mcu">Cumplió ✓</span>':'<span class="mok mno">No cumplió</span>'):""}</div><div class="mtp"><b>${$$(tv)}</b>${tp!==null?`<b>${tp}%</b>`:""}</div>${tm?`<div class="mbr big"><i style="width:${Math.min(100,tp)}%"></i></div><div class="mft mlb"><span>de ${$$(tm)}</span><span>${tv>=tm?"pasó por "+$$(tv-tm):"faltaron "+$$(tm-tv)}</span></div>`:`<div class="mlb">Sin meta guardada${tv>0?" · solo lo vendido":""}</div>`}</div>`;
+ const E=(p.equipo||[]).map(u=>({...u,m:+u.meta||0,v:+u.vendido||0})).map(u=>({...u,p:pc(u.v,u.m)}));
+ E.sort((a,b)=>((b.p??-1)-(a.p??-1))||(b.v-a.v));
+ const con=E.filter(u=>u.m>0),sin=E.filter(u=>!u.m&&u.v>0);
+ const fila=(u,i)=>`<div class="mrw mtap" data-u="${esc(u.id)}" role="button" tabindex="0"><span class="mpo">${i===0&&u.p>0?"👑":i+1}</span>${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b>${u.p>=100?'<span class="mok mcu">Cumplió ✓</span>':""}<div class="mlb">${$$(u.v)} de ${$$(u.m)}${u.v<u.m?" · faltaron "+$$(u.m-u.v):""}</div><div class="mbr"><i class="${u.p>=100?"ok":""}" style="width:${Math.min(100,u.p)}%"></i></div></div><span class="mpc">${u.p}%</span></div>`;
+ const rank=con.length?`<div class="mcd mrk"><div class="mlb">Ranking del equipo · ${esc(titP(p))}</div>${con.map(fila).join("")}</div>`:"";
+ const otros=sin.length?`<div class="mcd mrk"><div class="mlb">${con.length?"Vendieron sin meta":"Lo que vendió cada quien · sin meta guardada"}</div>${sin.map(u=>`<div class="mrw mtap" data-u="${esc(u.id)}" role="button" tabindex="0">${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b></div><span class="mpc">${$$(u.v)}</span></div>`).join("")}</div>`:"";
+ const vac=!con.length&&!sin.length?`<div class="mcd mvac">Nadie vendió en este periodo.</div>`:"";
+ $("mL").innerHTML=`<div class="mc1">${grafica()}${tienda}<button class="mbt" id="mHoy" type="button">Volver a ${{dia:"hoy",semana:"esta semana",mes:"este mes"}[PER]}</button></div><div class="mc2"><h3 class="mh4">Equipo</h3>${rank}${otros}${vac}</div>`;
+ $("mHoy").onclick=()=>{SEL=null;pintar()};
+ $("mL").querySelectorAll("[data-u]").forEach(r=>{const u=E.find(x=>x.id===r.dataset.u);r.onclick=()=>ventasDe(u,p);r.onkeydown=e=>{if(e.key==="Enter")ventasDe(u,p)}})}
 function pintar(){
  $("mP").querySelectorAll("[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===PER));
+ const PL=periodos();if(HIS&&SEL!==null&&SEL<PL.length-1){pintarPasado(PL[SEL]);return}
  const t=DATA.tienda||{},tm=+t.meta||0,tv=+t.vendido||0,tp=pc(tv,tm);
  const tienda=`<div class="mcd"><div class="mlb">${PER==="mes"&&perTxt(t.desde,t.hasta)?"Meta del periodo":TT[PER]} · Tienda</div>${PER==="mes"&&perTxt(t.desde,t.hasta)?`<div class="mau">📅 ${perTxt(t.desde,t.hasta)}</div>`:""}${t.auto?`<div class="mau">Automática · según la meta del mes</div>`:""}${t.suma?`<div class="mau">Suma de las metas del equipo</div>`:""}<div class="mtp"><b>${$$(tv)}</b>${tp!==null?`<b>${tp}%</b>`:""}</div>${tm?`<div class="mbr big"><i style="width:${Math.min(100,tp)}%"></i></div><div class="mft mlb"><span>de ${$$(tm)}</span><span>${tv>=tm?"¡Meta cumplida! 🎉":"faltan "+$$(tm-tv)}${quedan()}</span></div>`:`<div class="mlb">Sin meta definida${ESP?" · toca «Poner metas»":""}</div>`}</div>`;
  const E=(DATA.equipo||[]).map(u=>({...u,m:+u.meta||0,v:+u.vendido||0})).map(u=>({...u,p:pc(u.v,u.m)}));
@@ -50,22 +77,24 @@ function pintar(){
  const otros=sin.length?`<div class="mcd mrk"><div class="mlb">Vendieron sin meta</div>${sin.map(u=>`<div class="mrw mtap" data-u="${esc(u.id)}" role="button" tabindex="0">${av(u)}<div class="mtx"><b>${esc(nom(u.nombre))}</b></div><span class="mpc">${$$(u.v)}</span></div>`).join("")}</div>`:"";
  const bot=ESP?`<button class="mbt" id="mEd" type="button">✏️ Poner metas</button>`:`<p class="msm">Solo el dueño o un principal pone las metas.</p>`;
  const nota=PER!=="mes"?`<p class="msm mnt">Si alguien no tiene meta ${PER==="dia"?"del día":"de la semana"} pero sí del mes (o del periodo), se calcula sola: lo que le falta repartido en los días que quedan.</p>`:"";
- $("mL").innerHTML=`<div class="mc1">${tienda}${bot}${nota}</div><div class="mc2"><h3 class="mh4">Equipo</h3>${rank}${otros}</div>`;
+ $("mL").innerHTML=`<div class="mc1">${grafica()}${tienda}${bot}${nota}</div><div class="mc2"><h3 class="mh4">Equipo</h3>${rank}${otros}</div>`;
  if($("mEd"))$("mEd").onclick=editar;
  $("mL").querySelectorAll("[data-u]").forEach(r=>{const u=E.find(x=>x.id===r.dataset.u);r.onclick=()=>ventasDe(u);r.onkeydown=e=>{if(e.key==="Enter")ventasDe(u)}})}
 
 /* Ventas de una persona en el periodo (pedido del dueño 30 dic 2026): lo que suma a su meta */
 const CL={pagado:"Pagado · falta entregar",inicial:"Pago inicial",abono:"Abono"};
 const hora=x=>{const d=new Date(x);return fd(ymdL(d))+" · "+d.toLocaleTimeString("es-SV",{hour:"numeric",minute:"2-digit"})};
-async function ventasDe(u){if(!u)return;
- const a=String((PER==="mes"&&u.desde)||DATA.desde).slice(0,10),b=String((PER==="mes"&&u.hasta)||DATA.hasta).slice(0,10);
+async function ventasDe(u,pp){if(!u)return;
+ const a=pp?String(pp.desde).slice(0,10):String((PER==="mes"&&u.desde)||DATA.desde).slice(0,10),b=pp?String(pp.hasta).slice(0,10):String((PER==="mes"&&u.hasta)||DATA.hasta).slice(0,10);
  const L=await espera(()=>rpc("metas_ventas_persona",{p_usuario:u.id,p_desde:a,p_hasta:b}),"Cargando ventas…");if(!L)return;
- const tot=L.reduce((t,v)=>t+ +v.cuenta,0),per={dia:"Hoy",semana:"Esta semana",mes:perTxt(a,b)||"Este mes"}[PER];
+ const tot=L.reduce((t,v)=>t+ +v.cuenta,0),per=pp?titP(pp):{dia:"Hoy",semana:"Esta semana",mes:perTxt(a,b)||"Este mes"}[PER];
  const it=v=>{const cs=String(v.clases||"").split(",").filter(c=>CL[c]),pr=(v.productos||[]).map(p=>(+p.cantidad>1?p.cantidad+"× ":"")+p.nombre).join(", ");
   return `<div class="mvr"><div class="mtx"><b>Venta #${esc(v.numero)}${v.cliente?" · "+esc(nom(v.cliente)):""}</b><div class="mlb">${esc(hora(v.fecha))}${v.metodo?" · "+esc(v.metodo):""}</div>${pr?`<div class="mvp">${esc(pr)}</div>`:""}${cs.length?`<span class="mvt">${cs.map(c=>CL[c]).join(" + ")}</span>`:""}</div><div class="mva"><b>${$$(v.cuenta)}</b>${Math.abs(+v.cuenta-+v.total)>0.004?`<small>de ${$$(v.total)}</small>`:""}</div></div>`};
  modal(esc(nom(u.nombre)),`<div class="mvh">${av(u)}<div class="mtx"><div class="mlb">${esc(per)}</div><b>${$$(tot)}</b><div class="mlb">${L.length} ${L.length===1?"venta":"ventas"}${u.m?" · meta "+$$(u.m):""}</div></div></div>${L.length?L.map(it).join(""):`<div class="mvac">No tiene ventas en este periodo.</div>`}<p class="msm">Suma lo cobrado: ventas completadas, lo ya pagado en Pendientes y cada abono el día que se recibió.</p>`)}
 
-async function cargar(){DATA=await rpc("metas_avance",{p_tipo:PER});pintar()}
+async function cargar(){const [a,h]=await Promise.all([rpc("metas_avance",{p_tipo:PER}),db.rpc("metas_historia",{p_tipo:PER,p_n:PER==="dia"?6:5}).then(r=>r,()=>({error:1}))]);
+ DATA=a;HIS=h&&!h.error&&h.data&&h.data.periodos||null;SEL=null;pintar()}
+$("mL").addEventListener("click",e=>{const b=e.target.closest("[data-sel]");if(!b)return;const i=+b.dataset.sel,L=periodos();SEL=i>=L.length-1?null:i;pintar()});
 
 async function editar(){
  let EQ=[];const TI={};
