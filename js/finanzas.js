@@ -354,14 +354,14 @@ async function imagenCuentas(L,K){
   y+=FH}
  x.textAlign="center";x.fillStyle="#9a8a90";x.font="400 12.5px "+fam;x.fillText("Para transferencias bancarias · Envíanos tu comprobante",W/2,y+8);x.fillText("Solo usamos estas cuentas oficiales",W/2,y+26);
  return new Promise(ok=>cv.toBlob(ok,"image/png"))}
-async function copiarImagen(gen){
+async function copiarImagen(gen,msg,nombre){msg=msg||"Imagen de las cuentas copiada";nombre=nombre||"cuentas-daymar.png";
  let copiado=false;
  if(navigator.clipboard&&window.ClipboardItem&&isSecureContext){try{await Promise.race([navigator.clipboard.write([new ClipboardItem({"image/png":gen})]),new Promise((_,ko)=>setTimeout(()=>ko(new Error("tiempo")),10000))]);copiado=true}catch(e){console.warn("copiar imagen:",e)}}
- if(copiado){toast("Imagen de las cuentas copiada");return}
+ if(copiado){toast(msg);return}
  let b;try{b=await gen}catch(e){toast("No se pudo generar la imagen. Intenta de nuevo.");return}
- const f=new File([b],"cuentas-daymar.png",{type:"image/png"});
+ const f=new File([b],nombre,{type:"image/png"});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});toast("Imagen lista para compartir");return}}catch(e){if(e&&e.name==="AbortError")return}
- const a=document.createElement("a");a.download="cuentas-daymar.png";a.href=URL.createObjectURL(b);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("La imagen fue descargada; puedes compartirla")}
+ const a=document.createElement("a");a.download=nombre;a.href=URL.createObjectURL(b);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast("La imagen fue descargada; puedes compartirla")}
 async function bancos(){
  let L,K;try{({L,K}=await leerBancos())}catch(e){toast("No se pudieron cargar las cuentas: "+e.message);return}
  const m=modal("Cuentas para transferencia",'<div id="bkB"></div>',{foot:(ESP?'<button class="bkic bkplus" id="bkAdd" type="button" title="Agregar cuenta" aria-label="Agregar cuenta">+</button>':'')+'<span class="bksp"></span><button class="bkic" id="bkAll" type="button" title="Copiar" aria-label="Copiar">📋</button><button class="bkic" id="bkImg" type="button" title="Copiar imagen" aria-label="Copiar imagen">🖼️</button><button class="bkic bkwa" id="bkWa" type="button" title="WhatsApp" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5.1 5.2-1.4A9.9 9.9 0 1 0 12.04 2zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.8.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.84zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.56.12-.16.25-.64.8-.79.97-.14.16-.29.18-.54.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.71-1.33.08-.16.04-.3-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.41-.56-.42h-.48a.92.92 0 0 0-.66.31 2.8 2.8 0 0 0-.87 2.08c0 1.22.89 2.4 1.01 2.57.12.16 1.75 2.67 4.24 3.75 1.58.68 2.2.74 2.99.62.48-.07 1.46-.6 1.67-1.18.2-.58.2-1.08.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg></button>'});
@@ -459,13 +459,74 @@ async function bnAjuste(k,v,t){if(!(window.DAY&&(DAY.principal||DAY.dueno))){toa
   const mot=m.q("#ajC").value.trim(),c=("Ajuste de saldo: "+$$(v)+" → "+$$(+x)+(mot?" · "+mot:"")).slice(0,120);
   const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:k,p_fecha:hoy(),p_monto:dif,p_concepto:c,p_persona:null});if(error)throw new Error(error.message);return true});
   if(ok){m.close();toast("Saldo corregido ✓");await bancosCargar()}}}
+/* «Pasar dinero» (pedido del dueño 2 ene 2027, diseño «C3 · paso a paso + comprobante», migración 162):
+   1 ¿De dónde sale? · 2 ¿A dónde va? · 3 ¿Cuánto? → comprobante. Pasa entre el efectivo de cada persona y los bancos;
+   el total no cambia (pasar_dinero guarda dos movimientos en banco_movs con el mismo grupo). Solo dueño o principal. */
+function pdSaldo(x){const R=BN.rs||{};if(x.ef){const p=(R.personas||[]).find(y=>String(y.id)===String(x.p.id));return p?+p.efectivo||0:0}
+ const c=(R.cuentas||[]).find(y=>y.cuenta===bnKey(x.c));return c?+c.saldo||0:0}
+async function pasarDinero(){if(!(window.DAY&&(DAY.principal||DAY.dueno))){toast("Solo el dueño o un principal pueden pasar dinero");return}
+ const L=(BN.L||[]).map(x=>({x,k:bnK(x),s:pdSaldo(x)}));if(L.length<2){toast("Hace falta tener al menos dos cuentas");return}
+ const S={paso:1,de:null,a:null,mo:"",nota:"",r:null};
+ const m=modal("Pasar dinero",'<div id="pdB"></div>',{fijo:true});m.el.classList.add("pdm");
+ const B=()=>m.q("#pdB"),item=o=>L.find(y=>y.k===o);
+ const barra=n=>`<div class="pdst">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div>`;
+ const fila=(o,extra)=>`<button type="button" class="pdo" data-k="${esc(o.k)}">${bnIco(o.x)}<span class="pdn"><b>${bnNom(o.x)}</b><small>Tiene ${bnN(o.s)}</small></span>${extra||'<span class="pdgo">›</span>'}</button>`;
+ const pinta=()=>{const de=item(S.de),a=item(S.a);
+  if(S.paso===1){B().innerHTML=barra(1)+'<p class="pdq">¿De dónde sale?</p><div class="pdl">'+L.map(o=>fila(o)).join("")+'</div>';return}
+  if(S.paso===2){B().innerHTML=barra(2)+`<button type="button" class="pdbk" data-bk>‹ Atrás</button><p class="pdq">¿A dónde va?</p><p class="pdsub">Sale de <b>${bnNom(de.x)}</b> · tiene ${bnN(de.s)}</p><div class="pdl">`+L.filter(o=>o.k!==S.de).map(o=>fila(o)).join("")+'</div>';return}
+  if(S.paso===3){const mo=r2(+S.mo||0),ok=mo>0&&mo<=r2(de.s);
+   B().innerHTML=barra(3)+`<button type="button" class="pdbk" data-bk>‹ Atrás</button><p class="pdq">¿Cuánto?</p>
+    <div class="pdft"><div class="pdr">${bnIco(de.x)}<span class="pdn"><small>Sale de</small><b>${bnNom(de.x)}</b></span></div><button type="button" class="pdsw" data-sw title="Invertir" aria-label="Invertir">⇅</button><div class="pdr">${bnIco(a.x)}<span class="pdn"><small>Va a</small><b>${bnNom(a.x)}</b></span></div></div>
+    <label class="pdam"><span>$</span><input id="pdM" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00" value="${esc(S.mo)}" aria-label="Monto"></label>
+    <div class="pdqk">${[10,20,50].map(v=>`<button type="button" data-q="${v}">$${v}</button>`).join("")}<button type="button" data-q="todo">Todo</button></div>
+    <p class="pdle" id="pdLe">${mo>r2(de.s)?`Solo hay ${bnN(de.s)} en ${bnNom(de.x)}`:mo>0?`Le quedan ${bnN(r2(de.s-mo))} · ${bnNom(a.x)} tendrá ${bnN(r2(a.s+mo))}`:`Tiene ${bnN(de.s)} para pasar`}</p>
+    <input id="pdN" class="pdnt" maxlength="80" placeholder="Nota (opcional)" value="${esc(S.nota)}">
+    <div class="err2" id="pdE" role="alert"></div>
+    <button type="button" class="btn pdok" id="pdOk"${ok?"":" disabled"}>Pasar ${mo>0?$$(mo):""}</button>`;
+   const M=m.q("#pdM");M.oninput=()=>{S.mo=M.value;const v=r2(+M.value||0),le=m.q("#pdLe"),b=m.q("#pdOk");
+    le.textContent=v>r2(de.s)?`Solo hay ${$$(de.s)} en ${bnNom(de.x).replace(/&amp;/g,"&")}`:v>0?`Le quedan ${$$(r2(de.s-v))} · ${a.x.ef?"Efectivo · "+pNom(a.x.p):String(a.x.c.banco).replace(/^banco\s+/i,"")} tendrá ${$$(r2(a.s+v))}`:`Tiene ${$$(de.s)} para pasar`;
+    b.disabled=!(v>0&&v<=r2(de.s));b.textContent="Pasar "+(v>0?$$(v):"")};
+   m.q("#pdN").oninput=e=>{S.nota=e.target.value};return}
+  const R=S.r,f=new Date(R.fecha);
+  B().innerHTML=`<div class="pdrc"><div class="pdck">✓</div><p class="pdps">Pasaste</p><div class="pdbig">${$$(R.monto)}</div>
+   <div class="pdrw">${bnIco(de.x)}<span class="pdn"><b>${bnNom(de.x)}</b><small>Sale de</small></span><span class="pdv"><small>quedan</small><b>${bnN(R.de_ahora)}</b></span></div>
+   <div class="pdrw">${bnIco(a.x)}<span class="pdn"><b>${bnNom(a.x)}</b><small>Va a</small></span><span class="pdv"><small>ahora tiene</small><b>${bnN(R.a_ahora)}</b></span></div>
+   <div class="pdrw pdrn"><span class="pdn"><small>Nota</small><b>${R.nota?esc(R.nota):"—"}</b></span><span class="pdv"><small>${esc(pdFecha(f))}</small><b>${esc(pdHora(f))}</b></span></div></div>
+   <button type="button" class="btn g pdcp" id="pdImg">🖼️ Copiar comprobante</button><button type="button" class="btn pdok" data-x>Listo</button>`;
+  m.q("#pdImg").onclick=()=>copiarImagen(pdImagen(R,de,a,f),"Comprobante copiado","pase-daymar.png")};
+ B().addEventListener("click",async e=>{
+  const k=e.target.closest("[data-k]");if(k){if(S.paso===1){S.de=k.dataset.k;if(S.a===S.de)S.a=null;S.paso=2}else{S.a=k.dataset.k;S.paso=3}pinta();if(S.paso===3)setTimeout(()=>{const M=m.q("#pdM");if(M&&!(innerWidth>=800&&matchMedia("(any-pointer:coarse)").matches))M.focus()},60);return}
+  if(e.target.closest("[data-bk]")){S.paso--;pinta();return}
+  if(e.target.closest("[data-sw]")){const t=S.de;S.de=S.a;S.a=t;pinta();return}
+  const q=e.target.closest("[data-q]");if(q){const de=item(S.de);S.mo=q.dataset.q==="todo"?String(r2(de.s)):q.dataset.q;pinta();return}
+  if(e.target.closest("#pdOk")&&S.paso===3){const mo=r2(+S.mo||0),E=m.q("#pdE");if(!(mo>0)){E.textContent="Escribe el monto.";return}
+   const r=await espera(async()=>{const {data,error}=await db.rpc("pasar_dinero",{p_de:S.de,p_a:S.a,p_monto:mo,p_nota:S.nota.trim()||null});if(error)throw new Error(/pasar_dinero|function/i.test(error.message)?"Falta aplicar la actualización de la base (migración 162).":error.message);return data});
+   if(r){S.r=r;S.paso=4;pinta();bancosCargar()}}});
+ pinta()}
+const pdFecha=f=>f.getDate()+" "+MES3[f.getMonth()]+" "+f.getFullYear();
+const pdHora=f=>{let h=f.getHours(),mi=String(f.getMinutes()).padStart(2,"0");const am=h<12?"a. m.":"p. m.";h=h%12||12;return h+":"+mi+" "+am};
+/* Comprobante en imagen (canvas), para copiar o mandar por WhatsApp */
+function pdImagen(R,de,a,f){const W=720,H=640,cv=document.createElement("canvas"),k=2;cv.width=W*k;cv.height=H*k;const x=cv.getContext("2d");x.scale(k,k);
+ const fam=getComputedStyle(document.body).fontFamily||"sans-serif",nom=o=>o.x.ef?"Efectivo · "+pNom(o.x.p):String(o.x.c.banco).replace(/^banco\s+/i,"")+(o.x.c.numero?" ·"+o.x.c.numero:"");
+ x.fillStyle="#F5F2F3";x.fillRect(0,0,W,H);x.fillStyle="#fff";x.beginPath();if(x.roundRect)x.roundRect(32,32,W-64,H-64,24);else x.rect(32,32,W-64,H-64);x.fill();
+ x.fillStyle="#6B2D3E";x.fillRect(32,32,W-64,8);
+ x.textAlign="center";x.fillStyle="#6B2D3E";x.font="600 20px "+fam;x.fillText("DAYMAR JEWELRY",W/2,88);
+ x.fillStyle="#2e7d4f";x.beginPath();x.arc(W/2,142,30,0,7);x.fill();x.strokeStyle="#fff";x.lineWidth=5;x.lineCap="round";x.beginPath();x.moveTo(W/2-13,143);x.lineTo(W/2-3,153);x.lineTo(W/2+14,132);x.stroke();
+ x.fillStyle="#8a7a80";x.font="400 18px "+fam;x.fillText("Pasaste",W/2,208);x.fillStyle="#2a1d22";x.font="600 52px "+fam;x.fillText($$(R.monto),W/2,264);
+ const fl=(y,t,s,l,v)=>{x.strokeStyle="#e6dde0";x.lineWidth=1;x.setLineDash([5,5]);x.beginPath();x.moveTo(72,y);x.lineTo(W-72,y);x.stroke();x.setLineDash([]);
+  x.textAlign="left";x.fillStyle="#2a1d22";x.font="600 19px "+fam;x.fillText(t,72,y+38);x.fillStyle="#8a7a80";x.font="400 15px "+fam;x.fillText(s,72,y+62);
+  x.textAlign="right";x.fillStyle="#8a7a80";x.font="400 15px "+fam;x.fillText(l,W-72,y+36);x.fillStyle="#2a1d22";x.font="600 19px "+fam;x.fillText(v,W-72,y+62)};
+ fl(300,nom(de),"Sale de","quedan",bnN(R.de_ahora));fl(390,nom(a),"Va a","ahora tiene",bnN(R.a_ahora));fl(480,R.nota?String(R.nota).slice(0,40):"Sin nota","Nota",pdFecha(f),pdHora(f));
+ x.textAlign="center";x.fillStyle="#9a8a90";x.font="400 13px "+fam;x.fillText("Movimiento interno · el total del negocio no cambia",W/2,H-56);
+ return new Promise(ok=>cv.toBlob(ok,"image/png"))}
 function bnResumen(){const R=BN.rs;if(!R||!(R.personas||[]).length)return "";const usadas=new Set();
  const cards=R.personas.map(p=>{const w=bnNorm(p.nombre),mias=(R.cuentas||[]).filter(c=>{const t=bnNorm(c.titular);return w.length&&w.every(x=>t.includes(x))});mias.forEach(c=>usadas.add(c.cuenta));
   const tot=(+p.efectivo||0)+mias.reduce((a,c)=>a+(+c.saldo||0),0);
   return `<div class="bnd"><div class="bndh">${bnIco({ef:true,p})}<span>Dinero de ${esc(pNom(p))}</span></div>${bnFila("Efectivo","efectivo:"+p.id,+p.efectivo||0,"Efectivo de "+pNom(p))}${mias.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(tot)}</b></div></div>`});
  const otras=(R.cuentas||[]).filter(c=>!usadas.has(c.cuenta));
  if(otras.length)cards.push(`<div class="bnd"><div class="bndh"><span class="bnl bni bnp">🏦</span><span>Otras cuentas</span></div>${otras.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(otras.reduce((a,c)=>a+(+c.saldo||0),0))}</b></div></div>`);
- return `<div class="bnds">${cards.join("")}</div>`}
+ const P=window.DAY&&(DAY.principal||DAY.dueno);
+ return `<div class="bnds">${cards.join("")}</div>${P&&(BN.L||[]).length>1?'<button type="button" class="bnpdb" data-pd>⇄ Pasar dinero</button>':""}`}
 function bnChips(){const sa=BN.sa||[];return `${bnResumen()}<div class="bnch">${BN.L.map((x,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnIco(x)}<span>${bnNom(x)}</span></button>`).join("")}${sa.length?`<button type="button" class="bnc bnsa${BN.i==="sa"?" on":""}" data-bc="sa"><span class="bnl bnq">!</span><span>Sin asignar · ${sa.length}</span></button>`:""}</div>`}
 /* Cobros pasados sin «Lo recibió» / «Entró a» */
 function bnSinAsignar(){const B=$("bnB"),A=BN.sa||[],P=window.DAY&&(DAY.principal||DAY.dueno);
@@ -525,6 +586,7 @@ function bnCargo(){const d=BN.d,hoy=ymd(new Date()),fin=new Date(+d.mes.slice(0,
   const ok=await espera(async()=>{const {error}=await db.rpc("banco_mov_guardar",{p_cuenta:d.cuenta,p_fecha:f,p_monto:r2(sale?-mo:mo),p_concepto:c,p_persona:qp||null});if(error)throw new Error(error.message);return true});
   if(ok){m.close();if(f.slice(0,7)!==d.mes.slice(0,7)){BN.mes=f.slice(0,7)+"-01"}await bancosCargar()}}}
 $("bnB").addEventListener("click",async e=>{const d=BN.d;
+ if(e.target.closest("[data-pd]")){await pasarDinero();return}
  const aj=e.target.closest("[data-aj]");if(aj){await bnAjuste(aj.dataset.aj,+aj.dataset.av||0,aj.dataset.at);return}
  const bc=e.target.closest("[data-bc]");if(bc){BN.i=bc.dataset.bc==="sa"?"sa":+bc.dataset.bc;await bancosCargar();return}
  if(BN.i==="sa"){const A=BN.sa||[];if(!(window.DAY&&(DAY.principal||DAY.dueno))){if(e.target.closest("[data-si]"))toast("Solo el dueño o un principal pueden asignar el dinero");return}

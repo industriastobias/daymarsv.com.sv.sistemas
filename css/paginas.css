@@ -368,3 +368,35 @@ button.bndr.bnaj{background:none;border:0;font:inherit;font-size:12.5px;color:va
 button.bndr.bnaj:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 button.bndr.bnaj i{font-style:normal;font-size:11px;opacity:.55}
 button.bndr.bnaj span,button.bndr.bnaj b{white-space:nowrap}
+
+/* «Pasar dinero» · C3 paso a paso + comprobante (2 ene 2027) */
+.bnpdb{display:block;width:100%;margin:-2px 0 12px;padding:10px;border:1px solid var(--vino,#6B2D3E);border-radius:10px;background:var(--card,#fff);color:var(--vino,#6B2D3E);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+:root[data-theme="dark"] .bnpdb{border-color:#C8577A;color:#E58BA8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bnpdb{border-color:#C8577A;color:#E58BA8}}
+dialog.pdm .db{padding-top:4px}
+.pdst{display:flex;gap:6px;margin:0 0 12px}.pdst i{flex:1;height:4px;border-radius:4px;background:var(--line)}.pdst i.on{background:var(--vino,#6B2D3E)}
+:root[data-theme="dark"] .pdst i.on{background:#C8577A}
+.pdq{font-size:17px;font-weight:600;margin:4px 0 10px;color:var(--ink)}.pdsub{font-size:13px;color:var(--mute);margin:-4px 0 10px}
+.pdbk{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;padding:2px 0;cursor:pointer}
+.pdl{display:flex;flex-direction:column;gap:8px}
+.pdo{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.pdo:hover{border-color:var(--vino,#6B2D3E)}
+.pdn{display:flex;flex-direction:column;min-width:0;flex:1}.pdn b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pdn small{color:var(--mute);font-size:12px}
+.pdgo{color:var(--mute);font-size:20px}
+.pdft{border:1px solid var(--line);border-radius:14px;padding:4px 12px;position:relative}
+.pdr{display:flex;align-items:center;gap:12px;padding:10px 0}.pdr+.pdsw+.pdr{border-top:1px solid var(--line)}
+.pdsw{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--vino,#6B2D3E);font-size:18px;cursor:pointer}
+.pdam{display:flex;align-items:center;justify-content:center;gap:4px;margin:16px 0 8px}.pdam span{font-size:32px;font-weight:600;color:var(--mute)}
+.pdam input{width:190px;border:0;border-bottom:2px solid var(--line);background:none;font:inherit;font-size:40px;font-weight:600;text-align:center;color:var(--ink);padding:2px 0;outline:none}
+.pdam input:focus{border-bottom-color:var(--vino,#6B2D3E)}
+.pdqk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pdqk button{padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.pdle{text-align:center;font-size:13px;color:var(--mute);margin:10px 0}
+.pdnt{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+.pdok{display:block;width:100%;margin-top:12px;padding:12px;font-size:15px}.pdok:disabled{opacity:.45}
+.pdcp{display:block;width:100%;margin-top:12px}
+.pdrc{border:1px solid var(--line);border-radius:16px;padding:18px 16px 6px;text-align:center}
+.pdck{width:52px;height:52px;border-radius:50%;background:#2e7d4f;color:#fff;display:grid;place-items:center;font-size:26px;margin:0 auto 8px}
+.pdps{margin:0;color:var(--mute);font-size:14px}.pdbig{font-size:36px;font-weight:600;margin:2px 0 12px;color:var(--ink)}
+.pdrw{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px dashed var(--line);text-align:left}
+.pdv{display:flex;flex-direction:column;text-align:right;font-size:13px}.pdv small{color:var(--mute);font-size:12px}.pdv b{font-weight:600;color:var(--ink)}
+.pdrn .pdn b{white-space:normal}
