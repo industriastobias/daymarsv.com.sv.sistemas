@@ -554,7 +554,7 @@ async function bnAsignar(L,metodo,titulo){if(!window.DIN)return;await DIN.cargar
   if(ok){m.close();toast(L.length===1?"Asignado ✓":L.length+" cobros asignados ✓");await bancosCargar()}}}
 function bancosPintar(){const B=$("bnB"),pr=B.querySelector(".bnc.on")?.parentElement,sl=pr?pr.scrollLeft:0;bancosPintar0();
  /* deja visible la cuenta elegida moviendo solo la fila de cuentas (scrollIntoView movía también la página) */
- try{const o=B.querySelector(".bnc.on"),p=o&&o.parentElement;if(p){p.scrollLeft=sl;const a=o.getBoundingClientRect().left-p.getBoundingClientRect().left+p.scrollLeft,b=a+o.offsetWidth;if(a<p.scrollLeft)p.scrollLeft=a-8;else if(b>p.scrollLeft+p.clientWidth)p.scrollLeft=b-p.clientWidth+8}}catch(e){}}
+ try{const o=B.querySelector(".bnc.on"),p=o&&o.parentElement;if(p){p.scrollLeft=sl;const a=o.getBoundingClientRect().left-p.getBoundingClientRect().left+p.scrollLeft,b=a+o.offsetWidth;if(a<p.scrollLeft)p.scrollLeft=a;else if(b>p.scrollLeft+p.clientWidth)p.scrollLeft=b-p.clientWidth}}catch(e){}}
 function bancosPintar0(){const B=$("bnB");
  if(BN.i==="sa"){bnSinAsignar();return}
  if(!BN.L.length){B.innerHTML=`<div class="empty card">Todavía no hay cuentas de banco ni personas que reciban dinero. Agrega las cuentas con el botón 🏦 de arriba.</div>`;return}
