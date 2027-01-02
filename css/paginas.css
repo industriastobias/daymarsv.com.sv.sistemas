@@ -411,3 +411,8 @@ dialog.pdm .db{padding-top:4px}
 .bntt4{margin-top:4px;font-size:13px;font-weight:600;text-align:right}
 .bntt4.ok{color:#2e9d5b}
 .bntt4.neg{color:#d9534f}
+/* Bancos: botones ordenados (pedido del dueño 2 ene 2027): cuentas del mismo ancho, separación antes de Exportar/Cerrar y los dos del mismo tamaño */
+.bnc{flex:1 0 0;min-width:196px;white-space:nowrap}
+#bnB .empty{margin-bottom:12px}
+.bnf{margin:12px 0 4px}
+.bnf .btn:last-child:not(:first-child){flex:1}
