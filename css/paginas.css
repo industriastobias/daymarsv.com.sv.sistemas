@@ -400,3 +400,14 @@ dialog.pdm .db{padding-top:4px}
 .pdrw{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px dashed var(--line);text-align:left}
 .pdv{display:flex;flex-direction:column;text-align:right;font-size:13px}.pdv small{color:var(--mute);font-size:12px}.pdv b{font-weight:600;color:var(--ink)}
 .pdrn .pdn b{white-space:normal}
+
+/* Finanzas · Bancos: total de efectivo + bancos vs «Queda en caja» (pedido del dueño 2 ene 2027) */
+.bntt{padding:12px 16px;margin:0 0 12px}
+.bntt1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600}
+.bntt1 b{font-size:22px}
+.bntt2{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:2px}
+.bntt3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:14px}
+.bntt3 small{color:var(--mute)}
+.bntt4{margin-top:4px;font-size:13px;font-weight:600;text-align:right}
+.bntt4.ok{color:#2e9d5b}
+.bntt4.neg{color:#d9534f}

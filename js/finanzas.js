@@ -528,7 +528,11 @@ function bnResumen(){const R=BN.rs;if(!R||!(R.personas||[]).length)return "";con
   return `<div class="bnd"><div class="bndh">${bnIco({ef:true,p})}<span>Dinero de ${esc(pNom(p))}</span></div>${bnFila("Efectivo","efectivo:"+p.id,+p.efectivo||0,"Efectivo de "+pNom(p))}${mias.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(tot)}</b></div></div>`});
  const otras=(R.cuentas||[]).filter(c=>!usadas.has(c.cuenta));
  if(otras.length)cards.push(`<div class="bnd"><div class="bndh"><span class="bnl bni bnp">🏦</span><span>Otras cuentas</span></div>${otras.map(c=>bnFila(String(c.banco).replace(/^banco\s+/i,""),c.cuenta,+c.saldo||0,c.cuenta)).join("")}<div class="bndt"><span>Total</span><b>${bnN(otras.reduce((a,c)=>a+(+c.saldo||0),0))}</b></div></div>`);
- return `<div class="bnds">${cards.join("")}</div>`}
+ /* Un solo total: efectivo de todos + todos los bancos, comparado con «Queda en caja» (pedido del dueño 2 ene 2027) */
+ const tEf=R.personas.reduce((a,p)=>a+(+p.efectivo||0),0),tBk=(R.cuentas||[]).reduce((a,c)=>a+(+c.saldo||0),0),tT=r2(tEf+tBk);
+ let cj=null;try{cj=r2(calc().queda)}catch(e){}const df=cj==null?null:r2(tT-cj);
+ const tot=`<div class="card bntt"><div class="bntt1"><span>Total en efectivo y bancos</span><b>${bnN(tT)}</b></div><div class="bntt2"><span>Efectivo ${bnN(tEf)}</span><span>Bancos ${bnN(tBk)}</span></div>${cj==null?"":`<div class="bntt3"><span>Queda en caja <small>(Resumen)</small></span><b>${bnN(cj)}</b></div><div class="bntt4 ${Math.abs(df)<0.005?"ok":"neg"}">${Math.abs(df)<0.005?"✓ Coincide con la caja":(df>0?"Sobran ":"Faltan ")+bnN(Math.abs(df))+" frente a la caja"}</div>`}</div>`;
+ return `<div class="bnds">${cards.join("")}</div>${tot}`}
 function bnChips(){const sa=BN.sa||[];return `${bnResumen()}<div class="bnch">${BN.L.map((x,i)=>`<button type="button" class="bnc${i===BN.i?" on":""}" data-bc="${i}">${bnIco(x)}<span>${bnNom(x)}</span></button>`).join("")}${sa.length?`<button type="button" class="bnc bnsa${BN.i==="sa"?" on":""}" data-bc="sa"><span class="bnl bnq">!</span><span>Sin asignar · ${sa.length}</span></button>`:""}</div>`}
 /* Cobros pasados sin «Lo recibió» / «Entró a» */
 function bnSinAsignar(){const B=$("bnB"),A=BN.sa||[],P=window.DAY&&(DAY.principal||DAY.dueno);
