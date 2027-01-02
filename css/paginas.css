@@ -416,3 +416,10 @@ dialog.pdm .db{padding-top:4px}
 #bnB .empty{margin-bottom:12px}
 .bnf{margin:12px 0 4px}
 .bnf .btn:last-child:not(:first-child){flex:1}
+/* Bancos: cuentas en cuadrícula pareja (2 en fila en celular), sin deslizar ni cortarse (pedido del dueño 2 ene 2027) */
+.bnch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+.bnc{min-width:0;white-space:normal}
+.bnc>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bnch>.bnc:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:800px){.bnch{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.bnch>.bnc:last-child:nth-child(odd){grid-column:auto}}
+@media (max-width:799px){.bnch .bnc{padding:8px;gap:6px}.bnch .bnl:not(.bnp):not(.bnq){width:38px;height:26px}}
